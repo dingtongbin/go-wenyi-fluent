@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -73,6 +72,40 @@ type runtimeFonts struct {
 	loaded   []string
 }
 
+// fontRegistry maps each installed App to the Segoe UI handles loaded into that
+// App. A Kit created with WithPalette shares the registry pointer with its
+// source so explicit palette copies keep working with the same App's fonts
+// without any package-global fallback.
+type fontRegistry struct {
+	mu    sync.RWMutex
+	byApp map[*wenyi.App]*runtimeFonts
+}
+
+func newFontRegistry() *fontRegistry {
+	return &fontRegistry{byApp: make(map[*wenyi.App]*runtimeFonts)}
+}
+
+func (r *fontRegistry) get(app *wenyi.App) *runtimeFonts {
+	if r == nil || app == nil {
+		return nil
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.byApp[app]
+}
+
+func (r *fontRegistry) set(app *wenyi.App, fonts *runtimeFonts) {
+	if r == nil || app == nil {
+		return
+	}
+	r.mu.Lock()
+	if r.byApp == nil {
+		r.byApp = make(map[*wenyi.App]*runtimeFonts)
+	}
+	r.byApp[app] = fonts
+	r.mu.Unlock()
+}
+
 func (rf *runtimeFonts) count() int {
 	if rf == nil {
 		return 0
@@ -99,8 +132,9 @@ type Kit struct {
 	palette   Palette
 	fontDir   string
 
+	fonts *fontRegistry // per-App font handles shared by WithPalette copies
+
 	mu        sync.RWMutex
-	appFonts  map[*wenyi.App]*runtimeFonts
 	lastFonts *runtimeFonts
 }
 
@@ -110,7 +144,7 @@ func New(options ...Option) *Kit {
 	k := &Kit{
 		namespace: DefaultNamespace,
 		palette:   LightPalette(),
-		appFonts:  make(map[*wenyi.App]*runtimeFonts),
+		fonts:     newFontRegistry(),
 	}
 	for _, opt := range options {
 		if opt != nil {
@@ -132,25 +166,26 @@ func (k *Kit) Name() string {
 // Namespace returns the component namespace used for registered definitions.
 func (k *Kit) Namespace() string { return k.Name() }
 
-// Image returns a derived Kit with the same namespace, font directory and
-// loaded fonts, but a different explicit palette. The original Kit is
-// unchanged; components created by the returned Kit use the new palette.
-// The returned Kit has not been installed on any App, so registry factories
-// remain those of the installed original until the copy is installed on
-// another App (or under another namespace).
+// WithPalette returns a derived Kit with the same namespace, font directory and
+// installed-App font registry, but a different explicit palette. The original
+// Kit is unchanged; components created by the returned Kit use the new palette
+// and resolve fonts deterministically from each parent element's owning App.
 func (k *Kit) WithPalette(p Palette) *Kit {
 	if k == nil {
 		return New(WithPalette(p))
 	}
 	k.mu.RLock()
-	appFonts := k.appFonts
 	lastFonts := k.lastFonts
 	k.mu.RUnlock()
+	fonts := k.fonts
+	if fonts == nil {
+		fonts = newFontRegistry()
+	}
 	return &Kit{
 		namespace: k.namespace,
 		palette:   p,
 		fontDir:   k.fontDir,
-		appFonts:  appFonts,
+		fonts:     fonts,
 		lastFonts: lastFonts,
 	}
 }
@@ -250,16 +285,20 @@ func (k *Kit) Install(app *wenyi.App) error {
 		}
 	}
 	fonts := loadSegoeFonts(app, k.fontDir)
+	if k.fonts == nil {
+		k.mu.Lock()
+		if k.fonts == nil {
+			k.fonts = newFontRegistry()
+		}
+		k.mu.Unlock()
+	}
+	k.fonts.set(app, fonts)
 	for _, def := range k.definitions(fonts) {
 		if err := app.RegisterComponent(def); err != nil {
 			return err
 		}
 	}
 	k.mu.Lock()
-	if k.appFonts == nil {
-		k.appFonts = make(map[*wenyi.App]*runtimeFonts)
-	}
-	k.appFonts[app] = fonts
 	k.lastFonts = fonts
 	k.mu.Unlock()
 	return nil
@@ -280,47 +319,18 @@ func (k *Kit) LoadedFontVariants() []string {
 	return append([]string(nil), k.lastFonts.loaded...)
 }
 
-// elementAppMethod resolves whether *wenyi.Element exposes an App() accessor.
-// It is evaluated once so the kit works both with bindings that provide the
-// helper and with bindings limited to the shared contract.
-var elementAppMethod = func() reflect.Value {
-	t := reflect.TypeOf((*wenyi.Element)(nil))
-	m, ok := t.MethodByName("App")
-	if !ok || m.Type.NumIn() != 1 || m.Type.NumOut() != 1 {
-		return reflect.Value{}
-	}
-	if m.Type.Out(0) != reflect.TypeOf((*wenyi.App)(nil)) {
-		return reflect.Value{}
-	}
-	return reflect.ValueOf(m.Func)
-}()
-
-func appOfElement(e *wenyi.Element) *wenyi.App {
-	if e == nil || !elementAppMethod.IsValid() {
-		return nil
-	}
-	out := elementAppMethod.Call([]reflect.Value{reflect.ValueOf(e)})
-	if len(out) != 1 || out[0].IsNil() {
-		return nil
-	}
-	app, _ := out[0].Interface().(*wenyi.App)
-	return app
-}
-
-// fontsFor returns the font handles loaded for the App owning parent, or the
-// most recently installed fonts when ownership cannot be determined (for
-// example direct calls before Install, where the default font is used).
+// fontsFor returns the Segoe UI handles loaded for the App owning parent. When
+// parent is nil or belongs to an App this Kit (or a WithPalette-derived copy
+// sharing its registry) has not installed on, the result is nil and callers
+// fall back to wenyi's default font. There is no cross-App or latest-install
+// fallback.
 func (k *Kit) fontsFor(parent *wenyi.Element) *runtimeFonts {
-	if k == nil {
+	if k == nil || parent == nil {
 		return nil
 	}
-	app := appOfElement(parent)
-	k.mu.RLock()
-	defer k.mu.RUnlock()
-	if app != nil {
-		if rf, ok := k.appFonts[app]; ok {
-			return rf
-		}
+	app := parent.App()
+	if app == nil {
+		return nil
 	}
-	return k.lastFonts
+	return k.fonts.get(app)
 }
