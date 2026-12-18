@@ -1,0 +1,19 @@
+# testdata provenance
+
+`fluent_theme_ref.json` in this directory is a copy of the resolved Fluent 2
+theme reference used to generate `palette.go` and to verify the kit's tokens in
+tests.
+
+- Upstream project: [`microsoft/fluentui`](https://github.com/microsoft/fluentui)
+- Upstream package: `@fluentui/tokens@1.0.0-alpha.25` (MIT license)
+- Upstream commit inspected: `ec1e636931db09cf6e2138af77e8f6835ce9bc2e`
+  (master branch, retrieved 2026-12-19)
+- Resolved source: `D:\code\wenyi\build\fluent_theme_ref.json`, generated from
+  `@fluentui/tokens` resolved `webLightTheme` and `webDarkTheme` token values
+  plus the official `typographyStyles` role map.
+- Local copy: `testdata/fluent_theme_ref.json`
+
+The JSON file retains upstream token names and resolved CSS color/geometry
+literals. It contains no Microsoft source code beyond the resolved token values
+and the official OpenAPI-style token names; `@fluentui/tokens` is distributed
+under the MIT license. The `fluent` Go module itself is Apache-2.0.
