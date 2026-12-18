@@ -180,6 +180,7 @@ func run(opts options) error {
 		Height:    opts.height,
 		Show:      !opts.headless,
 		Resizable: true,
+		HighDPI:   true,
 	})
 	if err != nil {
 		return fmt.Errorf("create window: %w", err)
@@ -223,6 +224,7 @@ func run(opts options) error {
 	frameCount := 0
 	err = win.Run(wenyi.RunOptions{
 		MaxSeconds: opts.seconds,
+		Present:    true,
 		OnFrame: func(dt float64) {
 			frameCount++
 			if frameCount == 2 && opts.dialog {
