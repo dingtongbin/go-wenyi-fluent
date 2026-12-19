@@ -4,6 +4,13 @@ package fluent
 
 import "github.com/dingtongbin/go-wenyi"
 
+// buttonCoreGap is the gap the public core injects between a native Button's
+// internal label slot and additional child nodes when no explicit gap is set.
+// Icon+label buttons place a centered content row in that slot and subtract
+// this gap from the leading padding so the composed content stays optically
+// centered.
+const buttonCoreGap float32 = 6
+
 // ButtonProps configures k.Button and the registered "<namespace>.button"
 // factory. Label may also be supplied by the direct method argument; the
 // direct argument wins when both are set.
@@ -24,9 +31,12 @@ type ButtonProps struct {
 // ButtonOption configures k.Button.
 type ButtonOption interface{ applyButton(*ButtonProps) }
 
-// Button builds a Fluent 2 button using native wenyi.Button for input, focus,
-// keyboard activation and accessibility. Appearance, size, state styles and
-// label weight follow useButtonStyles.styles.ts from Fluent UI React v9.
+// Button builds a WinUI 3 / Fluent 2 button using native wenyi.Button for
+// input, focus, keyboard activation and accessibility. Geometry, typography
+// and state colors come from the Kit's explicit Design ButtonRecipe. An icon
+// value is resolved through the Design icon set (Segoe Fluent Icons / Segoe
+// MDL2 Assets / Segoe UI Symbol or deterministic fallback) and is rendered in
+// its own icon-font node so it never depends on label-font symbol coverage.
 func (k *Kit) Button(parent *wenyi.Element, label string, opts ...ButtonOption) *wenyi.Element {
 	props := ButtonProps{Label: label, Appearance: ButtonSecondary, Size: SizeMedium}
 	for _, opt := range opts {
@@ -40,8 +50,9 @@ func (k *Kit) Button(parent *wenyi.Element, label string, opts ...ButtonOption) 
 	return k.buildButton(parent, props, k.fontsFor(parent))
 }
 
-// IconButton builds an icon-only square Fluent button. The glyph is rendered
-// as the button label (using the Fluent icon-plus-label spacing rules).
+// IconButton builds an icon-only square Fluent button. The glyph is resolved
+// through the Design icon set and rendered with the icon font; Size sets the
+// 24/32/40 square and the 16/20/24 icon size from the shared button recipe.
 func (k *Kit) IconButton(parent *wenyi.Element, glyph string, opts ...ButtonOption) *wenyi.Element {
 	props := ButtonProps{Label: glyph, Appearance: ButtonSubtle, Size: SizeMedium}
 	for _, opt := range opts {
@@ -54,100 +65,56 @@ func (k *Kit) IconButton(parent *wenyi.Element, glyph string, opts ...ButtonOpti
 		props.Label = glyph
 	}
 	size := normalizeSize(props.Size)
-	square := buttonHeightMedium
-	switch size {
-	case SizeSmall:
-		square = buttonHeightSmall
-	case SizeLarge:
-		square = buttonHeightLarge
-	}
+	recipe := k.design.ButtonRecipe(props.Appearance, size)
 	if props.Width <= 0 {
-		props.Width = square
+		props.Width = recipe.Height
 	}
 	if props.Height <= 0 {
-		props.Height = square
+		props.Height = recipe.Height
 	}
 	props.MinWidth = 0
-	return k.buildIconButton(parent, props, size, k.fontsFor(parent))
-}
-
-// clearFill is a fully transparent fill with alpha 1/255. The public core's
-// Button intrinsic style replaces a background whose alpha is exactly zero
-// with a browser gray (#EFEFEF); using 1/255 keeps transparent Fluent
-// appearances visually transparent while preserving explicit styling.
-var clearFill = wenyi.RGBA(0, 0, 0, 1)
-
-// clearStroke is a fully transparent border color.
-var clearStroke = wenyi.RGBA(0, 0, 0, 0)
-
-type buttonPalette struct {
-	bg, bgHover, bgPressed, bgDisabled                 wenyi.Color
-	border, borderHover, borderPressed, borderDisabled wenyi.Color
-	fg, fgHover, fgPressed, fgDisabled                 wenyi.Color
-}
-
-func buttonColors(p Palette, appearance ButtonAppearance) buttonPalette {
-	c := buttonPalette{
-		bg:             p.Background1,
-		bgHover:        p.Background1Hover,
-		bgPressed:      p.Background1Pressed,
-		bgDisabled:     p.BackgroundDisabled,
-		border:         p.Stroke1,
-		borderHover:    p.Stroke1Hover,
-		borderPressed:  p.Stroke1Pressed,
-		borderDisabled: p.StrokeDisabled,
-		fg:             p.Foreground1,
-		fgHover:        p.Foreground1Hover,
-		fgPressed:      p.Foreground1Pressed,
-		fgDisabled:     p.ForegroundDisabled,
-	}
-	switch appearance {
-	case ButtonPrimary:
-		c.bg, c.bgHover, c.bgPressed = p.BrandBackground, p.BrandBackgroundHover, p.BrandBackgroundPressed
-		c.border, c.borderHover, c.borderPressed, c.borderDisabled = clearStroke, clearStroke, clearStroke, clearStroke
-		c.fg, c.fgHover, c.fgPressed = p.ForegroundOnBrand, p.ForegroundOnBrand, p.ForegroundOnBrand
-		c.fgDisabled = p.ForegroundDisabled
-	case ButtonSubtle:
-		c.bg, c.bgHover, c.bgPressed, c.bgDisabled = clearFill, p.SubtleBackgroundHover, p.SubtleBackgroundPressed, clearFill
-		c.border, c.borderHover, c.borderPressed, c.borderDisabled = clearStroke, clearStroke, clearStroke, clearStroke
-		c.fg, c.fgHover, c.fgPressed, c.fgDisabled = p.Foreground2, p.Foreground2Hover, p.Foreground2Pressed, p.ForegroundDisabled
-	case ButtonOutline:
-		c.bg, c.bgHover, c.bgPressed, c.bgDisabled = clearFill, clearFill, clearFill, clearFill
-		c.border, c.borderHover, c.borderPressed, c.borderDisabled = p.Stroke1, p.Stroke1Hover, p.Stroke1Pressed, p.StrokeDisabled
-		c.fg, c.fgHover, c.fgPressed, c.fgDisabled = p.Foreground1, p.Foreground1Hover, p.Foreground1Pressed, p.ForegroundDisabled
-	case ButtonTransparent:
-		c.bg, c.bgHover, c.bgPressed, c.bgDisabled = clearFill, clearFill, clearFill, clearFill
-		c.border, c.borderHover, c.borderPressed, c.borderDisabled = clearStroke, clearStroke, clearStroke, clearStroke
-		c.fg, c.fgHover, c.fgPressed, c.fgDisabled = p.Foreground2, p.Foreground2BrandHover, p.Foreground2BrandPressed, p.ForegroundDisabled
-	}
-	return c
-}
-
-func (k *Kit) buttonTypography(size Size) (height, minWidth, padV, padH float32, role TextRole) {
-	switch size {
-	case SizeSmall:
-		return buttonHeightSmall, buttonMinWidthSmall, 3, SpacingS, Caption1
-	case SizeLarge:
-		return buttonHeightLarge, buttonMinWidthLarge, 8, SpacingL, Subtitle2
-	default:
-		return buttonHeightMedium, buttonMinWidthMedium, 5, SpacingM, Body1Strong
-	}
+	return k.buildIconButton(parent, props, recipe, k.fontsFor(parent))
 }
 
 func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
 	size := normalizeSize(props.Size)
 	appearance := props.Appearance
 	if appearance == "" {
 		appearance = ButtonSecondary
 	}
-	colors := buttonColors(p, appearance)
-	height, minWidth, padV, padH, role := k.buttonTypography(size)
+	recipe := k.design.ButtonRecipe(appearance, size)
+	colors := recipe.States
+	height, minWidth := recipe.Height, recipe.MinWidth
 	if props.MinWidth > 0 {
 		minWidth = props.MinWidth
 	}
 	if props.Height > 0 {
 		height = props.Height
+	}
+
+	icon := props.Icon
+	resolved := resolvedIcon{}
+	hasIcon := icon != ""
+	if hasIcon {
+		resolved = k.resolveIcon(icon, fonts)
+	}
+	composed := hasIcon && props.Label != ""
+	nativeLabel := props.Label
+	if composed {
+		nativeLabel = ""
+	} else if hasIcon {
+		nativeLabel = resolved.Text
+	}
+	padLeft := recipe.PaddingLeft
+	if composed {
+		// The empty native label slot still creates one buttonCoreGap before
+		// our content row; fold it into the leading padding so the icon+label
+		// group is centered exactly like a native single-label button.
+		if padLeft > buttonCoreGap {
+			padLeft -= buttonCoreGap
+		} else {
+			padLeft = 0
+		}
 	}
 
 	base := wenyi.NewStyle().
@@ -156,11 +123,11 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		JustifyContent(wenyi.JustifyCenter).
 		Height(height).
 		MinWidth(minWidth).
-		PaddingTRBL(padV, padH, padV, padH).
-		Background(colors.bg).
-		BorderWidth(1).
-		BorderColor(colors.border).
-		Radius(RadiusMedium).
+		PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, padLeft).
+		Background(colors.Rest.Background).
+		BorderWidth(recipe.BorderWidth).
+		BorderColor(colors.Rest.Border).
+		Radius(recipe.Radius).
 		FlexShrink(0).
 		Cursor(wenyi.CursorHand)
 	if props.Width > 0 {
@@ -173,57 +140,79 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		base = base.FlexGrow(1)
 	}
 
-	label := props.Label
-	if props.Icon != "" {
-		if label != "" {
-			label = props.Icon + "  " + label
-		} else {
-			label = props.Icon
-		}
-	}
-	initialColor := colors.fg
+	initialColor := colors.Rest.Foreground
 	if props.Disabled {
-		initialColor = colors.fgDisabled
+		initialColor = colors.Disabled.Foreground
 	}
-	ts := roleStyle(role, initialColor, fonts)
-	el := wenyi.NewButton(parent, label, base, ts)
-	// The core creates a Button label with a fixed default ink; pushing the
-	// host text style after creation propagates the Fluent label color,
-	// loaded font and line height to the internal label node.
-	_ = el.SetTextStyle(ts)
+	lineHeight := Typography(recipe.Role).LineHeight
+	iconStyle := func(color wenyi.Color) wenyi.TextStyle {
+		return wenyi.NewTextStyle().
+			Font(resolved.Font).
+			Size(recipe.IconSize).
+			LineHeight(lineHeight).
+			Color(color)
+	}
+	textStyle := roleStyle(recipe.Role, initialColor, fonts)
+	nativeStyle := textStyle
+	if hasIcon && !composed {
+		nativeStyle = iconStyle(initialColor)
+	}
+	el := wenyi.NewButton(parent, nativeLabel, base, nativeStyle)
+	_ = el.SetTextStyle(nativeStyle)
 
-	_ = el.SetHoverStyle(base.Background(colors.bgHover).BorderColor(colors.borderHover))
-	_ = el.SetPressedStyle(base.Background(colors.bgPressed).BorderColor(colors.borderPressed))
-	focus := base.BorderWidth(2).BorderColor(p.StrokeFocus2)
-	if appearance == ButtonPrimary {
-		// Official primary focus renders a dark outer focus stroke with an
-		// inner on-brand stroke; the core keeps one border, so focus uses the
-		// high-contrast focus token.
-		focus = base.BorderWidth(2).BorderColor(p.StrokeFocus2)
+	var contentIcon, contentLabel *wenyi.Element
+	if composed {
+		content := wenyi.NewRow(el, wenyi.NewStyle().
+			Display(wenyi.DisplayRow).
+			AlignItems(wenyi.AlignCenter).
+			JustifyContent(wenyi.JustifyCenter).
+			Gap(recipe.IconGap).
+			FlexShrink(0))
+		contentIcon = wenyi.NewText(content, resolved.Text,
+			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+			iconStyle(initialColor))
+		contentLabel = wenyi.NewText(content, props.Label,
+			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+			textStyle)
 	}
-	_ = el.SetStateStyle(wenyi.StateFocus, focus)
-	_ = el.SetDisabledStyle(base.Background(colors.bgDisabled).BorderColor(colors.borderDisabled))
+
+	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
+	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
+	_ = el.SetStateStyle(wenyi.StateFocus,
+		base.BorderWidth(recipe.FocusRingWidth).BorderColor(colors.Focus.Border))
+	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
 
-	if colors.fg != colors.fgHover || colors.fg != colors.fgPressed || colors.fg != colors.fgDisabled {
-		hover, pressed, enabled := false, false, !props.Disabled
-		update := func() {
-			color := colors.fg
-			switch {
-			case !enabled:
-				color = colors.fgDisabled
-			case pressed:
-				color = colors.fgPressed
-			case hover:
-				color = colors.fgHover
-			}
-			_ = el.SetTextStyle(roleStyle(role, color, fonts))
+	hover, pressed, enabled := false, false, !props.Disabled
+	update := func() {
+		color := colors.Rest.Foreground
+		switch {
+		case !enabled:
+			color = colors.Disabled.Foreground
+		case pressed:
+			color = colors.Pressed.Foreground
+		case hover:
+			color = colors.Hover.Foreground
 		}
-		_, _ = el.OnHoverChange(func(v bool) { hover = v; update() })
-		_, _ = el.OnPressedChange(func(v bool) { pressed = v; update() })
-		_, _ = el.OnEnabledChange(func(v bool) { enabled = v; update() })
+		if composed {
+			_ = contentLabel.SetTextStyle(roleStyle(recipe.Role, color, fonts))
+			_ = contentIcon.SetTextStyle(iconStyle(color))
+			_ = el.SetTextStyle(roleStyle(recipe.Role, color, fonts))
+			return
+		}
+		if hasIcon {
+			_ = el.SetTextStyle(iconStyle(color))
+			return
+		}
+		_ = el.SetTextStyle(roleStyle(recipe.Role, color, fonts))
+	}
+	_, _ = el.OnHoverChange(func(v bool) { hover = v; update() })
+	_, _ = el.OnPressedChange(func(v bool) { pressed = v; update() })
+	_, _ = el.OnEnabledChange(func(v bool) { enabled = v; update() })
+	if props.Disabled {
+		update()
 	}
 	if props.OnClick != nil {
 		cb := props.OnClick
@@ -232,16 +221,21 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	return el
 }
 
-func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, size Size, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
-	appearance := props.Appearance
-	if appearance == "" {
-		appearance = ButtonSubtle
+func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe ControlRecipe, fonts *runtimeFonts) *wenyi.Element {
+	colors := recipe.States
+	resolved := k.resolveIcon(props.Label, fonts)
+	lineHeight := Typography(recipe.Role).LineHeight
+	initialColor := colors.Rest.Foreground
+	if props.Disabled {
+		initialColor = colors.Disabled.Foreground
 	}
-	colors := buttonColors(p, appearance)
-	_, _, _, _, role := k.buttonTypography(size)
-	// Fluent icon-only medium buttons use 20px icons; Segoe UI glyphs are
-	// rendered at the button's typography size to stay inside the square.
+	iconStyle := func(color wenyi.Color) wenyi.TextStyle {
+		return wenyi.NewTextStyle().
+			Font(resolved.Font).
+			Size(recipe.IconSize).
+			LineHeight(lineHeight).
+			Color(color)
+	}
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
@@ -249,28 +243,44 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, size Siz
 		Height(props.Height).
 		Width(props.Width).
 		Padding(0).
-		Background(colors.bg).
-		BorderWidth(1).
-		BorderColor(colors.border).
-		Radius(RadiusMedium).
+		Background(colors.Rest.Background).
+		BorderWidth(recipe.BorderWidth).
+		BorderColor(colors.Rest.Border).
+		Radius(recipe.Radius).
 		FlexShrink(0).
 		Cursor(wenyi.CursorHand)
 	if props.Grow {
 		base = base.FlexGrow(1)
 	}
-	initialColor := colors.fg
-	if props.Disabled {
-		initialColor = colors.fgDisabled
-	}
-	ts := roleStyle(role, initialColor, fonts)
-	el := wenyi.NewButton(parent, props.Label, base, ts)
+	ts := iconStyle(initialColor)
+	el := wenyi.NewButton(parent, resolved.Text, base, ts)
 	_ = el.SetTextStyle(ts)
-	_ = el.SetHoverStyle(base.Background(colors.bgHover).BorderColor(colors.borderHover))
-	_ = el.SetPressedStyle(base.Background(colors.bgPressed).BorderColor(colors.borderPressed))
-	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderWidth(2).BorderColor(p.StrokeFocus2))
-	_ = el.SetDisabledStyle(base.Background(colors.bgDisabled).BorderColor(colors.borderDisabled))
+	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
+	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
+	_ = el.SetStateStyle(wenyi.StateFocus,
+		base.BorderWidth(recipe.FocusRingWidth).BorderColor(colors.Focus.Border))
+	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
+	}
+	hover, pressed, enabled := false, false, !props.Disabled
+	update := func() {
+		color := colors.Rest.Foreground
+		switch {
+		case !enabled:
+			color = colors.Disabled.Foreground
+		case pressed:
+			color = colors.Pressed.Foreground
+		case hover:
+			color = colors.Hover.Foreground
+		}
+		_ = el.SetTextStyle(iconStyle(color))
+	}
+	_, _ = el.OnHoverChange(func(v bool) { hover = v; update() })
+	_, _ = el.OnPressedChange(func(v bool) { pressed = v; update() })
+	_, _ = el.OnEnabledChange(func(v bool) { enabled = v; update() })
+	if props.Disabled {
+		update()
 	}
 	if props.OnClick != nil {
 		cb := props.OnClick

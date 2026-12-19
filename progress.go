@@ -37,11 +37,12 @@ func clamp01(v float64) float64 {
 	return v
 }
 
-// ProgressBar builds a Fluent 2 progress bar on native wenyi.ProgressBar. The
-// native component supplies a11y progress semantics and the value-changed
-// event; absolute Container children paint the exact Fluent track and accent
-// fill (or the indeterminate brand segment) above the fixed neutral core
-// fill. Determinate progress updates through SetProgress (WY_EVENT_VALUE_CHANGED).
+// ProgressBar builds a WinUI 3 / Fluent 2 progress bar on native
+// wenyi.ProgressBar. Thickness (2/4px), radius, indeterminate fractions and
+// vertical default extent come from the Design ProgressMetrics. The native
+// component supplies accessibility progress semantics and value-changed
+// events; absolute Container children paint the exact Fluent track and tone
+// fill (or the indeterminate brand segment) above the neutral core fill.
 func (k *Kit) ProgressBar(parent *wenyi.Element, progress float64, opts ...ProgressBarOption) *wenyi.Element {
 	props := ProgressBarProps{Progress: progress}
 	for _, opt := range opts {
@@ -55,33 +56,29 @@ func (k *Kit) ProgressBar(parent *wenyi.Element, progress float64, opts ...Progr
 
 // buildProgressBar is shared by k.ProgressBar and the registry factory.
 func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *wenyi.Element {
-	p := k.palette
-	thickness := progressThicknessMedium
+	p := k.design.Palette
+	metrics := k.design.Metrics.Progress
+	thickness := metrics.ThicknessMedium
 	if props.Thickness == ProgressThicknessLarge {
-		thickness = progressThicknessLarge
+		thickness = metrics.ThicknessLarge
 	}
 	tone := props.Tone
 	if tone == "" {
 		tone = ProgressBrand
 	}
-	fillColor := p.CompoundBrandBackground
-	switch tone {
-	case ProgressError:
-		fillColor = p.PaletteRedBackground3
-	case ProgressWarning:
-		fillColor = p.PaletteDarkOrangeBackground3
-	case ProgressSuccess:
-		fillColor = p.PaletteGreenBackground3
-	}
+	fillColor := progressFillColor(p, tone)
 
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
 		Background(p.Background6).
-		Radius(RadiusMedium).
+		Radius(metrics.Radius).
 		Overflow(wenyi.OverflowHidden).
 		FlexShrink(0)
 	if props.Vertical {
-		base = base.Width(thickness).Height(160)
+		base = base.Width(thickness).Height(metrics.VerticalDefaultHeight)
+		if props.Width > 0 {
+			base = base.Width(props.Width)
+		}
 		if props.Height > 0 {
 			base = base.Height(props.Height)
 		}
@@ -106,8 +103,7 @@ func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *w
 		base = base.MinWidth(props.MinWidth)
 	}
 	if props.Grow {
-		base = base.FlexGrow(1)
-		base = base.FlexShrink(1)
+		base = base.FlexGrow(1).FlexShrink(1)
 	}
 	el := wenyi.NewProgressBar(parent, clamp01(props.Progress), props.Vertical, base)
 
@@ -120,18 +116,18 @@ func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *w
 			Absolute().Left(0).Top(0).
 			WidthPercent(100).HeightPercent(100).
 			Background(p.Background6).
-			Radius(RadiusMedium).
+			Radius(metrics.Radius).
 			ZIndex(1)
 		_ = wenyi.NewContainer(el, maskStyle)
 		segStyle := wenyi.NewStyle().
 			Absolute().Left(0).Bottom(0).
 			Background(fillColor).
-			Radius(RadiusMedium).
+			Radius(metrics.Radius).
 			ZIndex(2)
 		if props.Vertical {
-			segStyle = segStyle.WidthPercent(100).HeightPercent(30)
+			segStyle = segStyle.WidthPercent(100).HeightPercent(metrics.IndeterminateVerticalFraction * 100)
 		} else {
-			segStyle = segStyle.Top(0).WidthPercent(32).HeightPercent(100)
+			segStyle = segStyle.Top(0).WidthPercent(metrics.IndeterminateFraction * 100).HeightPercent(100)
 		}
 		_ = wenyi.NewContainer(el, segStyle)
 		_ = el.SetIndeterminate(true)
@@ -142,7 +138,7 @@ func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *w
 	// any parent width without needing a Canvas size query.
 	fillBase := wenyi.NewStyle().
 		Absolute().Left(0).Background(fillColor).
-		Radius(RadiusMedium).
+		Radius(metrics.Radius).
 		ZIndex(1)
 	if props.Vertical {
 		// The native vertical bar's flex column justifies its fill to the

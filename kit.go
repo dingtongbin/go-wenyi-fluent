@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
-// Package fluent is a modern Microsoft Fluent 2 component kit for the public
-// go-wenyi API. It provides explicit light/dark palettes resolved from the
-// official @fluentui/tokens web themes, Fluent 2 typography roles, and styled
-// native wenyi controls with Canvas overlays where the public core cannot
-// express Fluent accent indicators directly.
+// Package fluent is a modern Microsoft WinUI 3 / Fluent 2 component kit for the
+// public go-wenyi API. It provides an explicit, data-driven Design composed of
+// official @fluentui/tokens light/dark palettes, a shared WinUI 3 metrics ramp,
+// Fluent 2 typography roles, real Segoe Fluent Icons / Segoe MDL2 Assets glyphs
+// with deterministic fallbacks, and styled native wenyi controls with Canvas
+// overlays where the public core cannot express Fluent accent indicators.
 //
-// There is no global registry, ambient palette, or theme switching: every Kit
-// owns an explicit Palette value and registers namespaced component definitions
-// into one specific App when Install (or App.Use) is called.
+// There is no global registry, ambient palette, ambient design, or theme
+// switching: every Kit owns an explicit Design value and registers namespaced
+// component definitions into one specific App when Install (or App.Use) is
+// called.
 package fluent
 
 import (
@@ -43,11 +45,11 @@ func WithNamespace(namespace string) Option {
 }
 
 // WithPalette copies an explicit palette value (LightPalette or DarkPalette, or
-// a locally modified copy) into the Kit.
+// a locally modified copy) into the Kit's explicit Design.
 func WithPalette(p Palette) Option {
 	return func(k *Kit) {
 		if k != nil {
-			k.palette = p
+			k.design = k.design.WithPalette(p)
 		}
 	}
 }
@@ -63,12 +65,20 @@ func WithFontDir(dir string) Option {
 	}
 }
 
+const (
+	iconFontPUA    = "pua"
+	iconFontSymbol = "symbol"
+)
+
 // runtimeFonts holds font handles loaded into one App context. A zero handle
 // means that variant is unavailable and roleStyle falls back to the next face.
 type runtimeFonts struct {
 	regular  wenyi.Font
 	semibold wenyi.Font
 	bold     wenyi.Font
+	icon     wenyi.Font
+	iconMode string
+	iconFile string
 	loaded   []string
 }
 
@@ -123,13 +133,14 @@ func (rf *runtimeFonts) count() int {
 	return n
 }
 
-// Kit is an installable Fluent 2 component kit bound to an explicit palette.
-// It implements wenyi.Kit. A Kit may be installed on more than one App; each
-// Install loads the Segoe UI variants into that App and registers factories
-// bound to that App's own font handles and this Kit's palette snapshot.
+// Kit is an installable WinUI 3 / Fluent 2 component kit bound to an explicit
+// Design (palette, metrics, icons and system font files). It implements
+// wenyi.Kit. A Kit may be installed on more than one App; each Install loads
+// the configured system fonts into that App and registers factories bound to
+// that App's own font handles and this Kit's design snapshot.
 type Kit struct {
 	namespace string
-	palette   Palette
+	design    Design
 	fontDir   string
 
 	fonts *fontRegistry // per-App font handles shared by WithPalette copies
@@ -139,11 +150,12 @@ type Kit struct {
 }
 
 // New constructs a Fluent kit. Defaults: namespace "fluent", the official
-// webLightTheme palette, and the system Windows Fonts directory for Segoe UI.
+// webLightTheme palette, WinUI 3 metrics and icons, Segoe UI Variable / Segoe
+// UI system font files, and the system Windows Fonts directory.
 func New(options ...Option) *Kit {
 	k := &Kit{
 		namespace: DefaultNamespace,
-		palette:   LightPalette(),
+		design:    WinUIDesign(LightPalette()),
 		fonts:     newFontRegistry(),
 	}
 	for _, opt := range options {
@@ -166,13 +178,24 @@ func (k *Kit) Name() string {
 // Namespace returns the component namespace used for registered definitions.
 func (k *Kit) Namespace() string { return k.Name() }
 
-// WithPalette returns a derived Kit with the same namespace, font directory and
-// installed-App font registry, but a different explicit palette. The original
-// Kit is unchanged; components created by the returned Kit use the new palette
-// and resolve fonts deterministically from each parent element's owning App.
+// WithPalette returns a derived Kit with the same namespace, metrics, icons,
+// font directory and installed-App font registry, but a different explicit
+// palette. The original Kit is unchanged; components created by the returned
+// Kit use the new palette and resolve fonts deterministically from each parent
+// element's owning App.
 func (k *Kit) WithPalette(p Palette) *Kit {
 	if k == nil {
 		return New(WithPalette(p))
+	}
+	return k.WithDesign(k.design.WithPalette(p))
+}
+
+// WithDesign returns a derived Kit with the same namespace, font directory and
+// installed-App font registry, but a different explicit Design. The original
+// Kit is unchanged.
+func (k *Kit) WithDesign(d Design) *Kit {
+	if k == nil {
+		return New(WithDesign(d))
 	}
 	k.mu.RLock()
 	lastFonts := k.lastFonts
@@ -183,7 +206,7 @@ func (k *Kit) WithPalette(p Palette) *Kit {
 	}
 	return &Kit{
 		namespace: k.namespace,
-		palette:   p,
+		design:    normalizeDesign(d),
 		fontDir:   k.fontDir,
 		fonts:     fonts,
 		lastFonts: lastFonts,
@@ -195,11 +218,11 @@ func (k *Kit) Palette() Palette {
 	if k == nil {
 		return LightPalette()
 	}
-	return k.palette
+	return k.design.Palette
 }
 
 // IsDark reports whether the Kit's palette is the dark Fluent web theme.
-func (k *Kit) IsDark() bool { return k != nil && k.palette.Dark }
+func (k *Kit) IsDark() bool { return k != nil && k.design.Palette.Dark }
 
 func validNamespace(ns string) bool {
 	if ns == "" || strings.TrimSpace(ns) != ns {
@@ -232,9 +255,10 @@ func defaultFontDir() string {
 	return ""
 }
 
-// loadSegoeFonts loads the available Segoe UI variants into app. Missing or
-// rejected files are skipped so the kit degrades to wenyi's default font.
-func loadSegoeFonts(app *wenyi.App, dir string) *runtimeFonts {
+// loadRuntimeFonts loads the configured system text and icon font variants
+// into app. Missing or rejected files are skipped so the kit degrades to the
+// next face, a deterministic icon fallback, or wenyi's default font.
+func loadRuntimeFonts(app *wenyi.App, dir string, design Design) *runtimeFonts {
 	rf := &runtimeFonts{}
 	if app == nil {
 		return rf
@@ -258,9 +282,36 @@ func loadSegoeFonts(app *wenyi.App, dir string) *runtimeFonts {
 		rf.loaded = append(rf.loaded, variant+"="+name)
 		return font
 	}
-	rf.regular = load("regular", "segoeui.ttf")
-	rf.semibold = load("semibold", "seguisb.ttf")
-	rf.bold = load("bold", "segoeuib.ttf")
+	loadFirst := func(variant string, names []string) wenyi.Font {
+		for _, name := range names {
+			if name == "" {
+				continue
+			}
+			if font := load(variant, name); font != 0 {
+				return font
+			}
+		}
+		return 0
+	}
+	rf.regular = loadFirst("regular", design.Fonts.RegularFiles)
+	rf.semibold = loadFirst("semibold", design.Fonts.SemiboldFiles)
+	rf.bold = loadFirst("bold", design.Fonts.BoldFiles)
+	for _, name := range design.Icons.Files {
+		if name == "" {
+			continue
+		}
+		if font := load("icons", name); font != 0 {
+			rf.icon = font
+			rf.iconFile = name
+			lower := strings.ToLower(name)
+			if strings.Contains(lower, "seguisym") {
+				rf.iconMode = iconFontSymbol
+			} else {
+				rf.iconMode = iconFontPUA
+			}
+			break
+		}
+	}
 	return rf
 }
 
@@ -284,7 +335,7 @@ func (k *Kit) Install(app *wenyi.App) error {
 			return fmt.Errorf("fluent: component %q is already registered", def.Name)
 		}
 	}
-	fonts := loadSegoeFonts(app, k.fontDir)
+	fonts := loadRuntimeFonts(app, k.fontDir, k.design)
 	if k.fonts == nil {
 		k.mu.Lock()
 		if k.fonts == nil {
@@ -304,9 +355,11 @@ func (k *Kit) Install(app *wenyi.App) error {
 	return nil
 }
 
-// LoadedFontVariants describes the Segoe UI variants loaded during the most
-// recent successful Install (for example "regular=segoeui.ttf"). It is empty
-// when fonts were unavailable and the kit is using wenyi's default font.
+// LoadedFontVariants describes the system font variants loaded during the most
+// recent successful Install (for example "regular=SegUIVar.ttf" or
+// "regular=segoeui.ttf", and "icons=SegoeIcons.ttf"). It is empty when no
+// configured font file was available and the kit is using wenyi's default
+// font and deterministic icon fallbacks.
 func (k *Kit) LoadedFontVariants() []string {
 	if k == nil {
 		return nil
@@ -319,7 +372,23 @@ func (k *Kit) LoadedFontVariants() []string {
 	return append([]string(nil), k.lastFonts.loaded...)
 }
 
-// fontsFor returns the Segoe UI handles loaded for the App owning parent. When
+// LoadedIconFont returns the file name of the Windows system icon font loaded
+// during the most recent successful Install ("SegoeIcons.ttf",
+// "segmdl2.ttf" or "seguisym.ttf"), or "" when none was available and icons
+// use the deterministic Unicode fallback.
+func (k *Kit) LoadedIconFont() string {
+	if k == nil {
+		return ""
+	}
+	k.mu.RLock()
+	defer k.mu.RUnlock()
+	if k.lastFonts == nil {
+		return ""
+	}
+	return k.lastFonts.iconFile
+}
+
+// fontsFor returns the system font handles loaded for the App owning parent. When
 // parent is nil or belongs to an App this Kit (or a WithPalette-derived copy
 // sharing its registry) has not installed on, the result is nil and callers
 // fall back to wenyi's default font. There is no cross-App or latest-install

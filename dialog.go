@@ -55,14 +55,15 @@ func (k *Kit) ContentDialog(parent *wenyi.Element, title, message string, opts .
 }
 
 func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Dialog
 	width := props.Width
 	if width <= 0 {
-		width = 480
+		width = metrics.DefaultWidth
 	}
 	maxWidth := props.MaxWidth
 	if maxWidth <= 0 {
-		maxWidth = dialogMaxWidth
+		maxWidth = metrics.MaxWidth
 	}
 
 	// Scrim sits below the native modal (z-index 40) and above page content.
@@ -81,29 +82,29 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		Display(wenyi.DisplayColumn).
 		Width(width).
 		MaxWidth(maxWidth).
-		Padding(dialogPadding).
+		Padding(metrics.Padding).
 		Background(p.Background1).
-		BorderWidth(dialogBorderWidth).
+		BorderWidth(metrics.BorderWidth).
 		BorderColor(clearStroke).
-		Radius(RadiusXLarge)
-	modalStyle = p.applyShadow(modalStyle, ShadowLevel64)
+		Radius(metrics.Radius)
+	modalStyle = p.applyShadow(modalStyle, metrics.Elevation)
 	el := wenyi.NewModal(parent, "", "", modalStyle, roleStyle(Body1, p.Foreground1, fonts))
 
 	content := wenyi.NewColumn(el, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
 		WidthPercent(100).
-		Gap(SpacingM).
+		Gap(metrics.ContentGap).
 		FlexShrink(0))
 	if props.Title != "" {
 		_ = wenyi.NewText(content, props.Title,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
-			roleStyle(Subtitle1, p.Foreground1, fonts))
+			roleStyle(metrics.TitleRole, p.Foreground1, fonts))
 	}
 	if props.Message != "" {
 		_ = wenyi.NewText(content, props.Message,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
-			roleStyle(Body1, p.Foreground1, fonts))
+			roleStyle(metrics.MessageRole, p.Foreground1, fonts))
 	}
 	if props.Body != nil {
 		body := wenyi.NewColumn(content, wenyi.NewStyle().
@@ -118,9 +119,9 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyEnd).
-			Gap(SpacingS).
+			Gap(metrics.ActionsGap).
 			FlexShrink(0).
-			MarginTRBL(SpacingXS, 0, 0, 0))
+			MarginTRBL(metrics.ActionsMarginT, 0, 0, 0))
 		if !props.HideCancel {
 			label := props.CancelLabel
 			if label == "" {

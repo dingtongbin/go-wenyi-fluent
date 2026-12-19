@@ -284,14 +284,14 @@ func TestChoiceControlsOverlayAndCallbacks(t *testing.T) {
 	if err := col.Err(); err != nil {
 		t.Fatalf("layout errors: %v", err)
 	}
-	if layoutOf(t, cbChecked).H != 24 || layoutOf(t, cbLarge).H != 28 {
-		t.Errorf("checkbox heights = %v / %v, want 24 / 28", layoutOf(t, cbChecked).H, layoutOf(t, cbLarge).H)
+	if layoutOf(t, cbChecked).H != 32 || layoutOf(t, cbLarge).H != 40 {
+		t.Errorf("checkbox heights = %v / %v, want 32 / 40", layoutOf(t, cbChecked).H, layoutOf(t, cbLarge).H)
 	}
-	if layoutOf(t, swOn).H != 28 || layoutOf(t, swSmall).H != 24 {
-		t.Errorf("switch heights = %v / %v, want 28 / 24", layoutOf(t, swOn).H, layoutOf(t, swSmall).H)
+	if layoutOf(t, swOn).H != 32 || layoutOf(t, swSmall).H != 24 {
+		t.Errorf("switch heights = %v / %v, want 32 / 24", layoutOf(t, swOn).H, layoutOf(t, swSmall).H)
 	}
-	if layoutOf(t, rA).H != 24 {
-		t.Errorf("radio height = %v, want 24", layoutOf(t, rA).H)
+	if layoutOf(t, rA).H != 32 {
+		t.Errorf("radio height = %v, want 32", layoutOf(t, rA).H)
 	}
 	if cbDisabled.Enabled() {
 		t.Errorf("disabled checkbox reports enabled")
@@ -397,9 +397,12 @@ func TestChoiceOverlayOnSurfaceAndDarkAccent(t *testing.T) {
 	commit(t, win)
 	img := capture(t, win)
 	r := layoutOf(t, cb)
-	// The unchecked rounded box covers the native white box face; its center
-	// pixel must be the declared surface color, not the native white.
-	px := img.at(int(r.X)+8+8, int(r.Y)+4+8)
+	choice := kit.Design().Metrics.Choice.Medium
+	cx := int(r.X) + int(choice.Inset+choice.Indicator/2)
+	cy := int(r.Y) + int((choice.Height-choice.Indicator)/2+choice.Indicator/2)
+	// The rounded indicator covers the native white box face; its center pixel
+	// must be the declared surface color, not the native white.
+	px := img.at(cx, cy)
 	if !colorNear(px, surface, 1) {
 		t.Errorf("checkbox overlay center = %+v, want OnSurface %+v (native indicator not masked)", px, surface)
 	}
@@ -666,8 +669,8 @@ func TestBadgeDividerCardFieldInfoBar(t *testing.T) {
 		t.Errorf("field control was not placed below the field label")
 	}
 	infoRect := layoutOf(t, info)
-	if infoRect.H < 70 {
-		t.Errorf("wrapped InfoBar height = %v, want it to grow beyond single-line height", infoRect.H)
+	if infoRect.H < 80 {
+		t.Errorf("wrapped InfoBar height = %v, want it to grow across multiple lines", infoRect.H)
 	}
 
 	img := capture(t, win)
@@ -684,12 +687,14 @@ func TestBadgeDividerCardFieldInfoBar(t *testing.T) {
 	if got := img.at(int(cardRect.X)+16, int(cardRect.Y)+16); !colorNear(got, p.Background1, 2) {
 		t.Errorf("card surface pixel = %+v, want Background1", got)
 	}
-	// InfoBar interior and accent stripe.
+	// InfoBar interior and semantic WinUI 3 icon color (no filled accent bar or
+	// disc approximation).
 	if _, _, ok := img.findColor(infoRect, p.BrandBackground2, 2); !ok {
 		t.Errorf("info bar background %+v not found", p.BrandBackground2)
 	}
-	if got := img.at(int(infoRect.X)+3, int(infoRect.Y)+12); !colorNear(got, p.BrandBackground, 2) {
-		t.Errorf("info bar accent stripe pixel = %+v, want brand %+v", got, p.BrandBackground)
+	iconBand := wenyi.Rect{X: infoRect.X + 8, Y: infoRect.Y + 8, W: 28, H: 24}
+	if _, _, ok := img.findColor(iconBand, p.BrandForeground1, 24); !ok {
+		t.Errorf("info bar semantic icon color %+v not found in icon slot", p.BrandForeground1)
 	}
 	// The long message must be laid out over multiple lines inside the bar.
 	tree := readTree(t, win)

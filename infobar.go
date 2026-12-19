@@ -24,24 +24,27 @@ type InfoBarProps struct {
 // InfoBarOption configures k.InfoBar.
 type InfoBarOption interface{ applyInfoBar(*InfoBarProps) }
 
-func infoBarColors(p Palette, tone InfoBarTone) (bg, border, accent wenyi.Color, glyph string) {
+// infoBarTone resolves the WinUI 3 InfoBar tinted surface, border, semantic
+// icon color and Fluent System Icon name for a tone.
+func infoBarTone(p Palette, tone InfoBarTone) (bg, border, iconColor wenyi.Color, icon IconName) {
 	switch tone {
 	case InfoBarSuccess:
-		return p.StatusSuccessBackground1, p.StatusSuccessBorder1, p.StatusSuccessBackground3, "✓"
+		return p.StatusSuccessBackground1, p.StatusSuccessBorder1, p.StatusSuccessForeground1, IconCompleted
 	case InfoBarWarning:
-		return p.StatusWarningBackground1, p.StatusWarningBorder1, p.StatusWarningBackground3, "!"
+		return p.StatusWarningBackground1, p.StatusWarningBorder1, p.StatusWarningForeground1, IconWarning
 	case InfoBarDanger:
-		return p.StatusDangerBackground1, p.StatusDangerBorder1, p.StatusDangerBackground3, "✕"
+		return p.StatusDangerBackground1, p.StatusDangerBorder1, p.StatusDangerForeground1, IconError
 	default:
-		return p.BrandBackground2, p.BrandStroke2, p.BrandBackground, "i"
+		return p.BrandBackground2, p.BrandStroke2, p.BrandForeground1, IconInfo
 	}
 }
 
-// InfoBar builds a Fluent MessageBar-style inline status surface: tinted
-// background, 1px tone border, 4px accent stripe, tone icon disc, title
-// (Body1Strong), message (Body1) and an optional dismiss button. Text children
-// are laid out directly in the bounded surface column so wrapped messages grow
-// the surface height correctly.
+// InfoBar builds a WinUI 3 InfoBar: a tinted status surface with a 1px tone
+// border, a 20px semantic icon from the Segoe Fluent Icons gear (info circle,
+// completed check, warning triangle or error badge), a Body1Strong title, a
+// Body1 message and an optional subtle dismiss IconButton. Layout uses a
+// single top-aligned row so wrapped messages grow the surface height while the
+// icon stays centered on the title line box.
 func (k *Kit) InfoBar(parent *wenyi.Element, title, message string, opts ...InfoBarOption) *wenyi.Element {
 	props := InfoBarProps{Title: title, Message: message}
 	for _, opt := range opts {
@@ -59,35 +62,23 @@ func (k *Kit) InfoBar(parent *wenyi.Element, title, message string, opts ...Info
 }
 
 func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
-	bg, border, accent, glyph := infoBarColors(p, props.Tone)
-	basePadT, basePadB, basePadL := float32(8), float32(8), float32(16)
-	padR := float32(12)
-	if props.Dismissible {
-		padR = 40
-	}
+	p := k.design.Palette
+	metrics := k.design.Metrics.InfoBar
+	bg, border, iconColor, iconName := infoBarTone(p, props.Tone)
+	padT, padR, padB, padL := metrics.PaddingV, metrics.PaddingH, metrics.PaddingV, metrics.PaddingH
 	if props.paddingSet {
-		basePadT, padR, basePadB, basePadL = props.paddingBox.top, props.paddingBox.right, props.paddingBox.bottom, props.paddingBox.left
-		if props.Dismissible {
-			padR += 32
-		}
+		padT, padR, padB, padL = props.paddingBox.top, props.paddingBox.right, props.paddingBox.bottom, props.paddingBox.left
 	} else if props.Padding > 0 {
-		basePadT, basePadB, basePadL = props.Padding, props.Padding, props.Padding
-		padR = props.Padding + 4
-		if props.Dismissible {
-			padR += 32
-		}
+		padT, padR, padB, padL = props.Padding, props.Padding, props.Padding, props.Padding
 	}
-	textPadL := basePadL + 32
 	rootStyle := wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
-		Padding(0).
-		MinHeight(40).
+		MinHeight(metrics.MinHeight).
 		Background(bg).
-		BorderWidth(1).
+		BorderWidth(metrics.BorderWidth).
 		BorderColor(border).
-		Radius(RadiusMedium).
+		Radius(metrics.Radius).
 		Overflow(wenyi.OverflowHidden).
 		FlexShrink(0)
 	if props.Width > 0 {
@@ -98,35 +89,27 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 		rootStyle = rootStyle.WidthPercent(100)
 	}
 	root := wenyi.NewColumn(parent, rootStyle)
-	// Text flow column; absolute decorations below are positioned against the
-	// root's zero-padding content box.
+
+	textPadLeft := padL + metrics.IconSize + metrics.IconGap
+	textPadRight := padR
+	if props.Dismissible {
+		textPadRight += metrics.DismissSize + SpacingS
+	}
+	textGap := metrics.TextGap
+	if props.Gap > 0 {
+		textGap = props.Gap
+	}
+	// Text children are direct children of the stretched root column so their
+	// wrap width is definite during layout and wrapped messages grow the
+	// surface height. The semantic icon and dismiss button are paint-only
+	// absolute overlays inside the rounded surface.
 	texts := wenyi.NewColumn(root, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
 		WidthPercent(100).
-		PaddingTRBL(basePadT, padR, basePadB, textPadL).
-		Gap(2).
+		PaddingTRBL(padT, textPadRight, padB, textPadLeft).
+		Gap(textGap).
 		FlexShrink(0))
-	// Accent stripe and tone icon disc are paint-only absolute children.
-	_ = wenyi.NewContainer(root, wenyi.NewStyle().
-		Absolute().Left(0).Top(0).Bottom(0).
-		Width(4).
-		Background(accent).
-		FlexShrink(0).
-		ZIndex(1))
-	disc := wenyi.NewRow(root, wenyi.NewStyle().
-		Display(wenyi.DisplayRow).
-		AlignItems(wenyi.AlignCenter).
-		JustifyContent(wenyi.JustifyCenter).
-		Absolute().Left(basePadL).Top(basePadT).
-		Width(20).Height(20).
-		Background(accent).
-		Radius(RadiusCircular).
-		FlexShrink(0).
-		ZIndex(1))
-	_ = wenyi.NewText(disc, glyph,
-		wenyi.NewStyle().Display(wenyi.DisplayBlock),
-		roleStyle(Caption1Strong, p.ForegroundOnBrand, fonts))
 	if props.Title != "" {
 		_ = wenyi.NewText(texts, props.Title,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
@@ -137,13 +120,28 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
 			roleStyle(Body1, p.Foreground2, fonts))
 	}
+
+	resolved := k.resolveIcon(iconName, fonts)
+	iconTS := wenyi.NewTextStyle().
+		Font(resolved.Font).
+		Size(metrics.IconSize).
+		LineHeight(metrics.IconSize).
+		Color(iconColor).
+		Align(wenyi.TextAlignCenter)
+	_ = wenyi.NewText(root, resolved.Text, wenyi.NewStyle().
+		Display(wenyi.DisplayBlock).
+		Absolute().Left(padL).Top(padT).
+		Width(metrics.IconSize).
+		Height(metrics.IconSize).
+		ZIndex(1), iconTS)
+
 	if props.Dismissible {
 		holder := wenyi.NewContainer(root, wenyi.NewStyle().
 			Display(wenyi.DisplayColumn).
-			Absolute().Right(8).Top(basePadT-2).
-			Width(24).Height(24).
+			Absolute().Right(padR).Top(padT-(metrics.DismissSize-metrics.IconSize)/2).
+			Width(metrics.DismissSize).Height(metrics.DismissSize).
 			ZIndex(1))
-		k.IconButton(holder, "✕", ButtonSubtle, SizeSmall, OnClick(func(*wenyi.Element) {
+		k.IconButton(holder, IconDismiss, ButtonSubtle, SizeSmall, OnClick(func(*wenyi.Element) {
 			_ = root.SetVisible(false)
 			if props.OnDismiss != nil {
 				props.OnDismiss(root)

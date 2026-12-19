@@ -50,17 +50,11 @@ func (k *Kit) Card(parent *wenyi.Element, opts ...CardOption) *wenyi.Element {
 }
 
 func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Card
 	size := normalizeSize(props.Size)
-	var padding, radius float32
-	switch size {
-	case SizeSmall:
-		padding, radius = cardPaddingSmall, RadiusSmall
-	case SizeLarge:
-		padding, radius = cardPaddingLarge, RadiusLarge
-	default:
-		padding, radius = cardPaddingMedium, RadiusMedium
-	}
+	spec := metrics.For(size)
+	padding, radius := spec.Padding, spec.Radius
 	if props.Radius > 0 {
 		radius = props.Radius
 	}
@@ -71,7 +65,7 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 
 	bg := p.Background1
 	border := clearStroke
-	shadowLevel := 4
+	shadowLevel := metrics.DefaultElevation
 	switch appearance {
 	case CardFilledAlternative:
 		bg = p.Background2
@@ -86,7 +80,9 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 	if props.Background.A != 0 {
 		bg = props.Background
 	}
+	borderWidth := metrics.BorderWidth
 	if props.BorderWidth > 0 {
+		borderWidth = props.BorderWidth
 		border = props.BorderColor
 	}
 	if props.elevationSet || props.Elevation > 0 {
@@ -135,7 +131,7 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 			PaddingTRBL(padT, padR, padB, padL).
 			Gap(gap).
 			Background(look.bg).
-			BorderWidth(1).
+			BorderWidth(borderWidth).
 			BorderColor(look.border).
 			Radius(radius).
 			FlexShrink(0)
@@ -174,7 +170,7 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 		pressedLook := baseLook
 		hoverShadow := shadowLevel
 		if shadowLevel > 0 {
-			hoverShadow = ShadowLevel8
+			hoverShadow = metrics.HoverElevation
 		}
 		switch appearance {
 		case CardFilled:
@@ -203,7 +199,7 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 			_ = el.SetHoverStyle(hover)
 			_ = el.SetPressedStyle(hover)
 		}
-		focus := makeStyle(baseLook).BorderWidth(2).BorderColor(p.StrokeFocus2)
+		focus := makeStyle(baseLook).BorderWidth(k.design.Metrics.FocusRingWidth).BorderColor(p.StrokeFocus2)
 		_ = el.SetStateStyle(wenyi.StateFocus, focus)
 		if props.OnClick != nil {
 			cb := props.OnClick
@@ -266,18 +262,20 @@ func (k *Kit) Surface(parent *wenyi.Element, opts ...SurfaceOption) *wenyi.Eleme
 }
 
 func (k *Kit) buildSurface(parent *wenyi.Element, props SurfaceProps) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Card
 	bg := p.Background1
 	if props.Background.A != 0 {
 		bg = props.Background
 	}
-	padT, padR, padB, padL := float32(16), float32(16), float32(16), float32(16)
+	padding := metrics.SurfacePadding
+	padT, padR, padB, padL := padding, padding, padding, padding
 	if props.paddingSet {
 		padT, padR, padB, padL = props.paddingBox.top, props.paddingBox.right, props.paddingBox.bottom, props.paddingBox.left
 	} else if props.Padding > 0 {
 		padT, padR, padB, padL = props.Padding, props.Padding, props.Padding, props.Padding
 	}
-	radius := float32(RadiusXLarge)
+	radius := metrics.SurfaceRadius
 	if props.radiusSet || props.Radius > 0 {
 		radius = props.Radius
 	}
@@ -290,14 +288,14 @@ func (k *Kit) buildSurface(parent *wenyi.Element, props SurfaceProps) *wenyi.Ele
 		FlexShrink(0)
 	borderWidth := props.BorderWidth
 	if borderWidth <= 0 {
-		borderWidth = 1
+		borderWidth = metrics.BorderWidth
 	}
 	borderColor := props.BorderColor
 	if props.BorderWidth <= 0 && borderColor.A == 0 {
 		borderColor = clearStroke
 	}
 	s = s.BorderWidth(borderWidth).BorderColor(borderColor)
-	shadowLevel := ShadowLevel4
+	shadowLevel := metrics.SurfaceElevation
 	if props.elevationSet {
 		shadowLevel = props.Elevation
 	} else if props.Elevation > 0 {

@@ -34,7 +34,8 @@ func (k *Kit) Divider(parent *wenyi.Element, opts ...DividerOption) *wenyi.Eleme
 }
 
 func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Divider
 	color := p.Stroke2
 	switch props.Appearance {
 	case DividerBrand:
@@ -46,7 +47,7 @@ func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Ele
 	}
 	thickness := props.Thickness
 	if thickness <= 0 {
-		thickness = StrokeThin
+		thickness = metrics.Thickness
 	}
 	if !props.Inset {
 		return wenyi.NewDivider(parent, props.Vertical, thickness, color, wenyi.NewStyle().FlexShrink(0))
@@ -55,7 +56,7 @@ func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Ele
 		wrapStyle := wenyi.NewStyle().
 			Display(wenyi.DisplayColumn).
 			AlignItems(wenyi.AlignStretch).
-			PaddingTRBL(SpacingM, 0, SpacingM, 0).
+			PaddingTRBL(metrics.Inset, 0, metrics.Inset, 0).
 			AlignSelf(wenyi.AlignStretch).
 			FlexShrink(0)
 		wrap := wenyi.NewColumn(parent, wrapStyle)
@@ -65,7 +66,7 @@ func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Ele
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
 		WidthPercent(100).
-		PaddingTRBL(0, SpacingM, 0, SpacingM).
+		PaddingTRBL(0, metrics.Inset, 0, metrics.Inset).
 		FlexShrink(0)
 	wrap := wenyi.NewColumn(parent, wrapStyle)
 	return wenyi.NewDivider(wrap, false, thickness, color, wenyi.NewStyle().FlexShrink(0))

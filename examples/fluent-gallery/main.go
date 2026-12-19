@@ -2,9 +2,9 @@
 
 // Command fluent-gallery is the interactive and headless showcase for the
 // independent github.com/dingtongbin/go-wenyi-fluent component kit. It
-// installs the Fluent 2 kit into a wenyi App, creates components through both
-// the public App registry and the typed Kit builders, and renders a modern
-// Fluent 2 gallery page with working interactions.
+// installs the WinUI 3 / Fluent 2 Design into a wenyi App, creates components
+// through both the public App registry and the typed Kit builders, and renders
+// a polished WinUI 3-style gallery page with working interactions.
 package main
 
 import (
@@ -345,8 +345,8 @@ func (g *gallery) build() {
 	main := wenyi.NewColumn(host, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
-		Padding(24).
-		Gap(16).
+		PaddingTRBL(fluent.SpacingL, fluent.SpacingXXL, fluent.SpacingL, fluent.SpacingXXL).
+		Gap(fluent.SpacingL).
 		FlexGrow(1).FlexShrink(1))
 	g.buildHeading(main)
 	g.buildTabs(main)
@@ -361,9 +361,9 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 	bar := wenyi.NewRow(parent, wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
-		Height(56).
-		PaddingTRBL(0, 24, 0, 24).
-		Gap(12).
+		Height(48).
+		PaddingTRBL(0, fluent.SpacingXXL, 0, fluent.SpacingXXL).
+		Gap(fluent.SpacingM).
 		Background(p.Background1).
 		FlexShrink(0))
 	logo := wenyi.NewRow(bar, wenyi.NewStyle().
@@ -372,7 +372,7 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 		JustifyContent(wenyi.JustifyCenter).
 		Width(28).Height(28).
 		Background(p.BrandBackground).
-		Radius(fluent.RadiusLarge).
+		Radius(fluent.RadiusMedium).
 		FlexShrink(0))
 	g.kit.Text(logo, "F", fluent.Body1Strong, fluent.TextColor(p.ForegroundOnBrand), fluent.Wrap(false))
 	g.kit.Text(bar, "Fluent 2", fluent.Subtitle2, fluent.TextColor(p.Foreground1), fluent.Wrap(false))
@@ -388,7 +388,7 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 	if g.dark {
 		label = "Light mode"
 	}
-	toggle := g.kit.Button(bar, label, fluent.ButtonSecondary, fluent.Icon("◐"), fluent.OnClick(func(*wenyi.Element) {
+	toggle := g.kit.Button(bar, label, fluent.ButtonSecondary, fluent.Icon(fluent.IconContrast), fluent.OnClick(func(*wenyi.Element) {
 		if g.alternate == nil {
 			g.setStatus("Palette switching requires a visible window")
 			return
@@ -402,16 +402,16 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 
 func (g *gallery) buildHeading(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	row := g.kit.Row(parent, fluent.Gap(16), fluent.AlignItems(wenyi.AlignCenter))
+	row := g.kit.Row(parent, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignCenter))
 	texts := g.kit.Column(row, fluent.Grow(), fluent.Gap(2))
-	g.kit.Text(texts, "Fluent 2 component gallery", fluent.Title2, fluent.TextColor(p.Foreground1))
+	g.kit.Text(texts, "Fluent 2 component gallery", fluent.Title2, fluent.TextColor(p.Foreground1), fluent.Wrap(false))
 	themeName := "webLightTheme"
 	if g.dark {
 		themeName = "webDarkTheme"
 	}
-	g.kit.Text(texts, "Official Microsoft Fluent tokens ("+themeName+"), Segoe UI typography and native wenyi controls.", fluent.Body1, fluent.TextColor(p.Foreground2))
-	actions := g.kit.Row(row, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Button(actions, "Reset", fluent.ButtonOutline, fluent.Icon("↻"), fluent.OnClick(func(*wenyi.Element) {
+	g.kit.Text(texts, "Official Microsoft Fluent tokens ("+themeName+"), WinUI 3 control geometry, Segoe UI Variable and Segoe Fluent Icons.", fluent.Body1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
+	actions := g.kit.Row(row, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Button(actions, "Reset", fluent.ButtonOutline, fluent.Icon(fluent.IconRefresh), fluent.OnClick(func(*wenyi.Element) {
 		g.pendingRebuild = true
 	}))
 	// Demonstrate registry lookup and factory creation alongside direct Kit
@@ -421,7 +421,7 @@ func (g *gallery) buildHeading(parent *wenyi.Element) *wenyi.Element {
 		if el, err := g.app.CreateComponent(g.ns+".button", actions, fluent.ButtonProps{
 			Label:      "New item",
 			Appearance: fluent.ButtonPrimary,
-			Icon:       "＋",
+			Icon:       fluent.IconAdd,
 			OnClick: func(*wenyi.Element) {
 				g.openDialog()
 			},
@@ -430,7 +430,7 @@ func (g *gallery) buildHeading(parent *wenyi.Element) *wenyi.Element {
 		}
 	}
 	if createBtn == nil {
-		createBtn = g.kit.Button(actions, "New item", fluent.ButtonPrimary, fluent.OnClick(func(*wenyi.Element) { g.openDialog() }))
+		createBtn = g.kit.Button(actions, "New item", fluent.ButtonPrimary, fluent.Icon(fluent.IconAdd), fluent.OnClick(func(*wenyi.Element) { g.openDialog() }))
 	}
 	_ = createBtn
 	return row
@@ -454,12 +454,35 @@ func (g *gallery) buildTabs(parent *wenyi.Element) *wenyi.Element {
 	)
 }
 
+func (g *gallery) card(parent *wenyi.Element, gap float32) *wenyi.Element {
+	return g.kit.Card(parent, fluent.CardFilled, fluent.SizeLarge, fluent.Gap(gap))
+}
+
+func (g *gallery) cardHeader(card *wenyi.Element, title string) *wenyi.Element {
+	p := g.kit.Palette()
+	head := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Text(head, title, fluent.Subtitle2, fluent.TextColor(p.Foreground1), fluent.Wrap(false))
+	return head
+}
+
+func (g *gallery) registryBadge(parent *wenyi.Element, text string, size fluent.Size, color fluent.BadgeColor, appearance fluent.BadgeAppearance) {
+	if _, ok := g.app.ComponentDef(g.ns + ".badge"); !ok {
+		g.kit.Badge(parent, text, size, color, appearance)
+		return
+	}
+	if el, err := g.app.CreateComponent(g.ns+".badge", parent, fluent.BadgeProps{
+		Text: text, Size: size, Color: color, Appearance: appearance,
+	}); err != nil || el == nil || !el.Valid() {
+		g.kit.Badge(parent, text, size, color, appearance)
+	}
+}
+
 // ---- Overview tab -----------------------------------------------------------
 
 func (g *gallery) buildOverview(panel *wenyi.Element) {
-	row := g.kit.Row(panel, fluent.Gap(16), fluent.AlignItems(wenyi.AlignStart))
-	left := g.kit.Column(row, fluent.Grow(), fluent.Gap(16))
-	right := g.kit.Column(row, fluent.Width(380), fluent.Gap(16))
+	row := g.kit.Row(panel, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignStart))
+	left := g.kit.Column(row, fluent.Grow(), fluent.Gap(fluent.SpacingL))
+	right := g.kit.Column(row, fluent.Width(380), fluent.Gap(fluent.SpacingL))
 	g.buildProfileCard(left)
 	g.buildActionsCard(left)
 	g.buildTypographyCard(left)
@@ -477,9 +500,8 @@ func hexColor(c wenyi.Color) string {
 
 func (g *gallery) buildTokensCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(10))
-	head := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(head, "Fluent tokens", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
+	card := g.card(parent, fluent.SpacingMNudge)
+	head := g.cardHeader(card, "Fluent tokens")
 	_ = g.kit.Row(head, fluent.Grow())
 	themeName := "webLightTheme"
 	if g.dark {
@@ -496,32 +518,31 @@ func (g *gallery) buildTokensCard(parent *wenyi.Element) *wenyi.Element {
 			BorderWidth(1).BorderColor(p.Stroke2).FlexShrink(0))
 		g.kit.Text(col, name, fluent.Caption2, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 	}
-	brandRow := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+	brandRow := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignStart))
 	swatch(brandRow, p.BrandBackground, "Brand "+hexColor(p.BrandBackground), 28)
 	swatch(brandRow, p.BrandBackgroundHover, "Hover "+hexColor(p.BrandBackgroundHover), 28)
 	swatch(brandRow, p.BrandBackgroundPressed, "Pressed "+hexColor(p.BrandBackgroundPressed), 28)
-	statusRow := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+	statusRow := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignStart))
 	swatch(statusRow, p.Background1, "Bg 1", 20)
 	swatch(statusRow, p.Stroke1, "Stroke 1", 20)
 	swatch(statusRow, p.StatusSuccessBackground3, "Success", 20)
 	swatch(statusRow, p.StatusWarningBackground3, "Warning", 20)
 	swatch(statusRow, p.StatusDangerBackground3, "Danger", 20)
-	g.kit.Text(card, "Radii 2 / 4 / 6 / 8 / 12 · Strokes 1–4px · Segoe UI 400 / 600 / 700", fluent.Caption1, fluent.TextColor(p.Foreground3))
+	iconText := "deterministic symbol fallback"
+	if file := g.kit.LoadedIconFont(); file != "" {
+		iconText = file
+	}
+	g.kit.Text(card, "Radii 2 / 4 / 6 / 8 / 12 · Strokes 1–4px · Segoe UI Variable / Segoe UI · "+iconText, fluent.Caption1, fluent.TextColor(p.Foreground3))
 	return card
 }
 
 func (g *gallery) buildProfileCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(12))
-	head := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(head, "Profile", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
-	if badge, err := g.app.CreateComponent(g.ns+".badge", head, fluent.BadgeProps{
-		Text: "Live", Size: fluent.SizeSmall, Color: fluent.BadgeSuccess, Appearance: fluent.BadgeTint,
-	}); err == nil {
-		_ = badge
-	}
+	card := g.card(parent, fluent.SpacingM)
+	head := g.cardHeader(card, "Profile")
+	g.registryBadge(head, "Live", fluent.SizeSmall, fluent.BadgeSuccess, fluent.BadgeTint)
 
-	fields := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignStart))
+	fields := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignStart))
 	g.kit.Field(fields, "Display name", func(slot *wenyi.Element) {
 		props := fluent.TextBoxProps{
 			Value:       "Ada Lovelace",
@@ -539,7 +560,7 @@ func (g *gallery) buildProfileCard(parent *wenyi.Element) *wenyi.Element {
 		g.kit.TextBox(slot, "ada@example.com", fluent.Placeholder("name@example.com"))
 	}, fluent.Hint("We'll never share your address."), fluent.Grow())
 
-	choices := g.kit.Row(card, fluent.Gap(16), fluent.AlignItems(wenyi.AlignCenter))
+	choices := g.kit.Row(card, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignCenter))
 	g.welcomeCheck = g.kit.Checkbox(choices, "Welcome message", true, fluent.OnChange(func(v bool) {
 		if g.previewTitle != nil && g.previewTitle.Valid() {
 			_ = g.previewTitle.SetVisible(v)
@@ -561,7 +582,7 @@ func (g *gallery) buildProfileCard(parent *wenyi.Element) *wenyi.Element {
 		}
 	}))
 
-	switches := g.kit.Row(card, fluent.Gap(16), fluent.AlignItems(wenyi.AlignCenter))
+	switches := g.kit.Row(card, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Switch(switches, "Notifications", true, fluent.OnChange(func(v bool) {
 		if v {
 			g.setStatus("Notifications enabled")
@@ -577,7 +598,7 @@ func (g *gallery) buildProfileCard(parent *wenyi.Element) *wenyi.Element {
 		}
 	}))
 
-	sliderRow := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+	sliderRow := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Text(sliderRow, "Storage quota", fluent.Body1Strong, fluent.TextColor(p.Foreground1), fluent.Wrap(false))
 	g.kit.Slider(sliderRow, 62, fluent.Min(0), fluent.Max(100), fluent.Step(1), fluent.Width(220), fluent.OnValueChange(g.onQuotaChanged))
 	g.pctText = g.kit.Text(sliderRow, "62%", fluent.Caption1Strong, fluent.TextColor(p.BrandForeground1), fluent.Wrap(false))
@@ -586,15 +607,15 @@ func (g *gallery) buildProfileCard(parent *wenyi.Element) *wenyi.Element {
 
 func (g *gallery) buildActionsCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(10))
-	row := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+	card := g.card(parent, fluent.SpacingM)
+	row := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Button(row, "Save", fluent.ButtonPrimary, fluent.OnClick(func(*wenyi.Element) { g.setStatus("Changes saved") }))
 	g.kit.Button(row, "Cancel", fluent.ButtonSecondary, fluent.OnClick(func(*wenyi.Element) { g.setStatus("Changes discarded") }))
 	g.kit.Button(row, "Learn more", fluent.ButtonSubtle, fluent.OnClick(func(*wenyi.Element) { g.setStatus("Opening documentation") }))
 	g.kit.Button(row, "Open dialog", fluent.ButtonOutline, fluent.OnClick(func(*wenyi.Element) { g.openDialog() }))
 	g.kit.Button(row, "Dismiss", fluent.ButtonTransparent, fluent.OnClick(func(*wenyi.Element) { g.setStatus("Dismissed") }))
 	g.kit.Button(row, "Disabled", fluent.ButtonSecondary, fluent.Disabled())
-	badges := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+	badges := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Text(badges, "Badges", fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 	g.kit.Badge(badges, "New", fluent.BadgeBrand)
 	g.kit.Badge(badges, "Synced", fluent.BadgeTint, fluent.BadgeSuccess)
@@ -607,29 +628,24 @@ func (g *gallery) buildActionsCard(parent *wenyi.Element) *wenyi.Element {
 
 func (g *gallery) buildTypographyCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(6), fluent.PaddingTRBL(8, 12, 8, 12))
-	g.kit.Text(card, "Fluent 2 typography on Segoe UI", fluent.Subtitle1, fluent.TextColor(p.Foreground1))
-	g.kit.Text(card, "Body 1 · 14/20 regular — interface copy stays crisp, calm and scannable across surfaces.", fluent.Body1, fluent.TextColor(p.Foreground2))
+	card := g.card(parent, fluent.SpacingXS)
+	g.kit.Text(card, "Fluent 2 typography on Segoe UI Variable", fluent.Subtitle1, fluent.TextColor(p.Foreground1))
+	g.kit.Text(card, "Body 1 · 14/20 regular — interface copy stays crisp, calm and optically centered in every control.", fluent.Body1, fluent.TextColor(p.Foreground2))
 	g.kit.Text(card, "CAPTION 1 · 12/16 SEMIBOLD · SECONDARY METADATA", fluent.Caption1Strong, fluent.TextColor(p.Foreground3))
 	return card
 }
 
 func (g *gallery) buildStorageCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(12))
-	head := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(head, "Sync & storage", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
+	card := g.card(parent, fluent.SpacingM)
+	head := g.cardHeader(card, "Sync & storage")
 	_ = g.kit.Row(head, fluent.Grow())
-	if badge, err := g.app.CreateComponent(g.ns+".badge", head, fluent.BadgeProps{
-		Text: "Live", Size: fluent.SizeSmall, Color: fluent.BadgeBrand, Appearance: fluent.BadgeTint,
-	}); err == nil {
-		_ = badge
-	}
+	g.registryBadge(head, "Live", fluent.SizeSmall, fluent.BadgeBrand, fluent.BadgeTint)
 	g.syncBar = g.kit.ProgressBar(card, 0.62, fluent.ProgressThicknessLarge, fluent.Grow())
-	row := g.kit.Row(card, fluent.Gap(10), fluent.AlignItems(wenyi.AlignCenter))
+	row := g.kit.Row(card, fluent.Gap(fluent.SpacingMNudge), fluent.AlignItems(wenyi.AlignCenter))
 	spinA := g.kit.Spinner(row, fluent.SizeMedium)
 	g.tickers = append(g.tickers, spinA)
-	g.kit.Text(row, "Syncing files with OneDrive…", fluent.Body1, fluent.TextColor(p.Foreground2))
+	g.kit.Text(row, "Syncing files with OneDrive…", fluent.Body1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
 	_ = g.kit.Row(row, fluent.Grow())
 	chip := wenyi.NewRow(row, wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
@@ -642,7 +658,7 @@ func (g *gallery) buildStorageCard(parent *wenyi.Element) *wenyi.Element {
 		FlexShrink(0))
 	spinB := g.kit.Spinner(chip, fluent.SpinnerSmall, fluent.Inverted(), fluent.OnSurface(p.BrandBackground))
 	g.tickers = append(g.tickers, spinB)
-	badges := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+	badges := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Badge(badges, "Up to date", fluent.BadgeTint, fluent.BadgeSuccess)
 	g.kit.Badge(badges, "2 pending", fluent.BadgeTint, fluent.BadgeWarning)
 	return card
@@ -650,15 +666,14 @@ func (g *gallery) buildStorageCard(parent *wenyi.Element) *wenyi.Element {
 
 func (g *gallery) buildPreviewCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(10))
-	head := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(head, "Live preview", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
+	card := g.card(parent, fluent.SpacingMNudge)
+	head := g.cardHeader(card, "Live preview")
 	_ = g.kit.Row(head, fluent.Grow())
 	g.kit.Badge(head, "Fluent 2", fluent.BadgeTint, fluent.BadgeBrand)
 	g.previewTitle = g.kit.Text(card, "Hello, Ada Lovelace!", fluent.Subtitle1, fluent.TextColor(p.Foreground1))
 	g.previewBody = g.kit.Text(card, "Edit the profile form and this preview updates immediately.", fluent.Body1, fluent.TextColor(p.Foreground2))
 	_ = g.kit.Divider(card)
-	footer := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+	footer := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Button(footer, "Continue", fluent.ButtonPrimary, fluent.SizeSmall, fluent.OnClick(func(*wenyi.Element) {
 		g.setStatus("Preview continued")
 	}))
@@ -667,7 +682,7 @@ func (g *gallery) buildPreviewCard(parent *wenyi.Element) *wenyi.Element {
 	}))
 	_ = g.kit.Row(footer, fluent.Grow())
 	help := g.kit.Button(footer, "What's new?", fluent.ButtonSubtle, fluent.SizeSmall)
-	_ = g.kit.Tooltip(g.host, "Fluent 2 uses shared radius, spacing, typography and color tokens across every component.", fluent.Anchor(help))
+	_ = g.kit.Tooltip(g.host, "Fluent 2 uses shared metrics, typography, icons and color tokens across every component.", fluent.Anchor(help))
 	return card
 }
 
@@ -705,9 +720,9 @@ func (g *gallery) onQuotaChanged(v float64) {
 // ---- Controls tab -----------------------------------------------------------
 
 func (g *gallery) buildControlsTab(panel *wenyi.Element) {
-	row := g.kit.Row(panel, fluent.Gap(16), fluent.AlignItems(wenyi.AlignStart))
-	left := g.kit.Column(row, fluent.Grow(), fluent.Gap(16))
-	right := g.kit.Column(row, fluent.Width(380), fluent.Gap(16))
+	row := g.kit.Row(panel, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignStart))
+	left := g.kit.Column(row, fluent.Grow(), fluent.Gap(fluent.SpacingL))
+	right := g.kit.Column(row, fluent.Width(380), fluent.Gap(fluent.SpacingL))
 	g.buildFieldsCard(left)
 	g.buildButtonsShowcaseCard(left)
 	g.buildSelectionCard(right)
@@ -715,81 +730,72 @@ func (g *gallery) buildControlsTab(panel *wenyi.Element) {
 }
 
 func (g *gallery) buildFieldsCard(parent *wenyi.Element) *wenyi.Element {
-	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(10))
-	g.kit.Text(card, "Text fields", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
-	names := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignStart))
+	card := g.card(parent, fluent.SpacingM)
+	g.cardHeader(card, "Text fields")
+	names := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignStart))
 	g.kit.Field(names, "Full name", func(slot *wenyi.Element) {
-		g.kit.TextBox(slot, "Ada Lovelace", fluent.Placeholder("Full name"), fluent.SizeSmall)
+		g.kit.TextBox(slot, "Ada Lovelace", fluent.Placeholder("Full name"))
 	}, fluent.Required(), fluent.Grow())
 	g.kit.Field(names, "Email address", func(slot *wenyi.Element) {
-		g.kit.TextBox(slot, "ada@example.com", fluent.Placeholder("name@example.com"), fluent.SizeSmall)
+		g.kit.TextBox(slot, "ada@example.com", fluent.Placeholder("name@example.com"))
 	}, fluent.Hint("Used for account notifications."), fluent.Grow())
 	g.kit.Field(card, "API endpoint", func(slot *wenyi.Element) {
 		g.kit.TextBox(slot, "http://localhost:8080", fluent.Invalid(), fluent.OnTextChange(func(v string) {
 			g.setStatus("Endpoint: " + v)
 		}))
 	}, fluent.ErrorText("Enter a valid HTTPS URL."))
-	readOnlyRow := g.kit.Row(card, fluent.Gap(10), fluent.AlignItems(wenyi.AlignCenter))
-	_ = g.kit.TextBox(readOnlyRow, "wenyi-fluent-2", fluent.ReadOnly(), fluent.SizeSmall, fluent.Width(170))
-	_ = g.kit.TextBox(readOnlyRow, "Disabled field", fluent.Disabled(), fluent.SizeSmall, fluent.Width(170))
-	_ = g.kit.TextBox(readOnlyRow, "", fluent.Placeholder("Placeholder"), fluent.SizeSmall, fluent.Width(170))
-	_ = g.kit.TextBox(readOnlyRow, "Large", fluent.SizeLarge, fluent.Width(130))
+	readOnlyRow := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
+	_ = g.kit.TextBox(readOnlyRow, "wenyi-fluent-2", fluent.ReadOnly(), fluent.Width(170))
+	_ = g.kit.TextBox(readOnlyRow, "Disabled field", fluent.Disabled(), fluent.Width(170))
+	_ = g.kit.TextBox(readOnlyRow, "", fluent.Placeholder("Placeholder"), fluent.Width(170))
 	g.kit.Field(card, "Release notes", func(slot *wenyi.Element) {
-		g.kit.TextArea(slot, "", fluent.Placeholder("Describe what changed in this release…"), fluent.Height(52))
+		g.kit.TextArea(slot, "", fluent.Placeholder("Describe what changed in this release…"))
 	}, fluent.Gap(0))
-	sizes := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	_ = g.kit.TextBox(sizes, "Small", fluent.SizeSmall, fluent.Width(110))
-	_ = g.kit.TextBox(sizes, "Medium", fluent.Width(130))
-	_ = g.kit.TextBox(sizes, "Large", fluent.SizeLarge, fluent.Width(150))
-	g.kit.Text(sizes, "Small · Medium · Large", fluent.Caption1, fluent.TextColor(p.Foreground3))
 	return card
 }
 
 func (g *gallery) buildButtonsShowcaseCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(10))
-	g.kit.Text(card, "Buttons & sizes", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
-	r1 := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+	card := g.card(parent, fluent.SpacingM)
+	g.cardHeader(card, "Buttons & sizes")
+	r1 := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Button(r1, "Primary", fluent.ButtonPrimary, fluent.OnClick(func(*wenyi.Element) { g.setStatus("Primary action") }))
 	g.kit.Button(r1, "Secondary", fluent.ButtonSecondary)
 	g.kit.Button(r1, "Subtle", fluent.ButtonSubtle)
 	g.kit.Button(r1, "Outline", fluent.ButtonOutline)
 	g.kit.Button(r1, "Transparent", fluent.ButtonTransparent)
-	r2 := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Button(r1, "Disabled", fluent.ButtonPrimary, fluent.Disabled())
+	r2 := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Button(r2, "Small", fluent.ButtonPrimary, fluent.SizeSmall)
 	g.kit.Button(r2, "Medium", fluent.ButtonPrimary)
 	g.kit.Button(r2, "Large", fluent.ButtonPrimary, fluent.SizeLarge)
-	g.kit.Text(r2, "Sizes", fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
-	g.kit.Button(r2, "With icon", fluent.ButtonSecondary, fluent.Icon("＋"))
-	g.kit.Button(r2, "Disabled", fluent.ButtonPrimary, fluent.Disabled())
-	r3 := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.IconButton(r3, "＋", fluent.ButtonSubtle)
-	g.kit.IconButton(r3, "✎", fluent.ButtonSubtle)
-	g.kit.IconButton(r3, "⋯", fluent.ButtonSubtle)
-	g.kit.IconButton(r3, "⌫", fluent.ButtonOutline, fluent.SizeSmall)
-	g.kit.Text(r3, "Icon buttons", fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+	g.kit.Text(r2, "Sizes 24 · 32 · 40", fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+	r3 := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Button(r3, "New item", fluent.ButtonPrimary, fluent.Icon(fluent.IconAdd))
+	g.kit.Button(r3, "Edit", fluent.ButtonSecondary, fluent.Icon(fluent.IconEdit))
+	g.kit.Button(r3, "Delete", fluent.ButtonOutline, fluent.Icon(fluent.IconDelete))
+	g.kit.Text(r3, "With icons", fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+	r4 := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.IconButton(r4, fluent.IconAdd, fluent.ButtonSubtle)
+	g.kit.IconButton(r4, fluent.IconEdit, fluent.ButtonSubtle)
+	g.kit.IconButton(r4, fluent.IconMore, fluent.ButtonSubtle)
+	g.kit.IconButton(r4, fluent.IconDelete, fluent.ButtonOutline)
+	g.kit.Text(r4, "Icon buttons", fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 	return card
 }
 
 func (g *gallery) buildSelectionCard(parent *wenyi.Element) *wenyi.Element {
-	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(12))
-	head := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(head, "Selection controls", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
+	card := g.card(parent, fluent.SpacingMNudge)
+	head := g.cardHeader(card, "Selection controls")
 	_ = g.kit.Row(head, fluent.Grow())
-	if badge, err := g.app.CreateComponent(g.ns+".badge", head, fluent.BadgeProps{
-		Text: "Registry", Size: fluent.SizeSmall, Color: fluent.BadgeInformative, Appearance: fluent.BadgeTint,
-	}); err == nil {
-		_ = badge
-	}
-	checks := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+	g.registryBadge(head, "Registry", fluent.SizeSmall, fluent.BadgeInformative, fluent.BadgeTint)
+	checks := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Checkbox(checks, "Checked", true, fluent.OnChange(func(v bool) { g.setStatus(fmt.Sprintf("Checkbox: %v", v)) }))
 	g.kit.Checkbox(checks, "Unchecked", false)
-	checks2 := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+	checks2 := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Checkbox(checks2, "Disabled", true, fluent.Disabled())
 	g.kit.Checkbox(checks2, "Mixed", false, fluent.Indeterminate())
-	radios := g.kit.Column(card, fluent.Gap(4))
+	radios := g.kit.Column(card, fluent.Gap(2))
 	g.kit.Radio(radios, "Light appearance", true, fluent.RadioGroup(11), fluent.OnChange(func(v bool) {
 		if v {
 			g.setStatus("Appearance: Light")
@@ -801,39 +807,38 @@ func (g *gallery) buildSelectionCard(parent *wenyi.Element) *wenyi.Element {
 		}
 	}))
 	g.kit.Radio(radios, "High contrast", false, fluent.RadioGroup(11))
-	switches := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+	switches := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Switch(switches, "On", true, fluent.OnChange(func(v bool) { g.setStatus(fmt.Sprintf("Switch: %v", v)) }))
 	g.kit.Switch(switches, "Small", false, fluent.SizeSmall)
-	switches2 := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+	switches2 := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Switch(switches2, "Disabled", true, fluent.Disabled())
 	return card
 }
 
 func (g *gallery) buildSlidersCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(12))
-	g.kit.Text(card, "Sliders", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
-	row := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(row, "Volume", fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
-	g.kit.Slider(row, 35, fluent.Width(200), fluent.OnValueChange(func(v float64) {
+	card := g.card(parent, fluent.SpacingMNudge)
+	g.cardHeader(card, "Sliders")
+	row := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Text(row, "Volume", fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Width(56), fluent.Wrap(false))
+	g.kit.Slider(row, 35, fluent.Width(210), fluent.OnValueChange(func(v float64) {
 		g.setStatus(fmt.Sprintf("Volume %d", int(math.Round(v))))
 	}))
-	row2 := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(row2, "Small", fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
-	g.kit.Slider(row2, 70, fluent.SizeSmall, fluent.Width(200))
-	g.kit.Text(row2, "Brighter", fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
-	row3 := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Text(row3, "Disabled", fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
-	g.kit.Slider(row3, 40, fluent.Width(200), fluent.Disabled())
+	row2 := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Text(row2, "Small", fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Width(56), fluent.Wrap(false))
+	g.kit.Slider(row2, 70, fluent.SizeSmall, fluent.Width(210))
+	row3 := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Text(row3, "Disabled", fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Width(56), fluent.Wrap(false))
+	g.kit.Slider(row3, 40, fluent.Disabled(), fluent.Width(210))
 	return card
 }
 
 // ---- Feedback tab -----------------------------------------------------------
 
 func (g *gallery) buildFeedbackTab(panel *wenyi.Element) {
-	row := g.kit.Row(panel, fluent.Gap(16), fluent.AlignItems(wenyi.AlignStart))
-	left := g.kit.Column(row, fluent.Grow(), fluent.Gap(16))
-	right := g.kit.Column(row, fluent.Width(380), fluent.Gap(16))
+	row := g.kit.Row(panel, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignStart))
+	left := g.kit.Column(row, fluent.Grow(), fluent.Gap(fluent.SpacingL))
+	right := g.kit.Column(row, fluent.Width(380), fluent.Gap(fluent.SpacingL))
 	g.buildProgressCard(left)
 	g.buildBadgeGallery(left)
 	g.buildSpinnerCard(right)
@@ -842,13 +847,13 @@ func (g *gallery) buildFeedbackTab(panel *wenyi.Element) {
 
 func (g *gallery) buildProgressCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(12))
-	g.kit.Text(card, "Progress", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
+	card := g.card(parent, fluent.SpacingM)
+	g.cardHeader(card, "Progress")
 	barRow := func(label string, value float64, tone fluent.ProgressTone, thickness fluent.ProgressThickness) (*wenyi.Element, *wenyi.Element) {
-		r := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+		r := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 		g.kit.Text(r, label, fluent.Body1, fluent.TextColor(p.Foreground2), fluent.Width(96), fluent.Wrap(false))
 		bar := g.kit.ProgressBar(r, value, tone, thickness, fluent.Grow())
-		pct := g.kit.Text(r, fmt.Sprintf("%d%%", int(math.Round(value*100))), fluent.Caption1Strong, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+		pct := g.kit.Text(r, fmt.Sprintf("%d%%", int(math.Round(value*100))), fluent.Caption1Strong, fluent.TextColor(p.Foreground3), fluent.Width(40), fluent.Wrap(false))
 		return bar, pct
 	}
 	g.stepValues = []float64{0.20, 0.46, 0.72, 0.94}
@@ -867,11 +872,13 @@ func (g *gallery) buildProgressCard(parent *wenyi.Element) *wenyi.Element {
 		g.stepBars = append(g.stepBars, bar)
 		g.stepPcts = append(g.stepPcts, pct)
 	}
-	indRow := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+	indRow := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Text(indRow, "Indeterminate", fluent.Body1, fluent.TextColor(p.Foreground2), fluent.Width(96), fluent.Wrap(false))
 	_ = g.kit.ProgressBar(indRow, 0, fluent.Indeterminate(), fluent.ProgressThicknessLarge, fluent.Grow())
-	actions := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
-	g.kit.Button(actions, "Step progress", fluent.ButtonSecondary, fluent.SizeSmall, fluent.Icon("▸"), fluent.OnClick(func(*wenyi.Element) {
+	_ = g.kit.Divider(card)
+
+	actions := g.kit.Row(card, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignCenter))
+	g.kit.Button(actions, "Step progress", fluent.ButtonSecondary, fluent.Icon(fluent.IconChevronRight), fluent.OnClick(func(*wenyi.Element) {
 		g.stepIndex = (g.stepIndex + 1) % len(g.stepValues)
 		next := g.stepValues[g.stepIndex]
 		if len(g.stepBars) > 0 && g.stepBars[0] != nil && g.stepBars[0].Valid() {
@@ -882,19 +889,21 @@ func (g *gallery) buildProgressCard(parent *wenyi.Element) *wenyi.Element {
 		}
 		g.setStatus(fmt.Sprintf("Storage progress stepped to %d%%", int(math.Round(next*100))))
 	}))
-	g.kit.Text(actions, "Vertical", fluent.Body1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
-	v1 := g.kit.ProgressBar(actions, 0.4, fluent.Vertical(), fluent.Width(4), fluent.Height(56), fluent.ProgressThicknessLarge)
-	_ = v1
-	v2 := g.kit.ProgressBar(actions, 0.75, fluent.Vertical(), fluent.Width(4), fluent.Height(56), fluent.ProgressThicknessLarge, fluent.ProgressSuccess)
-	_ = v2
-	g.kit.Text(actions, "Determinate widths keep the Fluent accent and update through SetProgress.", fluent.Caption1, fluent.TextColor(p.Foreground3))
+	verticalGroup := func(label string, value float64, tone fluent.ProgressTone) {
+		col := g.kit.Column(actions, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
+		g.kit.Text(col, label, fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+		_ = g.kit.ProgressBar(col, value, fluent.Vertical(), fluent.Width(4), fluent.Height(56), fluent.ProgressThicknessLarge, tone)
+	}
+	verticalGroup("40%", 0.4, fluent.ProgressBrand)
+	verticalGroup("75%", 0.75, fluent.ProgressSuccess)
+	g.kit.Text(actions, "Vertical bars share the 4px thickness and grow upward from the bottom edge.", fluent.Caption1, fluent.TextColor(p.Foreground3))
 	return card
 }
 
 func (g *gallery) buildBadgeGallery(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(10))
-	g.kit.Text(card, "Badges & dividers", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
+	card := g.card(parent, fluent.SpacingMNudge)
+	g.cardHeader(card, "Badges & dividers")
 	tones := []struct {
 		text  string
 		color fluent.BadgeColor
@@ -908,7 +917,7 @@ func (g *gallery) buildBadgeGallery(parent *wenyi.Element) *wenyi.Element {
 		{"Informative", fluent.BadgeInformative},
 	}
 	for _, look := range []fluent.BadgeAppearance{fluent.BadgeFilled, fluent.BadgeTint, fluent.BadgeOutline, fluent.BadgeGhost} {
-		r := g.kit.Row(card, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+		r := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 		g.kit.Text(r, string(look), fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Width(72), fluent.Wrap(false))
 		for _, tone := range tones {
 			g.kit.Badge(r, tone.text, tone.color, look)
@@ -925,9 +934,9 @@ func (g *gallery) buildBadgeGallery(parent *wenyi.Element) *wenyi.Element {
 
 func (g *gallery) buildSpinnerCard(parent *wenyi.Element) *wenyi.Element {
 	p := g.kit.Palette()
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(12))
-	g.kit.Text(card, "Spinners", fluent.Subtitle2, fluent.TextColor(p.Foreground1))
-	row := g.kit.Row(card, fluent.Gap(16), fluent.AlignItems(wenyi.AlignCenter))
+	card := g.card(parent, fluent.SpacingM)
+	g.cardHeader(card, "Spinners")
+	row := g.kit.Row(card, fluent.Gap(fluent.SpacingL), fluent.AlignItems(wenyi.AlignCenter))
 	for _, size := range []fluent.SpinnerSize{
 		fluent.SpinnerExtraTiny, fluent.SpinnerTiny, fluent.SpinnerExtraSmall,
 		fluent.SpinnerSmall, fluent.SpinnerMedium, fluent.SpinnerLarge, fluent.SpinnerExtraLarge,
@@ -935,14 +944,14 @@ func (g *gallery) buildSpinnerCard(parent *wenyi.Element) *wenyi.Element {
 		spin := g.kit.Spinner(row, size)
 		g.tickers = append(g.tickers, spin)
 	}
-	r2 := g.kit.Row(card, fluent.Gap(12), fluent.AlignItems(wenyi.AlignCenter))
+	r2 := g.kit.Row(card, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 	chip := wenyi.NewRow(r2, wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(wenyi.JustifyCenter).
-		Width(48).Height(48).
+		Width(44).Height(44).
 		Background(p.BrandBackground).
-		Radius(fluent.RadiusXLarge).
+		Radius(fluent.RadiusLarge).
 		FlexShrink(0))
 	invSpin := g.kit.Spinner(chip, fluent.SpinnerMedium, fluent.Inverted(), fluent.OnSurface(p.BrandBackground))
 	g.tickers = append(g.tickers, invSpin)
@@ -952,8 +961,8 @@ func (g *gallery) buildSpinnerCard(parent *wenyi.Element) *wenyi.Element {
 }
 
 func (g *gallery) buildInfoBarsCard(parent *wenyi.Element) *wenyi.Element {
-	card := g.kit.Card(parent, fluent.CardFilled, fluent.SizeMedium, fluent.Gap(10))
-	g.kit.Text(card, "Info bars", fluent.Subtitle2, fluent.TextColor(g.kit.Palette().Foreground1))
+	card := g.card(parent, fluent.SpacingMNudge)
+	g.cardHeader(card, "Info bars")
 	_ = g.kit.InfoBar(card, "Heads up", "A new Fluent 2 kit version is available to install.", fluent.InfoBarInfo, fluent.Dismissible(), fluent.OnDismiss(func(*wenyi.Element) {
 		g.setStatus("Info bar dismissed")
 	}))
@@ -974,7 +983,7 @@ func (g *gallery) buildDialog(parent *wenyi.Element) {
 			g.kit.Field(body, "Item name", func(slot *wenyi.Element) {
 				g.dialogInput = g.kit.TextBox(slot, "Fluent 2 workspace", fluent.Placeholder("Item name"))
 			})
-			row := g.kit.Row(body, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+			row := g.kit.Row(body, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 			_ = g.kit.Checkbox(row, "Pin to sidebar", true)
 			_ = g.kit.Switch(row, "Notify team", false, fluent.SizeSmall)
 		}),

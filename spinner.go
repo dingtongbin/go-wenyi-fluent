@@ -23,9 +23,10 @@ type SpinnerProps struct {
 type SpinnerOption interface{ applySpinner(*SpinnerProps) }
 
 // Spinner builds a Fluent 2 ring spinner on native wenyi.Spinner. The native
-// component supplies the tick-driven progress events (Tick / WY_EVENT_VALUE_CHANGED);
-// a paint-only Canvas overlay draws the official rotating brand arc over the
-// lighter BrandStroke2Contrast ring. Call el.Tick(dt) to advance rotation.
+// component supplies the tick-driven progress events; a paint-only Canvas
+// overlay draws the rotating brand arc over the lighter BrandStroke2Contrast
+// ring with stroke widths from the Design SpinnerMetrics. Call el.Tick(dt) to
+// advance rotation.
 func (k *Kit) Spinner(parent *wenyi.Element, opts ...SpinnerOption) *wenyi.Element {
 	props := SpinnerProps{}
 	for _, opt := range opts {
@@ -37,7 +38,8 @@ func (k *Kit) Spinner(parent *wenyi.Element, opts ...SpinnerOption) *wenyi.Eleme
 }
 
 func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Spinner
 	size := props.Size
 	if size <= 0 {
 		switch props.sizeName {
@@ -46,14 +48,14 @@ func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Ele
 		case SizeLarge:
 			size = spinnerLarge
 		default:
-			size = spinnerMedium
+			size = metrics.DefaultSize
 		}
 	}
-	if size < 8 {
-		size = 8
+	if size < metrics.MinSize {
+		size = metrics.MinSize
 	}
-	if size > 128 {
-		size = 128
+	if size > metrics.MaxSize {
+		size = metrics.MaxSize
 	}
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
@@ -74,14 +76,14 @@ func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Ele
 	} else if surface.A == 0 {
 		surface = p.Background1
 	}
-	stroke := float32(3)
+	stroke := metrics.StrokeMedium
 	switch {
-	case size <= spinnerSmall:
-		stroke = StrokeThick
-	case size <= spinnerExtraLarge:
-		stroke = StrokeThicker
+	case size <= metrics.SizeMediumLimit:
+		stroke = metrics.StrokeSmall
+	case size <= metrics.SizeLargeLimit:
+		stroke = metrics.StrokeMedium
 	default:
-		stroke = StrokeThickest
+		stroke = metrics.StrokeLarge
 	}
 
 	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
@@ -89,12 +91,12 @@ func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Ele
 		Width(size).Height(size).
 		ZIndex(1))
 	phase := float64(0)
+	sweep := float32(metrics.SweepDegrees * math.Pi / 180)
 	redraw := func() {
 		if canvas == nil {
 			return
 		}
 		start := float32(phase*2*math.Pi) - math.Pi/2
-		const sweep = float32(235 * math.Pi / 180)
 		c := size * 0.5
 		r := c - stroke*0.5 - 0.5
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {

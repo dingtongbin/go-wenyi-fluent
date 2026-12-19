@@ -66,11 +66,11 @@ func Typography(role TextRole) RoleSpec {
 	return roleSpecs[Body1]
 }
 
-// fontForWeight chooses the loaded Segoe UI variant for a Fluent weight. A
-// missing variant falls back to the next lighter loaded face and finally to
-// wenyi's default font (0). wy_text_style has no weight field, so the weight
-// is carried by selecting segoeui.ttf (Regular), seguisb.ttf (Semibold) or
-// segoeuib.ttf (Bold).
+// fontForWeight chooses the loaded Segoe UI Variable / Segoe UI variant for a
+// Fluent weight. A missing variant falls back to the next lighter loaded face
+// and finally to wenyi's default font (0). wy_text_style has no weight field,
+// so the weight is carried by selecting the Regular (SegUIVar.ttf or
+// segoeui.ttf), Semibold (seguisb.ttf) or Bold (segoeuib.ttf) face.
 func (rf *runtimeFonts) fontForWeight(weight int) wenyi.Font {
 	if rf == nil {
 		return 0
@@ -109,7 +109,10 @@ func roleStyle(role TextRole, color wenyi.Color, fonts *runtimeFonts) wenyi.Text
 // Foreground1 and the fonts loaded for the parent's App. It is useful for
 // Canvas DrawText calls and composed widgets.
 func (k *Kit) TextStyle(parent *wenyi.Element, role TextRole) wenyi.TextStyle {
-	return roleStyle(role, k.palette.Foreground1, k.fontsFor(parent))
+	if k == nil {
+		return roleStyle(role, LightPalette().Foreground1, nil)
+	}
+	return roleStyle(role, k.design.Palette.Foreground1, k.fontsFor(parent))
 }
 
 // TextStyleColor is TextStyle with an explicit foreground color.
@@ -162,7 +165,7 @@ func (k *Kit) Text(parent *wenyi.Element, text string, opts ...TextOption) *weny
 }
 
 func (k *Kit) buildText(parent *wenyi.Element, props TextProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
 	role := props.Role
 	if _, ok := roleSpecs[role]; !ok {
 		role = Body1

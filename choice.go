@@ -4,6 +4,16 @@ package fluent
 
 import "github.com/dingtongbin/go-wenyi"
 
+// Core intrinsic choice indicator sizes from the public component runtime.
+// The public API does not expose these nodes directly; overlays size their
+// Canvas masks to cover them and adjust the internal flex gap so the visible
+// WinUI 3 indicator determines the optical spacing to the label.
+const (
+	coreChoiceIndicator = float32(16)
+	coreSwitchTrackW    = float32(34)
+	coreSwitchTrackH    = float32(18)
+)
+
 // CheckboxProps configures k.Checkbox and the registered
 // "<namespace>.checkbox" factory.
 type CheckboxProps struct {
@@ -48,96 +58,37 @@ type SwitchProps struct {
 // SwitchOption configures k.Switch and k.Toggle.
 type SwitchOption interface{ applySwitch(*SwitchProps) }
 
-// choiceHostStyle is the shared native host row. A permanent 1px transparent
-// border keeps layout stable when the focus state recolors it, matching the
-// Fluent checkbox/radio/switch focus indicator without moving the overlay.
-func choiceHostStyle(height, gap float32) wenyi.Style {
+// choiceHostStyle builds the shared native host row for Checkbox/Radio. The
+// focus ring width is reserved as a transparent border in every state so focus
+// never shifts layout; padding is derived from the Design ChoiceRecipe so the
+// visible indicator starts at the shared inset and centers vertically.
+func choiceHostStyle(recipe ChoiceRecipe, focusRing, contentGap float32) wenyi.Style {
+	padV := (recipe.Height - 2*focusRing - recipe.Indicator) / 2
+	if padV < 0 {
+		padV = 0
+	}
+	padH := recipe.Inset - focusRing
+	if padH < 0 {
+		padH = 0
+	}
 	return wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
-		Height(height).
-		PaddingTRBL(3, 7, 3, 7).
-		Gap(gap).
-		BorderWidth(1).
+		Height(recipe.Height).
+		PaddingTRBL(padV, padH, padV, padH).
+		Gap(contentGap).
+		BorderWidth(focusRing).
 		BorderColor(clearStroke).
-		Radius(RadiusMedium).
+		Radius(recipe.Radius).
 		FlexShrink(0).
 		Cursor(wenyi.CursorHand)
 }
 
-func choiceLabelColor(p Palette, checked, hover, pressed, enabled bool) wenyi.Color {
-	if !enabled {
-		return p.ForegroundDisabled
-	}
-	if checked {
-		switch {
-		case pressed:
-			return p.Foreground1Pressed
-		case hover:
-			return p.Foreground1Hover
-		default:
-			return p.Foreground1
-		}
-	}
-	switch {
-	case pressed:
-		return p.Foreground1
-	case hover:
-		return p.Foreground2
-	default:
-		return p.Foreground3
-	}
-}
-
-func checkboxColors(p Palette, checked, mixed, hover, pressed, enabled bool) (face, border, mark wenyi.Color, drawBorder bool) {
-	if checked {
-		face = p.CompoundBrandBackground
-		if enabled {
-			if pressed {
-				face = p.CompoundBrandBackgroundPressed
-			} else if hover {
-				face = p.CompoundBrandBackgroundHover
-			}
-			mark = p.ForegroundInverted
-		} else {
-			mark = p.ForegroundDisabled
-		}
-		return face, face, mark, false
-	}
-	face = p.Background1 // replaced with surface by caller for the mask
-	if mixed {
-		border = p.CompoundBrandStroke
-		mark = p.CompoundBrandForeground1
-		if enabled {
-			if pressed {
-				border = p.CompoundBrandStrokePressed
-				mark = p.CompoundBrandForeground1Pressed
-			} else if hover {
-				border = p.CompoundBrandStrokeHover
-				mark = p.CompoundBrandForeground1Hover
-			}
-		} else {
-			border = p.StrokeDisabled
-			mark = p.ForegroundDisabled
-		}
-		return face, border, mark, true
-	}
-	border = p.StrokeAccessible
-	if enabled {
-		if pressed {
-			border = p.StrokeAccessiblePressed
-		} else if hover {
-			border = p.StrokeAccessibleHover
-		}
-	} else {
-		border = p.StrokeDisabled
-	}
-	return face, border, mark, true
-}
-
-// Checkbox builds a Fluent 2 checkbox: a native wenyi.Checkbox for hit
-// testing, keyboard toggling, focus and accessibility, plus a paint-only
-// Canvas overlay that renders the official 16px (20px large) accent indicator.
+// Checkbox builds a WinUI 3 / Fluent 2 checkbox: a native wenyi.Checkbox for
+// hit testing, keyboard toggling, focus and accessibility, plus a paint-only
+// Canvas indicator (16/20/24px by size) and a real Segoe Fluent Icons check or
+// minus glyph when an icon font is available. Without an icon font the check
+// mark falls back to the deterministic vector drawing.
 func (k *Kit) Checkbox(parent *wenyi.Element, label string, checked bool, opts ...CheckboxOption) *wenyi.Element {
 	props := CheckboxProps{Label: label, Checked: checked}
 	for _, opt := range opts {
@@ -152,18 +103,20 @@ func (k *Kit) Checkbox(parent *wenyi.Element, label string, checked bool, opts .
 }
 
 func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
 	size := normalizeSize(props.Size)
-	indicator, hostHeight := checkboxIndicatorMedium, float32(24)
-	if size == SizeLarge {
-		indicator, hostHeight = checkboxIndicatorLarge, 28
-	}
+	recipe := k.design.ChoiceRecipe(size)
+	indicator := recipe.Indicator
 	surface := props.Surface
 	if surface.A == 0 {
 		surface = p.Background1
 	}
-	base := choiceHostStyle(hostHeight, SpacingM)
-	ts := roleStyle(Body1, p.Foreground3, fonts)
+	contentGap := recipe.Gap + indicator - coreChoiceIndicator
+	if contentGap < 0 {
+		contentGap = 0
+	}
+	base := choiceHostStyle(recipe, recipe.FocusRingWidth, contentGap)
+	ts := roleStyle(recipe.Role, p.Foreground3, fonts)
 	el := wenyi.NewCheckbox(parent, props.Label, props.Checked, base, ts)
 	if props.Indeterminate {
 		_ = el.SetIndeterminate(true)
@@ -177,18 +130,43 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 		Absolute().Left(0).Top(0).
 		Width(indicator).Height(indicator).
 		ZIndex(1))
+
+	// Real icon-font mark layer: a centered Text node above the Canvas face.
+	// When no icon font is available the Canvas fallback draws the vector mark.
+	var mark *wenyi.Element
+	useGlyphs := fonts != nil && fonts.icon != 0
+	if useGlyphs {
+		lineHeight := indicator
+		glyphStyle := wenyi.NewTextStyle().
+			Font(fonts.icon).
+			Size(recipe.GlyphSize).
+			LineHeight(lineHeight).
+			Color(p.ForegroundInverted).
+			Align(wenyi.TextAlignCenter)
+		mark = wenyi.NewText(el, "", wenyi.NewStyle().
+			Absolute().Left(0).Top(0).
+			Width(indicator).Height(indicator).
+			Display(wenyi.DisplayBlock).
+			FlexShrink(0).
+			ZIndex(2), glyphStyle)
+	}
+	checkGlyph := k.resolveIcon(IconCheckmark, fonts).Text
+	mixedGlyph := k.resolveIcon(IconRemove, fonts).Text
+
 	st := overlayState{enabled: !props.Disabled}
 	redraw := func() {
 		checked := el.Checked()
 		mixed := !checked && el.Indeterminate()
 		color := choiceLabelColor(p, checked || mixed, st.hover, st.pressed, st.enabled)
-		_ = el.SetTextStyle(roleStyle(Body1, color, fonts))
+		_ = el.SetTextStyle(roleStyle(recipe.Role, color, fonts))
 		if canvas == nil {
 			return
 		}
+		var face, border, markColor wenyi.Color
+		var drawBorder bool
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
-			overlayFillRect(d, 0, 0, indicator, indicator, RadiusSmall, surface)
-			face, border, mark, drawBorder := checkboxColors(p, checked, mixed, st.hover, st.pressed, st.enabled)
+			overlayFillRect(d, 0, 0, indicator, indicator, 0, surface)
+			face, border, markColor, drawBorder = checkboxColors(p, checked, mixed, st.hover, st.pressed, st.enabled)
 			if !checked && !mixed {
 				face = surface
 			}
@@ -196,12 +174,29 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 			if drawBorder {
 				overlayStrokeRect(d, 0.5, 0.5, indicator-1, indicator-1, RadiusSmall, 1, border)
 			}
-			if checked {
-				drawCheckMark(d, indicator, mark)
-			} else if mixed {
-				drawMixedDash(d, indicator, mark)
+			if !useGlyphs {
+				if checked {
+					drawCheckMark(d, indicator, markColor)
+				} else if mixed {
+					drawMixedDash(d, indicator, markColor)
+				}
 			}
 		})
+		if mark != nil {
+			content := ""
+			if checked {
+				content = checkGlyph
+			} else if mixed {
+				content = mixedGlyph
+			}
+			_ = mark.SetText(content)
+			_ = mark.SetTextStyle(wenyi.NewTextStyle().
+				Font(fonts.icon).
+				Size(recipe.GlyphSize).
+				LineHeight(indicator).
+				Color(markColor).
+				Align(wenyi.TextAlignCenter))
+		}
 	}
 	subscribeOverlayInput(el, &st, redraw, props.OnChange)
 	redraw()
@@ -210,7 +205,7 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 
 // Radio builds a Fluent 2 radio button using native wenyi.Radio for group
 // selection, keyboard navigation, focus and accessibility, with a Canvas
-// overlay for the official brand ring and inner dot.
+// overlay for the WinUI 3 ring and inner dot scaled to the shared indicator.
 func (k *Kit) Radio(parent *wenyi.Element, label string, checked bool, opts ...RadioOption) *wenyi.Element {
 	props := RadioProps{Label: label, Checked: checked}
 	for _, opt := range opts {
@@ -225,21 +220,20 @@ func (k *Kit) Radio(parent *wenyi.Element, label string, checked bool, opts ...R
 }
 
 func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
-	indicator := checkboxIndicatorMedium
-	if normalizeSize(props.Size) == SizeLarge {
-		indicator = checkboxIndicatorLarge
-	}
-	hostHeight := float32(24)
-	if indicator > checkboxIndicatorMedium {
-		hostHeight = 28
-	}
+	p := k.design.Palette
+	size := normalizeSize(props.Size)
+	recipe := k.design.ChoiceRecipe(size)
+	indicator := recipe.Indicator
 	surface := props.Surface
 	if surface.A == 0 {
 		surface = p.Background1
 	}
-	base := choiceHostStyle(hostHeight, SpacingM)
-	ts := roleStyle(Body1, p.Foreground3, fonts)
+	contentGap := recipe.Gap + indicator - coreChoiceIndicator
+	if contentGap < 0 {
+		contentGap = 0
+	}
+	base := choiceHostStyle(recipe, recipe.FocusRingWidth, contentGap)
+	ts := roleStyle(recipe.Role, p.Foreground3, fonts)
 	el := wenyi.NewRadio(parent, props.Label, props.Checked, props.Group, base, ts)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
 	if props.Disabled {
@@ -254,41 +248,18 @@ func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtime
 	redraw := func() {
 		checked := el.Checked()
 		color := choiceLabelColor(p, checked, st.hover, st.pressed, st.enabled)
-		_ = el.SetTextStyle(roleStyle(Body1, color, fonts))
+		_ = el.SetTextStyle(roleStyle(recipe.Role, color, fonts))
 		if canvas == nil {
 			return
 		}
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
 			c := indicator * 0.5
 			overlayFillCircle(d, c, c, c, surface)
-			ring := p.StrokeAccessible
-			dot := p.CompoundBrandForeground1
-			if checked {
-				ring = p.CompoundBrandStroke
-				dot = p.CompoundBrandForeground1
-				if st.enabled {
-					if st.pressed {
-						ring = p.CompoundBrandStrokePressed
-						dot = p.CompoundBrandForeground1Pressed
-					} else if st.hover {
-						ring = p.CompoundBrandStrokeHover
-						dot = p.CompoundBrandForeground1Hover
-					}
-				}
-			} else if st.enabled {
-				if st.pressed {
-					ring = p.StrokeAccessiblePressed
-				} else if st.hover {
-					ring = p.StrokeAccessibleHover
-				}
-			}
-			if !st.enabled {
-				ring = p.StrokeDisabled
-				dot = p.ForegroundDisabled
-			}
+			ring, dot := radioColors(p, checked, st.hover, st.pressed, st.enabled)
 			overlayStrokeCircle(d, c, c, c-0.5, 1, ring)
 			if checked {
-				inner := indicator * 0.3125 // 5px for the 16px official indicator
+				// Fluent 2 checked radio dot is 0.625 x the indicator diameter.
+				inner := indicator * 0.3125
 				overlayFillCircle(d, c, c, inner, dot)
 			}
 		})
@@ -300,7 +271,8 @@ func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtime
 
 // Switch builds a Fluent 2 toggle switch using native wenyi.Toggle for hit
 // testing, keyboard toggling, focus and accessibility, with a Canvas overlay
-// that paints the official 40x20 (32x16 small) track and inset thumb.
+// that paints the WinUI 3 40x20 (32x16 small, 48x24 large) track and inset
+// thumb inside a 32/24/40px shared control row.
 func (k *Kit) Switch(parent *wenyi.Element, label string, checked bool, opts ...SwitchOption) *wenyi.Element {
 	props := SwitchProps{Label: label, Checked: checked}
 	for _, opt := range opts {
@@ -320,20 +292,51 @@ func (k *Kit) Toggle(parent *wenyi.Element, label string, checked bool, opts ...
 }
 
 func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
 	size := normalizeSize(props.Size)
-	trackW, trackH := switchTrackWidthMedium, switchTrackHeightMedium
-	hostHeight, gap, topOffset, role := float32(28), float32(18), float32(0), Body1
-	if size == SizeSmall {
-		trackW, trackH = switchTrackWidthSmall, switchTrackHeightSmall
-		hostHeight, gap, topOffset, role = 24, 10, -1, Caption1
-	}
+	recipe := k.design.SwitchRecipe(size)
 	surface := props.Surface
 	if surface.A == 0 {
 		surface = p.Background1
 	}
-	base := choiceHostStyle(hostHeight, gap)
-	ts := roleStyle(role, p.Foreground1, fonts)
+	// Canvas must cover the core's fixed 34x18 intrinsic track so no neutral
+	// pixels leak when the WinUI 3 track is larger or smaller.
+	canvasW := recipe.TrackWidth
+	if canvasW < coreSwitchTrackW {
+		canvasW = coreSwitchTrackW
+	}
+	canvasH := recipe.TrackHeight
+	if canvasH < coreSwitchTrackH {
+		canvasH = coreSwitchTrackH
+	}
+	trackX := (canvasW - recipe.TrackWidth) / 2
+	trackY := (canvasH - recipe.TrackHeight) / 2
+	canvasTop := (recipe.TrackHeight - canvasH) / 2
+	contentGap := recipe.Gap + canvasW - trackX - coreSwitchTrackW
+	if contentGap < 0 {
+		contentGap = 0
+	}
+	focusRing := recipe.FocusRingWidth
+	padV := (recipe.Height - 2*focusRing - recipe.TrackHeight) / 2
+	if padV < 0 {
+		padV = 0
+	}
+	padH := recipe.Inset - focusRing
+	if padH < 0 {
+		padH = 0
+	}
+	base := wenyi.NewStyle().
+		Display(wenyi.DisplayRow).
+		AlignItems(wenyi.AlignCenter).
+		Height(recipe.Height).
+		PaddingTRBL(padV, padH, padV, padH).
+		Gap(contentGap).
+		BorderWidth(focusRing).
+		BorderColor(clearStroke).
+		Radius(recipe.Radius).
+		FlexShrink(0).
+		Cursor(wenyi.CursorHand)
+	ts := roleStyle(recipe.Role, p.Foreground1, fonts)
 	el := wenyi.NewToggle(parent, props.Label, props.Checked, base, ts)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
 	if props.Disabled {
@@ -341,8 +344,8 @@ func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runti
 	}
 
 	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
-		Absolute().Left(0).Top(topOffset).
-		Width(switchTrackWidthMedium).Height(switchTrackHeightMedium).
+		Absolute().Left(0).Top(canvasTop).
+		Width(canvasW).Height(canvasH).
 		ZIndex(1))
 	st := overlayState{enabled: !props.Disabled}
 	redraw := func() {
@@ -350,58 +353,28 @@ func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runti
 		if !st.enabled {
 			labelColor = p.ForegroundDisabled
 		}
-		_ = el.SetTextStyle(roleStyle(role, labelColor, fonts))
+		_ = el.SetTextStyle(roleStyle(recipe.Role, labelColor, fonts))
 		if canvas == nil {
 			return
 		}
 		checked := el.Checked()
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
-			y := float32(0)
-			if size == SizeSmall {
-				y = 1 // canvas is placed 1px above the content origin
+			overlayFillRect(d, 0, 0, canvasW, canvasH, 0, surface)
+			bg, border, thumb, drawBorder := switchColors(p, checked, st.hover, st.pressed, st.enabled)
+			r := recipe.TrackHeight * 0.5
+			if bg.A == 0 {
+				bg = surface
 			}
-			r := trackH * 0.5
-			thumbD := trackH - 2
-			radius := thumbD * 0.5
-			bg := surface
-			border := p.StrokeAccessible
-			thumb := p.StrokeAccessible
-			drawBorder := true
-			if checked {
-				bg = p.CompoundBrandBackground
-				thumb = p.ForegroundInverted
-				border = clearStroke
-				drawBorder = false
-				if st.enabled {
-					if st.pressed {
-						bg = p.CompoundBrandBackgroundPressed
-					} else if st.hover {
-						bg = p.CompoundBrandBackgroundHover
-					}
-				} else {
-					bg = p.BackgroundDisabled
-					thumb = p.ForegroundDisabled
-				}
-			} else if st.enabled {
-				if st.pressed {
-					border = p.StrokeAccessiblePressed
-				} else if st.hover {
-					border = p.StrokeAccessibleHover
-				}
-				thumb = border
-			} else {
-				border = p.StrokeDisabled
-				thumb = p.ForegroundDisabled
-			}
-			overlayFillRect(d, 0, y, trackW, trackH, r, bg)
+			overlayFillRect(d, trackX, trackY, recipe.TrackWidth, recipe.TrackHeight, r, bg)
 			if drawBorder {
-				overlayStrokeRect(d, 0.5, y+0.5, trackW-1, trackH-1, r-0.5, 1, border)
+				overlayStrokeRect(d, trackX+0.5, trackY+0.5, recipe.TrackWidth-1, recipe.TrackHeight-1, r-0.5, 1, border)
 			}
-			thumbX := float32(1) + radius
+			thumbRadius := recipe.ThumbSize * 0.5
+			thumbX := trackX + 1 + thumbRadius
 			if checked {
-				thumbX = trackW - 1 - radius
+				thumbX = trackX + recipe.TrackWidth - 1 - thumbRadius
 			}
-			overlayFillCircle(d, thumbX, y+trackH*0.5, radius, thumb)
+			overlayFillCircle(d, thumbX, trackY+recipe.TrackHeight*0.5, thumbRadius, thumb)
 		})
 	}
 	subscribeOverlayInput(el, &st, redraw, props.OnChange)

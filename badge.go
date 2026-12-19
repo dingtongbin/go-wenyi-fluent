@@ -129,31 +129,32 @@ func badgeColors(p Palette, appearance BadgeAppearance, color BadgeColor) (bg, f
 }
 
 func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Badge
 	rawSize := props.Size
 	size := normalizeSize(rawSize)
-	height, minWidth, padH, role := badgeHeightMedium, float32(20), float32(6), Caption1Strong
-	switch size {
-	case SizeSmall:
-		height, minWidth, padH, role = badgeHeightSmall, 16, 4, Caption2Strong
-	case SizeLarge:
-		height, minWidth, padH = badgeHeightLarge, 24, 6
+	spec := metrics.Medium
+	switch {
+	case rawSize == SizeExtraLarge:
+		spec = metrics.ExtraLarge
+	case size == SizeSmall:
+		spec = metrics.Small
+	case size == SizeLarge:
+		spec = metrics.Large
 	}
-	if rawSize == SizeExtraLarge {
-		height, minWidth, padH = badgeHeightExtraLarge, 32, 8
-	}
+	height := spec.Height
 	radius := height * 0.5
 	switch props.Shape {
 	case BadgeRounded:
 		radius = RadiusMedium
-		if size == SizeSmall {
+		if rawSize == SizeSmall {
 			radius = RadiusSmall
 		}
 	case BadgeSquare:
 		radius = RadiusNone
 	}
 	bg, fg, border := badgeColors(p, props.Appearance, props.Color)
-	borderWidth := float32(1)
+	borderWidth := metrics.BorderWidth
 	if props.Appearance == BadgeFilled || props.Appearance == BadgeGhost || props.Appearance == "" {
 		borderWidth = 0
 		border = clearStroke
@@ -166,24 +167,43 @@ func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtime
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(wenyi.JustifyCenter).
 		Height(height).
-		MinWidth(minWidth).
-		PaddingTRBL(0, padH, 0, padH).
+		MinWidth(spec.MinWidth).
+		PaddingTRBL(0, spec.PaddingH, 0, spec.PaddingH).
 		Background(bg).
 		BorderWidth(borderWidth).
 		BorderColor(border).
 		Radius(radius).
 		FlexShrink(0)
 	row := wenyi.NewRow(parent, rowStyle)
-	label := props.Text
-	if props.Icon != "" {
-		if label != "" {
-			label = props.Icon + " " + label
-		} else {
-			label = props.Icon
-		}
+
+	lineHeight := Typography(spec.Role).LineHeight
+	labelTS := roleStyle(spec.Role, fg, fonts)
+	icon := props.Icon
+	hasIcon := icon != ""
+	hasLabel := props.Text != ""
+	addText := func(parent *wenyi.Element, text string, ts wenyi.TextStyle) *wenyi.Element {
+		return wenyi.NewText(parent, text,
+			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), ts)
 	}
-	textStyleNode := wenyi.NewText(row, label, wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), roleStyle(role, fg, fonts))
-	_ = textStyleNode
+	switch {
+	case hasIcon && hasLabel:
+		content := wenyi.NewRow(row, wenyi.NewStyle().
+			Display(wenyi.DisplayRow).
+			AlignItems(wenyi.AlignCenter).
+			JustifyContent(wenyi.JustifyCenter).
+			Gap(metrics.IconGap).
+			FlexShrink(0))
+		resolved := k.resolveIcon(icon, fonts)
+		addText(content, resolved.Text, wenyi.NewTextStyle().
+			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg))
+		addText(content, props.Text, labelTS)
+	case hasIcon:
+		resolved := k.resolveIcon(icon, fonts)
+		addText(row, resolved.Text, wenyi.NewTextStyle().
+			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg))
+	case hasLabel:
+		addText(row, props.Text, labelTS)
+	}
 	_ = row.SetA11y(wenyi.A11yRoleLabel, props.Text, "")
 	return row
 }

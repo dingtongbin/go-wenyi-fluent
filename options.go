@@ -4,8 +4,10 @@ package fluent
 
 import "github.com/dingtongbin/go-wenyi"
 
-// Size is the Fluent control size token for buttons, fields, choice controls,
-// cards and tabs.
+// Size is the shared WinUI 3 / Fluent control size token (small, medium,
+// large). The shared control ramp is 24/32/40px for Buttons, TextBoxes,
+// Checkbox, Radio, Switch and Slider; Cards, Tabs, Badges and Spinners map the
+// same size names to their component-specific ramps from the Design metrics.
 type Size string
 
 const (
@@ -217,8 +219,13 @@ type iconOption string
 func (o iconOption) applyButton(p *ButtonProps) { p.Icon = string(o) }
 func (o iconOption) applyBadge(p *BadgeProps)   { p.Icon = string(o) }
 
-// Icon sets a leading text glyph (for example "+", "✓" or "⚙") rendered before
-// the label. Fluent icon fonts are not bundled; the glyph uses the label font.
+// Icon sets a leading icon before a button, badge or tab label. glyph may be a
+// canonical IconName constant (for example IconAdd or "chevron-down"), one of
+// the legacy symbols ("＋", "✎", "⋯", "↻", "◐", "✕", "⌫"), a Segoe Fluent Icons
+// PUA code point, or arbitrary literal text. Named icons are rendered with the
+// Windows system icon font selected by the Kit's Design (Segoe Fluent Icons,
+// Segoe MDL2 Assets, or Segoe UI Symbol) and fall back deterministically to a
+// Unicode symbol when no icon font is available.
 func Icon(glyph string) iconOption { return iconOption(glyph) }
 
 type surfaceOption wenyi.Color

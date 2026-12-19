@@ -46,7 +46,8 @@ func (k *Kit) Field(parent *wenyi.Element, label string, control func(slot *weny
 }
 
 func (k *Kit) buildField(parent *wenyi.Element, props FieldProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Field
 	style := wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
@@ -62,10 +63,12 @@ func (k *Kit) buildField(parent *wenyi.Element, props FieldProps, fonts *runtime
 	if props.Label != "" {
 		labelText := props.Label
 		if props.Required {
-			labelText += " *"
+			labelText += metrics.RequiredMarker
 		}
 		_ = wenyi.NewText(root, labelText,
-			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).PaddingTRBL(2, 0, 2, 0).FlexShrink(0),
+			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).
+				PaddingTRBL(metrics.LabelPadV, 0, metrics.LabelPadV, 0).
+				MarginTRBL(0, 0, metrics.LabelMarginB, 0).FlexShrink(0),
 			roleStyle(Body1Strong, p.Foreground1, fonts))
 	}
 	message := props.Error
@@ -79,12 +82,13 @@ func (k *Kit) buildField(parent *wenyi.Element, props FieldProps, fonts *runtime
 			Display(wenyi.DisplayColumn).
 			AlignItems(wenyi.AlignStretch).
 			FlexShrink(0).
-			Gap(4))
+			Gap(metrics.SlotGap))
 		props.Control(slot)
 	}
 	if message != "" {
 		_ = wenyi.NewText(root, message,
-			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).MarginTRBL(2, 0, 0, 0).FlexShrink(0),
+			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).
+				MarginTRBL(metrics.HintMarginT, 0, 0, 0).FlexShrink(0),
 			roleStyle(Caption1, msgColor, fonts))
 	}
 	return root

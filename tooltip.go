@@ -39,10 +39,11 @@ func (k *Kit) Tooltip(parent *wenyi.Element, text string, opts ...TooltipOption)
 }
 
 func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
+	p := k.design.Palette
+	metrics := k.design.Metrics.Tooltip
 	maxWidth := props.MaxWidth
 	if maxWidth <= 0 {
-		maxWidth = tooltipMaxWidth
+		maxWidth = metrics.MaxWidth
 	}
 	bg := p.Background1
 	fg := p.Foreground1
@@ -53,17 +54,17 @@ func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *run
 	if props.Background.A != 0 {
 		bg = props.Background
 	}
-	level := ShadowLevel8
+	level := metrics.Elevation
 	if props.elevationSet {
 		level = props.Elevation
 	}
 	style := wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
-		PaddingTRBL(tooltipPaddingTop, tooltipPaddingRight, tooltipPaddingBottom, tooltipPaddingLeft).
+		PaddingTRBL(metrics.PaddingTop, metrics.PaddingRight, metrics.PaddingBottom, metrics.PaddingLeft).
 		Background(bg).
-		BorderWidth(1).
+		BorderWidth(metrics.BorderWidth).
 		BorderColor(clearStroke).
-		Radius(RadiusMedium).
+		Radius(metrics.Radius).
 		MaxWidth(maxWidth)
 	style = p.applyShadow(style, level)
 	ts := roleStyle(Caption1, fg, fonts)

@@ -43,10 +43,11 @@ type TextAreaProps struct {
 // TextAreaOption configures k.TextArea.
 type TextAreaOption interface{ applyTextArea(*TextAreaProps) }
 
-// TextBox builds a Fluent 2 input using native wenyi.Input for editing, IME,
-// focus and accessibility. Geometry follows useInputStyles.styles.ts:
-// heights 24/32/40, radii 4px, padding 8/12/18px, outline border tokens and a
-// 2px brand focus underline expressed through the bottom border width.
+// TextBox builds a WinUI 3 / Fluent 2 input using native wenyi.Input for
+// editing, IME, focus and accessibility. Geometry, typography and states come
+// from the Kit's explicit Design InputRecipe: shared control heights 24/32/40,
+// radius 4, horizontal padding 8/12/18, outline border/hover/disabled/invalid
+// token colors and a 2px bottom brand (or invalid) focus underline.
 func (k *Kit) TextBox(parent *wenyi.Element, value string, opts ...TextBoxOption) *wenyi.Element {
 	props := TextBoxProps{Value: value}
 	for _, opt := range opts {
@@ -60,9 +61,9 @@ func (k *Kit) TextBox(parent *wenyi.Element, value string, opts ...TextBoxOption
 	return k.buildTextBox(parent, props, k.fontsFor(parent))
 }
 
-// TextArea builds a Fluent 2 multiline text area using native wenyi.TextArea.
-// Geometry follows useTextareaStyles.styles.ts: minimum heights 40/52/64 and
-// maximum heights 200/260/320 for small/medium/large.
+// TextArea builds a WinUI 3 / Fluent 2 multiline text area using native
+// wenyi.TextArea. Geometry follows the shared TextArea ramp: minimum heights
+// 40/52/64, maximum heights 200/260/320 and padding 4/8, 6/12, 8/14.
 func (k *Kit) TextArea(parent *wenyi.Element, value string, opts ...TextAreaOption) *wenyi.Element {
 	props := TextAreaProps{Value: value}
 	for _, opt := range opts {
@@ -76,46 +77,29 @@ func (k *Kit) TextArea(parent *wenyi.Element, value string, opts ...TextAreaOpti
 	return k.buildTextArea(parent, props, k.fontsFor(parent))
 }
 
-type fieldTypography struct {
-	height, padV, padH float32
-	role               TextRole
-}
-
-func inputTypography(size Size) fieldTypography {
-	switch size {
-	case SizeSmall:
-		return fieldTypography{height: inputHeightSmall, padV: 0, padH: SpacingS, role: Caption1}
-	case SizeLarge:
-		return fieldTypography{height: inputHeightLarge, padV: 0, padH: 18, role: Body2}
-	default:
-		return fieldTypography{height: inputHeightMedium, padV: 0, padH: SpacingM, role: Body1}
-	}
-}
-
 func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
 	size := normalizeSize(props.Size)
-	ty := inputTypography(size)
-	border := p.Stroke1
-	borderHover := p.Stroke1Hover
+	recipe := k.design.InputRecipe(size)
+	colors := recipe.States
+	borderColor := colors.Rest.Border
+	hoverColor := colors.Hover.Border
+	focusColor := colors.Focus.Border
 	if props.Invalid {
-		border = p.PaletteRedBorder2
-		borderHover = p.PaletteRedBorder2
+		borderColor = colors.Invalid.Border
+		hoverColor = colors.Invalid.Border
+		focusColor = colors.Invalid.Border
 	}
-	bg := p.Background1
-	fg := p.Foreground1
-	bgDisabled, fgDisabled := clearFill, p.ForegroundDisabled
 
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
-		Height(ty.height).
-		PaddingTRBL(ty.padV, ty.padH, ty.padV, ty.padH).
-		MinWidth(160).
-		Background(bg).
-		BorderWidth(1).
-		BorderColor(border).
-		Radius(RadiusMedium).
+		Height(recipe.Height).
+		PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, recipe.PaddingLeft).
+		MinWidth(recipe.MinWidth).
+		Background(colors.Rest.Background).
+		BorderWidth(recipe.BorderWidth).
+		BorderColor(borderColor).
+		Radius(recipe.Radius).
 		FlexShrink(0)
 	if props.Width > 0 {
 		base = base.Width(props.Width)
@@ -124,22 +108,23 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 		base = base.MinWidth(props.MinWidth)
 	}
 	if props.Grow {
-		base = base.FlexGrow(1)
-		base = base.FlexShrink(1)
+		base = base.FlexGrow(1).FlexShrink(1)
 	}
 
-	initialColor := fg
+	initialColor := colors.Rest.Foreground
 	if props.Disabled {
-		initialColor = fgDisabled
+		initialColor = colors.Disabled.Foreground
 	}
-	ts := roleStyle(ty.role, initialColor, fonts)
+	ts := roleStyle(recipe.Role, initialColor, fonts)
 	el := wenyi.NewInput(parent, props.Placeholder, props.Value, base, ts)
 	_ = el.SetTextStyle(ts)
 
-	_ = el.SetHoverStyle(base.BorderColor(borderHover))
-	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderWidthTRBL(1, 1, 2, 1).BorderColor(p.CompoundBrandStroke))
-	disabledStyle := base.Background(bgDisabled).BorderColor(p.StrokeDisabled)
-	_ = el.SetDisabledStyle(disabledStyle)
+	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
+	underline := k.design.Metrics.Input.FocusUnderline
+	_ = el.SetStateStyle(wenyi.StateFocus,
+		base.BorderWidthTRBL(recipe.BorderWidth, recipe.BorderWidth, underline, recipe.BorderWidth).
+			BorderColor(focusColor))
+	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
@@ -148,9 +133,9 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 	}
 	_, _ = el.OnEnabledChange(func(enabled bool) {
 		if enabled {
-			_ = el.SetTextStyle(roleStyle(ty.role, fg, fonts))
+			_ = el.SetTextStyle(roleStyle(recipe.Role, colors.Rest.Foreground, fonts))
 		} else {
-			_ = el.SetTextStyle(roleStyle(ty.role, fgDisabled, fonts))
+			_ = el.SetTextStyle(roleStyle(recipe.Role, colors.Disabled.Foreground, fonts))
 		}
 	})
 	if props.OnChange != nil {
@@ -165,17 +150,17 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 }
 
 func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *runtimeFonts) *wenyi.Element {
-	p := k.palette
 	size := normalizeSize(props.Size)
-	var height, padV, padH, maxHeight float32
-	var role TextRole
+	metrics := k.design.Metrics.TextArea
+	spec := metrics.Sizes.For(size)
+	states := inputStates(k.design.Palette)
+	height := spec.Height
+	maxHeight := metrics.MaxHeightMedium
 	switch size {
 	case SizeSmall:
-		height, padV, padH, maxHeight, role = textareaMinHeightSmall, 4, 8, 200, Caption1
+		maxHeight = metrics.MaxHeightSmall
 	case SizeLarge:
-		height, padV, padH, maxHeight, role = textareaMinHeightLarge, 8, 14, 320, Body2
-	default:
-		height, padV, padH, maxHeight, role = textareaMinHeightMedium, 6, 10, 260, Body1
+		maxHeight = metrics.MaxHeightLarge
 	}
 	if props.MinHeight > 0 {
 		height = props.MinHeight
@@ -183,22 +168,24 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 	if props.MaxHeight > 0 {
 		maxHeight = props.MaxHeight
 	}
-	border := p.Stroke1
-	borderHover := p.Stroke1Hover
+	borderColor := states.Rest.Border
+	hoverColor := states.Hover.Border
+	focusColor := states.Focus.Border
 	if props.Invalid {
-		border = p.PaletteRedBorder2
-		borderHover = p.PaletteRedBorder2
+		borderColor = states.Invalid.Border
+		hoverColor = states.Invalid.Border
+		focusColor = states.Invalid.Border
 	}
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
 		MinHeight(height).
 		MaxHeight(maxHeight).
-		PaddingTRBL(padV, padH, padV, padH).
-		MinWidth(160).
-		Background(p.Background1).
-		BorderWidth(1).
-		BorderColor(border).
-		Radius(RadiusMedium).
+		PaddingTRBL(spec.PaddingV, spec.PaddingH, spec.PaddingV, spec.PaddingH).
+		MinWidth(metrics.MinWidth).
+		Background(states.Rest.Background).
+		BorderWidth(metrics.BorderWidth).
+		BorderColor(borderColor).
+		Radius(spec.Radius).
 		FlexShrink(0)
 	if props.Height > 0 {
 		base = base.Height(props.Height)
@@ -210,20 +197,21 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 		base = base.MinWidth(props.MinWidth)
 	}
 	if props.Grow {
-		base = base.FlexGrow(1)
-		base = base.FlexShrink(1)
+		base = base.FlexGrow(1).FlexShrink(1)
 	}
-	initialColor := p.Foreground1
+	initialColor := states.Rest.Foreground
 	if props.Disabled {
-		initialColor = p.ForegroundDisabled
+		initialColor = states.Disabled.Foreground
 	}
-	ts := roleStyle(role, initialColor, fonts)
+	ts := roleStyle(spec.Role, initialColor, fonts)
 	el := wenyi.NewTextArea(parent, props.Placeholder, props.Value, base, ts)
 	_ = el.SetTextStyle(ts)
 
-	_ = el.SetHoverStyle(base.BorderColor(borderHover))
-	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderWidthTRBL(1, 1, 2, 1).BorderColor(p.CompoundBrandStroke))
-	_ = el.SetDisabledStyle(base.Background(clearFill).BorderColor(p.StrokeDisabled))
+	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
+	_ = el.SetStateStyle(wenyi.StateFocus,
+		base.BorderWidthTRBL(metrics.BorderWidth, metrics.BorderWidth, metrics.FocusUnderline, metrics.BorderWidth).
+			BorderColor(focusColor))
+	_ = el.SetDisabledStyle(base.Background(states.Disabled.Background).BorderColor(states.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
@@ -232,9 +220,9 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 	}
 	_, _ = el.OnEnabledChange(func(enabled bool) {
 		if enabled {
-			_ = el.SetTextStyle(roleStyle(role, p.Foreground1, fonts))
+			_ = el.SetTextStyle(roleStyle(spec.Role, states.Rest.Foreground, fonts))
 		} else {
-			_ = el.SetTextStyle(roleStyle(role, p.ForegroundDisabled, fonts))
+			_ = el.SetTextStyle(roleStyle(spec.Role, states.Disabled.Foreground, fonts))
 		}
 	})
 	if props.OnChange != nil {

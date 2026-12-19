@@ -99,11 +99,22 @@ func TestInstallRegistersNamespacedComponents(t *testing.T) {
 
 func TestFontVariantsLoadedFromSystemFonts(t *testing.T) {
 	fontDir := `C:\Windows\Fonts`
-	required := []string{"segoeui.ttf", "seguisb.ttf", "segoeuib.ttf"}
-	allPresent := true
-	for _, name := range required {
-		if _, err := os.Stat(fontDir + `\` + name); err != nil {
-			allPresent = false
+	exists := func(name string) bool {
+		_, err := os.Stat(fontDir + `\` + name)
+		return err == nil
+	}
+	regular := ""
+	switch {
+	case exists("SegUIVar.ttf"):
+		regular = "SegUIVar.ttf"
+	case exists("segoeui.ttf"):
+		regular = "segoeui.ttf"
+	}
+	iconFont := ""
+	for _, candidate := range []string{"SegoeIcons.ttf", "segmdl2.ttf", "seguisym.ttf"} {
+		if exists(candidate) {
+			iconFont = candidate
+			break
 		}
 	}
 	app := newTestApp(t, 320, 200)
@@ -112,17 +123,29 @@ func TestFontVariantsLoadedFromSystemFonts(t *testing.T) {
 		t.Fatalf("install: %v", err)
 	}
 	variants := strings.Join(kit.LoadedFontVariants(), ",")
-	if allPresent {
-		for _, want := range []string{"regular=segoeui.ttf", "semibold=seguisb.ttf", "bold=segoeuib.ttf"} {
-			if !strings.Contains(variants, want) {
-				t.Errorf("LoadedFontVariants = %q, missing %q", variants, want)
-			}
+	if regular != "" {
+		if want := "regular=" + regular; !strings.Contains(variants, want) {
+			t.Errorf("LoadedFontVariants = %q, missing %q", variants, want)
 		}
-	} else {
-		t.Logf("system Segoe UI variants unavailable; loaded variants: %q", variants)
 	}
-	// A kit with a missing font directory degrades to the default font while
-	// still registering and rendering components.
+	for _, want := range []string{"semibold=seguisb.ttf", "bold=segoeuib.ttf"} {
+		name := strings.TrimPrefix(want, strings.SplitN(want, "=", 2)[0]+"=")
+		if exists(name) && !strings.Contains(variants, want) {
+			t.Errorf("LoadedFontVariants = %q, missing %q", variants, want)
+		}
+	}
+	if iconFont != "" {
+		if want := "icons=" + iconFont; !strings.Contains(variants, want) {
+			t.Errorf("LoadedFontVariants = %q, missing %q", variants, want)
+		}
+		if got := kit.LoadedIconFont(); got != iconFont {
+			t.Errorf("LoadedIconFont = %q, want %q", got, iconFont)
+		}
+	} else if got := kit.LoadedIconFont(); got != "" {
+		t.Errorf("LoadedIconFont = %q without system icon fonts", got)
+	}
+	// A kit with a missing font directory degrades to the default font and
+	// deterministic icon fallback while still registering and rendering.
 	fallback := fluent.New(fluent.WithNamespace("fallback"), fluent.WithFontDir(t.TempDir()))
 	if err := app.Use(fallback); err != nil {
 		t.Fatalf("install fallback kit: %v", err)
@@ -130,15 +153,25 @@ func TestFontVariantsLoadedFromSystemFonts(t *testing.T) {
 	if got := fallback.LoadedFontVariants(); len(got) != 0 {
 		t.Errorf("fallback kit unexpectedly loaded fonts: %v", got)
 	}
+	if got := fallback.LoadedIconFont(); got != "" {
+		t.Errorf("fallback kit unexpectedly loaded icon font: %q", got)
+	}
+	if got := fallback.ResolvedIconText(fluent.IconAdd); got == "" {
+		t.Errorf("fallback icon resolution returned empty text")
+	}
 	win := newTestWindow(t, app, 320, 200)
 	root := resetRoot(t, win, fallback.Palette().Background2)
-	btn := fallback.Button(root, "No fonts", fluent.ButtonPrimary)
+	btn := fallback.Button(root, "No fonts", fluent.ButtonPrimary, fluent.Icon(fluent.IconAdd))
 	commit(t, win)
 	if btn.Err() != nil {
 		t.Fatalf("button with fallback fonts has error: %v", btn.Err())
 	}
 	if layoutOf(t, btn).H < 31 {
 		t.Fatalf("fallback-font button height = %v", layoutOf(t, btn).H)
+	}
+	tree := readTree(t, win)
+	if !tree.hasText("+") || !tree.hasText("No fonts") {
+		t.Errorf("fallback icon+label button did not render deterministic symbol and label")
 	}
 }
 
