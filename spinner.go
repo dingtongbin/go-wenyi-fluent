@@ -86,9 +86,10 @@ func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Ele
 		stroke = metrics.StrokeLarge
 	}
 
+	maskSize := size + 2*overlayMaskBleed
 	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
-		Absolute().Left(0).Top(0).
-		Width(size).Height(size).
+		Absolute().Left(-overlayMaskBleed).Top(-overlayMaskBleed).
+		Width(maskSize).Height(maskSize).
 		ZIndex(1))
 	phase := float64(0)
 	sweep := float32(metrics.SweepDegrees * math.Pi / 180)
@@ -97,10 +98,10 @@ func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Ele
 			return
 		}
 		start := float32(phase*2*math.Pi) - math.Pi/2
-		c := size * 0.5
-		r := c - stroke*0.5 - 0.5
+		c := overlayMaskBleed + size*0.5
+		r := size*0.5 - stroke*0.5 - 0.5
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
-			overlayFillRect(d, 0, 0, size, size, 0, surface)
+			overlayFillRect(d, 0, 0, maskSize, maskSize, 0, surface)
 			overlayStrokeCircle(d, c, c, r, stroke, trackColor)
 			overlayArc(d, c, c, r, start, sweep, stroke, arcColor)
 		})

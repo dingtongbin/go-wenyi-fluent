@@ -14,6 +14,14 @@ import (
 // testing, focus, keyboard handling and accessibility remain with the native
 // parent control.
 
+// overlayMaskBleed is the logical-pixel margin by which a surface mask extends
+// beyond the hidden native indicator. Core indicators are painted underneath
+// with anti-aliased edges; sharing their exact boundary lets native pixels
+// bleed through the partially covered mask edge at fractional device scales.
+// Extending the mask keeps every hidden native pixel inside the opaque mask
+// interior from 1x through 2x device scale.
+const overlayMaskBleed = float32(2)
+
 func overlayFillRect(d *wenyi.CanvasDraw, x, y, w, h, rx float32, c wenyi.Color) {
 	if w <= 0 || h <= 0 {
 		return
@@ -121,19 +129,21 @@ func subscribeOverlayInput(el *wenyi.Element, st *overlayState, redraw func(), o
 	})
 }
 
-// drawCheckMark renders the Fluent check mark inside an indicator of size s.
-func drawCheckMark(d *wenyi.CanvasDraw, s float32, c wenyi.Color) {
+// drawCheckMarkAt renders the Fluent check mark inside an indicator of size s
+// whose top-left corner is at (x, y).
+func drawCheckMarkAt(d *wenyi.CanvasDraw, x, y, s float32, c wenyi.Color) {
 	w := s * 0.105
 	pts := [][2]float32{
-		{s * 0.20, s * 0.52},
-		{s * 0.41, s * 0.72},
-		{s * 0.80, s * 0.29},
+		{x + s*0.20, y + s*0.52},
+		{x + s*0.41, y + s*0.72},
+		{x + s*0.80, y + s*0.29},
 	}
 	overlayPolyline(d, pts, w, c)
 }
 
-// drawMixedDash renders the indeterminate dash inside an indicator of size s.
-func drawMixedDash(d *wenyi.CanvasDraw, s float32, c wenyi.Color) {
-	pts := [][2]float32{{s * 0.27, s * 0.5}, {s * 0.73, s * 0.5}}
+// drawMixedDashAt renders the indeterminate dash inside an indicator of size s
+// whose top-left corner is at (x, y).
+func drawMixedDashAt(d *wenyi.CanvasDraw, x, y, s float32, c wenyi.Color) {
+	pts := [][2]float32{{x + s*0.27, y + s*0.5}, {x + s*0.73, y + s*0.5}}
 	overlayPolyline(d, pts, s*0.125, c)
 }
