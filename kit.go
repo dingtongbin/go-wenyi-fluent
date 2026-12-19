@@ -338,7 +338,6 @@ func (k *Kit) Install(app *wenyi.App) error {
 			return fmt.Errorf("fluent: component %q is already registered", def.Name)
 		}
 	}
-	fonts := loadRuntimeFonts(app, k.fontDir, k.design)
 	if k.fonts == nil {
 		k.mu.Lock()
 		if k.fonts == nil {
@@ -346,7 +345,11 @@ func (k *Kit) Install(app *wenyi.App) error {
 		}
 		k.mu.Unlock()
 	}
-	k.fonts.set(app, fonts)
+	fonts := k.fonts.get(app)
+	if fonts == nil {
+		fonts = loadRuntimeFonts(app, k.fontDir, k.design)
+		k.fonts.set(app, fonts)
+	}
 	for _, def := range k.definitions(fonts) {
 		if err := app.RegisterComponent(def); err != nil {
 			return err

@@ -475,9 +475,12 @@ foreach ($tab in 0,1,2) {
 ```
 
 Useful flags: `--palette light|dark`, `--frames N`, `--width`, `--height`,
-`--scale`, `--renderer auto|software|gpu`, `--capture file.bmp`,
-`--tree file.json`, `--tab 0|1|2`, `--dialog` (open the ContentDialog for
-captures), `--seconds N` (auto-exit in visible mode, 0 runs until closed).
+`--scale`, `--renderer auto|software|gpu`, `--gpu-driver d3d12|vulkan`,
+`--capture file.bmp`, `--tree file.json`, `--tab 0|1|2`, `--dialog` (open the
+ContentDialog for captures), `--seconds N` (auto-exit in visible mode, 0 runs
+until closed). On Windows the visible GPU path defaults to D3D12 to avoid the
+extra Intel Vulkan driver memory for full-size retained targets; pass
+`--gpu-driver vulkan` to use the framework default backend explicitly.
 
 Visible interactive mode (default without `--headless`): opens a native window
 titled `Fluent 2 Gallery · wenyi` using the auto renderer; use

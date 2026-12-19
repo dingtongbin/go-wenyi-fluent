@@ -13,24 +13,26 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/dingtongbin/go-wenyi"
 )
 
 type options struct {
-	headless bool
-	dark     bool
-	width    int
-	height   int
-	scale    float64
-	renderer wenyi.Renderer
-	frames   int
-	seconds  float64
-	capture  string
-	tree     string
-	dialog   bool
-	tab      int
+	headless  bool
+	dark      bool
+	width     int
+	height    int
+	scale     float64
+	renderer  wenyi.Renderer
+	gpuDriver string
+	frames    int
+	seconds   float64
+	capture   string
+	tree      string
+	dialog    bool
+	tab       int
 }
 
 func main() {
@@ -50,6 +52,16 @@ func parseFlags() options {
 	flag.IntVar(&opts.height, "height", 840, "logical window height")
 	flag.Float64Var(&opts.scale, "scale", 1, "content scale")
 	flag.StringVar(&rendererName, "renderer", "auto", "renderer: auto, software or gpu")
+	defaultDriver := ""
+	if runtime.GOOS == "windows" {
+		// The Windows Fluent desktop demo uses the native D3D12 backend by
+		// default: the Intel Vulkan driver on Windows adds well over 100 MiB of
+		// process/GPU memory for a full-size retained target compared with
+		// D3D12. Pass --gpu-driver vulkan to exercise the framework default.
+		defaultDriver = "d3d12"
+	}
+	flag.StringVar(&opts.gpuDriver, "gpu-driver", defaultDriver,
+		"GPU backend override (d3d12, vulkan; empty uses the framework default)")
 	flag.IntVar(&opts.frames, "frames", 8, "headless frames to render")
 	flag.Float64Var(&opts.seconds, "seconds", 0, "auto-exit after this many seconds (0 = run until closed)")
 	flag.StringVar(&opts.capture, "capture", "", "output BMP path (headless mode)")
@@ -83,6 +95,9 @@ func parseFlags() options {
 	default:
 		fatalf("unknown renderer %q (want auto, software or gpu)", rendererName)
 	}
+	if strings.EqualFold(opts.gpuDriver, "default") || strings.EqualFold(opts.gpuDriver, "framework") {
+		opts.gpuDriver = ""
+	}
 	if opts.width <= 0 || opts.height <= 0 {
 		fatalf("width and height must be positive")
 	}
@@ -103,6 +118,7 @@ func run(opts options) error {
 		Height:       opts.height,
 		Headless:     opts.headless,
 		Renderer:     opts.renderer,
+		GPUDriver:    opts.gpuDriver,
 		ContentScale: float32(opts.scale),
 	})
 	if err != nil {
