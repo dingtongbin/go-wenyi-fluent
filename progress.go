@@ -22,6 +22,7 @@ type ProgressBarProps struct {
 	Height        float32
 	MinHeight     float32
 	Grow          bool
+	Surface       wenyi.Color
 	OnValueChange func(float64)
 }
 
@@ -45,8 +46,9 @@ func clamp01(v float64) float64 {
 // wenyi.ProgressBar. Thickness (2/4px), radius, indeterminate fractions and
 // vertical default extent come from the Design ProgressMetrics. The native
 // component supplies accessibility progress semantics and value-changed
-// events; absolute Container children paint the exact Fluent track and tone
-// fill (or the indeterminate brand segment) above the neutral core fill.
+// events; paint-only child layers draw an opaque surface bleed that fully
+// covers the neutral core fill, the rounded Fluent track and the tone fill
+// (or indeterminate brand segment) above it.
 func (k *Kit) ProgressBar(parent *wenyi.Element, progress float64, opts ...ProgressBarOption) *wenyi.Element {
 	props := ProgressBarProps{Progress: progress}
 	for _, opt := range opts {
@@ -83,12 +85,17 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 		tone = ProgressBrand
 	}
 	fillColor := progressFillColor(p, tone)
+	surface := props.Surface
+	if surface.A == 0 {
+		surface = p.Background1
+	}
 
+	// The host is layout and semantics only: it paints no background and does
+	// not clip children so the opaque surface bleed can extend past the bar
+	// bounds to cover the native fill's anti-aliased boundary at fractional
+	// device scales. The track and fill layers paint the rounded Fluent shape.
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
-		Background(p.Background6).
-		Radius(metrics.Radius).
-		Overflow(wenyi.OverflowHidden).
 		FlexShrink(0)
 	if props.Vertical {
 		base = base.Width(thickness).Height(metrics.VerticalDefaultHeight)
@@ -123,26 +130,37 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 	}
 	el := wenyi.NewProgressBar(parent, clamp01(props.Progress), props.Vertical, base)
 
+	// Layer 1: opaque surface bleed covering the native neutral track/fill
+	// (including its anti-aliased edges) with the declared backdrop color.
+	bleedStyle := wenyi.NewStyle().
+		Absolute().
+		Left(-overlayMaskBleed).Top(-overlayMaskBleed).
+		Right(-overlayMaskBleed).Bottom(-overlayMaskBleed).
+		Background(surface).
+		ZIndex(1)
+	_ = wenyi.NewContainer(el, bleedStyle)
+	// Layer 2: opaque rounded Fluent track above the surface bleed.
+	trackStyle := wenyi.NewStyle().
+		Absolute().Left(0).Top(0).
+		WidthPercent(100).HeightPercent(100).
+		Background(p.Background6).
+		Radius(metrics.Radius).
+		ZIndex(2)
+	_ = wenyi.NewContainer(el, trackStyle)
+
 	if props.Indeterminate {
-		// Opaque mask over the native track/fill followed by the brand
-		// indeterminate segment. The public ProgressBar contract exposes no
-		// tick event, so the runtime layer advances the segment through the
-		// coarse ticker returned below (rc.Tick / OnFrame) using a paint-only
-		// translate; the static scene API keeps the start phase.
-		maskStyle := wenyi.NewStyle().
-			Absolute().Left(0).Top(0).
-			WidthPercent(100).HeightPercent(100).
-			Background(p.Background6).
-			Radius(metrics.Radius).
-			ZIndex(1)
-		_ = wenyi.NewContainer(el, maskStyle)
+		// Layer 3: brand indeterminate segment above the opaque track. The
+		// public ProgressBar contract exposes no tick event, so the runtime
+		// layer advances the segment through the coarse ticker returned below
+		// (rc.Tick / OnFrame) using a paint-only translate; the static scene
+		// API keeps the start phase.
 		fraction := metrics.IndeterminateFraction
 		segBase := wenyi.NewStyle().
 			Display(wenyi.DisplayBlock).
 			Absolute().Left(0).Top(0).
 			Background(fillColor).
 			Radius(metrics.Radius).
-			ZIndex(2)
+			ZIndex(3)
 		if props.Vertical {
 			fraction = metrics.IndeterminateVerticalFraction
 			segBase = segBase.WidthPercent(100).HeightPercent(fraction * 100)
@@ -173,12 +191,13 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 		return el, tick
 	}
 
-	// Determinate accent fill. Percentage sizing keeps the bar responsive to
-	// any parent width without needing a Canvas size query.
+	// Layer 3: determinate accent fill above the opaque track. Percentage
+	// sizing keeps the bar responsive to any parent width without needing a
+	// Canvas size query.
 	fillBase := wenyi.NewStyle().
 		Absolute().Left(0).Background(fillColor).
 		Radius(metrics.Radius).
-		ZIndex(1)
+		ZIndex(3)
 	if props.Vertical {
 		// The native vertical bar's flex column justifies its fill to the
 		// bottom, so the accent overlay grows upward from the same edge.

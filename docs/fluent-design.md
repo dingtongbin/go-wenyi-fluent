@@ -292,7 +292,7 @@ Design metrics.
 | `Checkbox`, `Radio` | native `Checkbox`, `Radio` + Canvas overlay | Shared 24/32/40px control rows, 16/20/24px indicators starting 8px from the edge, 8px visual gap; Checkbox radius 2 with a 14px (medium) icon-font check or minus glyph when an icon font loads (vector fallback otherwise); Radio ring + 0.625 scale brand dot; label colors Foreground3→Foreground2→Foreground1, disabled ForegroundDisabled; 2px transparent focus border reserved in layout plus the WinUI 3 double focus ring overlay |
 | `Switch` | native `Toggle` + Canvas overlay | Shared 24/32/40px rows; 40×20 medium (18px thumb), 32×16 small (14px thumb), 48×24 large (22px thumb) tracks, 1px inset, 8px label gap; compound brand checked track, hover/pressed/disabled tokens; Canvas mask covers the core 34×18 intrinsic track including offset; WinUI 3 double focus ring overlay |
 | `Slider` | native `Range` + Canvas overlay | Shared 24/32/40px heights, 2/4/4px rails and 16/20/24px thumbs with 5/6/7px brand cores + white ring + 1px stroke for explicit widths (default 240px from metrics); rail progress ends exactly at the thumb center; 2px transparent focus border plus WinUI 3 double focus ring overlay |
-| `ProgressBar` | native `ProgressBar` + absolute fill containers | Track Background6, radius 4, 2/4px thickness, brand/error/warning/success tones from the state recipe, bottom-anchored vertical fill; indeterminate 32% horizontal / 30% vertical segment is advanced by the coarse runtime ticker (`RuntimeComponents.Tick`/`rc.Tick(dt)`) with a paint-only translate over a 1.2s linear cycle (direct scene bars keep the static start phase) |
+| `ProgressBar` | native `ProgressBar` + surface bleed, track and fill containers | Opaque `OnSurface` bleed (default Background1) fully covers the native neutral fill at fractional scales, then a rounded Background6 track and brand/error/warning/success fill (radius 4, 2/4px thickness from the state recipe, bottom-anchored vertical fill) paint above it; indeterminate 32% horizontal / 30% vertical segment is advanced by the coarse runtime ticker (`RuntimeComponents.Tick`/`rc.Tick(dt)`) with a paint-only translate over a 1.2s linear cycle (direct scene bars keep the static start phase) |
 | `Spinner` | native `Spinner` + Canvas overlay | Sizes 16–44, 2/3/4px rings from SpinnerMetrics, BrandStroke2Contrast track + rotating 235° BrandStroke1 arc driven by tick value events |
 | `Badge` | Row + Row/Text composition | Metrics heights 16/20/24/32, min widths 16/20/24/32, paddings 4/6/6/8, icon sizes 10/12/16/20; pill/rounded/square; filled/tint/outline/ghost × brand/danger/success/warning/severe/important/informative/subtle; icon and label are separate font nodes |
 | `Divider` | native `Divider` | 1px NeutralStroke2 / BrandStroke1 / NeutralStroke3 / NeutralStroke1, optional 12px inset wrapper from DividerMetrics |
@@ -331,11 +331,16 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    deterministic vector drawing when no icon font is loaded.
 2. **Native ProgressBar fill and Spinner dots are fixed neutral.** Spinner
    dots cannot be recolored through public properties, and ProgressBar `Tick`
-   does not dispatch an event. ProgressBar accent visuals are absolute child
-   containers (an opaque Background6 mask plus brand/toned fill sized with
-   percentages) updated from `WY_EVENT_VALUE_CHANGED` (fired by `SetProgress`).
-   The Spinner overlay arc redraws on the `WY_EVENT_VALUE_CHANGED` emitted by
-   `Spinner.Tick`.
+   does not dispatch an event. ProgressBar accent visuals are paint-only child
+   layers: an opaque surface bleed (2 logical pixels past the host bounds,
+   covering the native neutral fill's anti-aliased edges at fractional device
+   scales), a rounded Background6 track sized with percentages, and the
+   brand/toned fill or indeterminate segment above the track. The host paints
+   no background and does not clip children. The `OnSurface(color)` option
+   declares the opaque backdrop color for the bleed and defaults to
+   `colorNeutralBackground1`. Fill styles update from `WY_EVENT_VALUE_CHANGED`
+   (fired by `SetProgress`). The Spinner overlay arc redraws on the
+   `WY_EVENT_VALUE_CHANGED` emitted by `Spinner.Tick`.
 3. **Indeterminate ProgressBar animation is runtime-tick driven.** The native
    indeterminate animation emits no event and `SetIndeterminate` does not
    dispatch `WY_EVENT_VALUE_CHANGED`, so a child overlay cannot observe the
