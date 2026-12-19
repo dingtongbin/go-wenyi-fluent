@@ -218,6 +218,81 @@ kit := fluent.New(fluent.WithDesign(design))
 palettes, metrics or namespaces can coexist in one App and render independently.
 Core scrollbars are never restyled by the kit.
 
+## Runtime composition layer
+
+`Kit.InstallRuntime(app)` registers the Fluent components on the native
+`wenyi_app.h` application runtime (`app.Runtime().Components()`) and returns a
+`*fluent.RuntimeComponents` coarse facade. The legacy scene factories from
+`Kit.Install` / `app.Use` stay unchanged; the runtime layer is additive.
+
+- **Runtime component definitions.** 23 definitions are registered with
+  `wenyi.Runtime.Components().RegisterDefinition` using deterministic
+  `<namespace>.runtime/v1` IDs and props/state/slot schemas:
+  `text`, `button`, `iconbutton`, `textbox`, `textarea`, `checkbox`, `radio`,
+  `switch`, `toggle`, `slider`, `progressbar`, `spinner`, `badge`, `divider`,
+  `card`, `surface`, `row`, `column`, `field`, `infobar`, `tabs`, `dialog` and
+  `tooltip`. Builders receive `ComponentBuildContext`, compose native base
+  components with the Kit's recipes/icons/fonts, and expose stable prop keys
+  (`RuntimePropText`, `RuntimePropLabel`, `RuntimePropValue`,
+  `RuntimePropChecked`, `RuntimePropProgress`, `RuntimePropOpen`, …).
+- **Update policies.** Structural definitions (`text`, `button`, `iconbutton`,
+  `badge`, `divider`, `card`, `surface`, `row`, `column`, `field`, `infobar`,
+  `tabs`, `tooltip`) use `ComponentUpdateRebuild`: a batch `SetProps` rebuilds
+  the bounded subtree. Bind-first controls (`textbox`, `textarea`, `checkbox`,
+  `radio`, `switch`, `toggle`, `slider`, `progressbar`, `spinner`, `dialog`)
+  use `ComponentUpdateBindOnly`: initial props build the native control and
+  reactive updates go through native property bindings; explicit
+  `RequestRebuild` is still available. Avoid mixing `SetProps` rebuilds with
+  active bindings on the same component root.
+- **Coarse helpers.** Typed constructors mirror the direct Kit API and accept
+  the same option types: `rc.Text`, `rc.Button`, `rc.IconButton`, `rc.TextBox`,
+  `rc.TextArea`, `rc.Checkbox`, `rc.Radio`, `rc.Switch`, `rc.Toggle`,
+  `rc.Slider`, `rc.ProgressBar`, `rc.Spinner`, `rc.Badge`, `rc.Divider`,
+  `rc.Card`, `rc.Surface`, `rc.Row`, `rc.Column`, `rc.Field`, `rc.InfoBar`,
+  `rc.Tabs`, `rc.Dialog`, `rc.Tooltip`. `rc.CreateOn` creates from raw
+  `[]AppValue` plus `RuntimeHandlers`; `rc.UpdateProps` / `rc.SetProps` apply
+  one batch `ComponentSetProps`; `rc.ReconcileChildren` applies one batch
+  `ReconcileChildren` with retained keyed identities and new-key handlers in
+  creation order; `rc.Destroy`, `rc.Root`, `rc.Tick` and `rc.SelectTab` cover
+  coarse lifecycle/animation/controller actions.
+- **Handlers and local state.** Go callbacks live in `RuntimeHandlers`
+  (`OnClick`, `OnChange`, `OnTextChange`, `OnValueChange`, `OnTabSelect`,
+  `OnDismiss`, `OnConfirm`, `OnCancel`, `Tabs`, `Control`, `DialogBody`,
+  `Anchor`). Callback fields are read dynamically from native events;
+  configuration fields are snapshotted at build time (`RequestRebuild` after
+  `SetHandlers` changes them). `RuntimeStateTabIndex` and
+  `RuntimeStateDialogOpen` are schema-declared local-state keys; Tabs keeps its
+  selected index across rebuilds and Dialog records native open/close
+  lifecycle events. `RuntimeContextDialog` is provided as `true` by Dialog
+  instances for descendant definitions using `RequireContext`; Card and Dialog
+  declare named slots (`RuntimeSlotHeader/Body/Footer`, `RuntimeSlotBody/Actions`).
+- **Native Store bindings.** `rc.BindSlice(inst, prop, slice, key, flags)` and
+  `rc.BindSelector(inst, prop, selector, flags)` bind a store slice or lazy
+  selector directly to a native property of the instance root (for example
+  `PropText`, `PropVisible`, `PropChecked`, `PropValue`, `PropProgress`,
+  `PropOpen`). Updates happen inside native C++ store commits, not in Go
+  property loops.
+- **Lifecycle cleanup.** Every runtime instance gets a zero-dependency cleanup
+  effect that removes its Go metadata when destroyed by `Destroy`, keyed
+  reconciliation, parent destruction, page disposal or `App.Close`.
+  `RuntimeComponents.Stats()` counts coarse layer operations (`Builds`,
+  `SetProps`, `ReconcileChildren`, `BindSlice`, `BindSelector`, `Ticks`,
+  `Callbacks`) for audits; it is diagnostic only, not a state graph.
+
+```go
+rc, err := kit.InstallRuntime(app) // explicit per-App runtime definitions
+if err != nil { panic(err) }
+col := win.Root()
+row, _ := rc.Row(col, 0, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+rowRoot, _ := rc.Root(row)
+box, _ := rc.TextBox(rowRoot, 0, "Ada", fluent.Placeholder("Name"))
+slice, _ := app.Runtime().Store().CreateSlice(/* ... */)
+_, _ = rc.BindSlice(box, wenyi.PropText, slice, nameKey, 0)
+save, _ := rc.Button(rowRoot, 0, "Save", fluent.ButtonPrimary,
+    fluent.OnClick(func(*wenyi.Element) { /* coarse action */ }))
+_ = save
+```
+
 ## Components
 
 Direct typed methods are the primary API; the same component types are also
@@ -332,10 +407,13 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   internal gap so the group is centered; icon-only Buttons use the icon font
   directly. Transparent button fills use alpha 1/255 to avoid the core's
   browser-gray fallback, and a 1px border is always explicit.
-- Uniform border colors and 1px/2px border-width focus rings replace Fluent's
-  per-side bottom border accents and inset box-shadow focus rings; single-layer
-  shadows apply the official key layer. Inputs use the 2px bottom brand/invalid
-  focus underline from the recipe.
+- Inputs with `Invalid()` paint a Canvas error indicator (red disc with
+  on-brand exclamation) inside the right edge and reserve the right padding;
+  TextArea does the same at the top-right. Uniform border colors and 1px/2px
+  border-width focus rings replace Fluent's per-side bottom border accents and
+  inset box-shadow focus rings; single-layer shadows apply the official key
+  layer. Inputs use the 2px bottom brand/invalid focus underline from the
+  recipe.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may not wrap.
 - Windows system icon fonts are loaded per App when present (`SegoeIcons.ttf`,
@@ -357,16 +435,26 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
 
 ## Demo: `examples/fluent-gallery`
 
-A WinUI 3-style Fluent 2 gallery that installs the kit with `app.Use(kit)`,
-demonstrates registry lookup/creation (`app.ComponentDef`,
-`app.CreateComponent` for `fluent.badge`, `fluent.button` and
-`fluent.textbox`) alongside direct typed constructors, and renders an app
-shell with an app bar, status text, explicit palette toggle, tabs
-(Overview / Controls / Feedback), cards, aligned 32px inputs, choice controls
-with the shared control ramp, sliders, horizontal and vertical progress,
-spinners, badges, dividers, typography, semantic-icon InfoBars, tooltips and an
-interactive ContentDialog. Icons use real Segoe Fluent Icons glyph names from
-the Design icon set; no scrollbars are restyled.
+A WinUI 3-style Fluent 2 gallery driven by the native application runtime. It
+installs explicit primary and alternate-palette kits on the runtime
+(`InstallRuntime`), registers a `/gallery` route whose page builder composes
+runtime components, and owns visible state in an AppStore slice with
+transactions. Native property bindings (`BindSlice`/`BindSelector`) update
+profile inputs, the live preview title/visibility, checkbox/radio/switch
+states, quota slider/progress bars and dialog open state inside native commits.
+The dynamic badge row uses keyed `ReconcileChildren`; dialog Create appends a
+store tag and reconciles one batch; Reset updates the store and reconciles
+back; an owner-thread page task timer advances the Feedback Update progress
+bar. The palette toggle swaps explicit primary/alternate Kit runtime
+definitions and rebuilds content on the next frame while preserving store
+state.
+
+Rendered UI includes an app bar, status text, tabs (Overview / Controls /
+Feedback), cards, aligned 32px inputs, choice controls with the shared control
+ramp, sliders, horizontal/vertical progress, spinners, badges, dividers,
+typography, semantic-icon InfoBars, tooltips and an interactive ContentDialog.
+Icons use real Segoe Fluent Icons glyph names from the Design icon set; no
+scrollbars are restyled.
 
 Headless capture (software renderer, deterministic 1/60s animation ticks):
 
@@ -379,11 +467,11 @@ go build -o artifacts/fluent-gallery.exe ./examples/fluent-gallery
 foreach ($tab in 0,1,2) {
   foreach ($palette in "light","dark") {
     .\artifacts\fluent-gallery.exe --headless --frames 8 --palette $palette --renderer software --tab $tab `
-      --capture "artifacts/gallery-$palette-tab$tab.bmp" --tree "artifacts/gallery-$palette-tab$tab.json"
+      --capture "artifacts/gallery-runtime-$palette-tab$tab.bmp" --tree "artifacts/gallery-runtime-$palette-tab$tab.json"
   }
 }
 .\artifacts\fluent-gallery.exe --headless --frames 8 --palette light --renderer software --tab 0 --dialog `
-  --capture artifacts/gallery-light-dialog.bmp --tree artifacts/gallery-light-dialog.json
+  --capture artifacts/gallery-runtime-light-dialog.bmp --tree artifacts/gallery-runtime-light-dialog.json
 ```
 
 Useful flags: `--palette light|dark`, `--frames N`, `--width`, `--height`,
@@ -394,13 +482,14 @@ captures), `--seconds N` (auto-exit in visible mode, 0 runs until closed).
 Visible interactive mode (default without `--headless`): opens a native window
 titled `Fluent 2 Gallery · wenyi` using the auto renderer; use
 `--renderer software` or `--renderer gpu` to force one. Interactions include
-editing the Display name (live preview title updates), storage slider (updates
-the Sync & storage progress bar and percentage), profile checkbox/radios/
-switches, buttons updating the app-bar status, tabs switching lazily built
-panels, ContentDialog open/confirm/cancel, dismissible info bars, tooltip
-anchors on hover, spinner rotation, progress stepping and a working palette
-toggle that rebuilds the UI with an explicit alternate `Kit` (light ↔ dark; no
-global theme state).
+editing profile/fields (live preview title updates from a store selector),
+storage slider (updates the Sync & storage progress bar and percentage),
+profile checkbox/radios/switches, buttons updating the app-bar status, tabs
+switching lazily built panels, ContentDialog open/create/cancel (Create adds a
+keyed tag badge), dismissible info bars, tooltip anchors on hover, spinner
+rotation, progress stepping, scheduled Update progress updates and a working
+palette toggle that rebuilds the runtime content with the explicit alternate
+Kit (light ↔ dark; no global theme state).
 
 The `artifacts/` directory is ignored; captured screenshots/trees are local
 evidence and are not committed.
@@ -442,12 +531,29 @@ The test suite runs headless with the software renderer and covers:
   accent pixels in light and dark palettes, slider/progress/spinner updates,
   tabs lazy panel switching, ContentDialog open/close with scrim, tooltip
   styles/open state, card/badge/field/info bar rendering and wrapping, headless
-  frame runs and BMP capture.
+  frame runs and BMP capture;
+- the Fluent runtime composition layer: definition registration/isolation,
+  typed runtime create helpers, update policies (batch `SetProps` rebuild vs
+  bind-only), store/slice/selector native bindings updating props inside
+  commits with zero Go `SetProps`/rebuild/rebind operations (coarse audit),
+  handler dispatch/toggle/slider callbacks, one-call keyed
+  `ReconcileChildren` identity/removal/duplicate rejection, Tabs local state
+  + effects, Dialog open-state binding/context provider, Card slots and
+  cleanup-effect metadata teardown;
+- the runtime-driven gallery: AppStore transactions driving bound controls and
+  live preview, Save/Reset/dialog Create/Cancel interactions, keyed badge
+  creation/retention/reset, lazy tab panel cleanup, palette switch with
+  explicit alternate runtime kit, deterministic page timer progress updates,
+  source-level audit forbidding direct per-property element writes, and
+  software/Palette BMP pixel checks;
+- invalid TextBox/TextArea validation icons in light/dark palettes.
 
 Text typing/keyboard pointer injection is not exposed by `go-wenyi`'s public
 Go API at this time; tests exercise the same callbacks through programmatic
 actions (`Activate`, `Toggle`, `SetChecked`, `SetValue`, `SetProgress`, `Tick`).
-See `docs/fluent-design.md` §4 for the public ABI gaps.
+The runtime gallery exercises text callbacks through store handlers because
+keystroke injection is unavailable. See `docs/fluent-design.md` §4 for the
+public ABI gaps.
 
 ## License
 
