@@ -199,7 +199,9 @@ type Design struct {
   policies, native `Store` property bindings and keyed reconciliation. The
   gallery page runs on a registered route/AppStore slice rather than manual
   imperative state synchronization; the Design value stays explicit per Kit
-  (no global Theme or ambient palette).
+  (no global Theme or ambient palette). The gallery's navigation shell,
+  section catalog, shared example template, copy layer and capture workflow
+  are documented in [`gallery.md`](gallery.md).
 
 Formula legend for the geometry table below: `Spec` = `SizeSpec` in the active
 Design metrics.
@@ -409,11 +411,14 @@ slice/selector property bindings updating controls inside writes with zero Go
 dispatch for toggle/slider events, one-call keyed `ReconcileChildren` identity
 retention/removal/duplicate rejection, Tabs local state + effects, Dialog
 open-state binding and dialog context provider, Card slots and
-cleanup-effect metadata teardown. The gallery tests verify store-transaction
-interactions, dialog create/cancel/reset, keyed tag retention, lazy tab panel
-binding cleanup, palette switching between explicit kits, deterministic
-owner-thread page timer progress updates and absence of direct per-property
-element writes in gallery sources.
+cleanup-effect metadata teardown. The gallery tests verify the documentation
+architecture and every section's rendered content (`docs/gallery.md`):
+navigation shell and responsive grid geometry, store-transaction bindings,
+form interactions, dialog create/cancel/reset, keyed tag retention,
+cross-page dialog-to-collection creation, lazy tab panel binding cleanup,
+palette switching between explicit kits, timer-driven status progress,
+tooltip metadata and dialog scrim pixels, the 23-definition runtime audit and
+absence of direct per-property element writes in gallery sources.
 
 Remaining public-API visual limits are unchanged except for the added
 validation disc: multi-layer inset focus rings, per-side input border hover/

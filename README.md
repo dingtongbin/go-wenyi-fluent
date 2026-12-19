@@ -435,28 +435,50 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
 
 ## Demo: `examples/fluent-gallery`
 
-A WinUI 3-style Fluent 2 gallery driven by the native application runtime. It
-installs explicit primary and alternate-palette kits on the runtime
+A WinUI 3-style Fluent 2 component gallery driven by the native application
+runtime. It is organized as a documentation-style gallery rather than a loose
+card wall: a persistent app bar (brand, live AppStore status, Reset, New item,
+light/dark palette action), a 240px left navigation pane with grouped
+`GET STARTED` / `COMPONENTS` / `PATTERNS` sections, scrollable content with
+page headers and a single shared example-card template, and a responsive
+1/2/3-column grid (breakpoints at 1000px and 1180px). Every page is documented
+in [`docs/gallery.md`](docs/gallery.md); its 13 sections are:
+
+| Section (`--section` id) | Content |
+| --- | --- |
+| `overview` | Purpose page: six interactive quick-entry cards, design principles, and a live workspace tile with bound status, quota value/progress, palette, runtime/font summary and navigation actions. |
+| `foundations` | Brand/neutral/status token palettes with live hex, display/body typography samples, icon library with loaded-font note, radii and elevation `Surface` samples. |
+| `buttons` | Appearance × size matrix (24/32/40), icon+label and icon-only buttons, disabled appearances. |
+| `inputs` | TextBox sizes and states (default, placeholder, read-only, disabled), TextArea sizes, required/invalid Fields with hints and errors. |
+| `selection` | Checkbox (checked, unchecked, mixed, disabled, sizes), Radio groups, Switches plus runtime Toggle alias, shared 24/32/40 control ramp. |
+| `sliders` | Bound storage-quota slider with selector percentage, size ramp, disabled and stepped ranges. |
+| `progress` | Determinate tone/thickness matrix, bound stepped progress, indeterminate and vertical bars, 16–44px spinner ladder with inverted spinner. |
+| `badges` | 7-color × 4-appearance badge matrix, sizes/shapes/icons, horizontal/vertical/inset dividers. |
+| `infobars` | Info/success/warning/danger tones, wrapping messages, persistent (non-dismissible) status. |
+| `collections` | Underline Tabs with lazy panels and scoped bindings, keyed badge collection via `ReconcileChildren` with Add item/Reset flow. |
+| `overlays` | Bound ContentDialog trigger/state, anchored default/delayed/inverted tooltips. |
+| `form` | Form pattern: profile fields, validation, choices, quota slider, Save/Discard/Reset actions, live preview and live form-state summary (2:1 layout on wide windows, stacked below). |
+| `status` | Sync & status pattern: bound quota slider/progress, ticking spinners, timer-bound Update channel bar, dismissible InfoBar notice. |
+
+The demo installs explicit primary and alternate-palette kits on the runtime
 (`InstallRuntime`), registers a `/gallery` route whose page builder composes
 runtime components, and owns visible state in an AppStore slice with
-transactions. Native property bindings (`BindSlice`/`BindSelector`) update
-profile inputs, the live preview title/visibility, checkbox/radio/switch
-states, quota slider/progress bars and dialog open state inside native commits.
-The dynamic badge row uses keyed `ReconcileChildren`; dialog Create appends a
-store tag and reconciles one batch; Reset updates the store and reconciles
-back; an owner-thread page task timer advances the Feedback Update progress
-bar. The palette toggle swaps explicit primary/alternate Kit runtime
-definitions and rebuilds content on the next frame while preserving store
-state.
+transactions. Native property bindings (`BindSlice`/`BindSelector`) update the
+app-bar and workspace status, profile inputs, live preview title/visibility,
+checkbox/radio/switch states, quota slider/progress bars, form-state values,
+step/update progress and dialog open/body state inside native commits. The
+keyed badge collection uses `ReconcileChildren`; dialog Create appends a store
+item and reconciles one batch; Reset updates the store and reconciles back; an
+owner-thread page task timer advances the Status pattern's Update bar. The
+palette action swaps explicit primary/alternate Kit runtime definitions and
+rebuilds the view on the next frame while preserving section, tab and store
+state. All 23 runtime component definitions are instantiated across the
+sections; `copy.go` centralizes UI prose and section metadata for later i18n
+integration. No theme/global palette is introduced and core scrollbars remain
+at unified defaults.
 
-Rendered UI includes an app bar, status text, tabs (Overview / Controls /
-Feedback), cards, aligned 32px inputs, choice controls with the shared control
-ramp, sliders, horizontal/vertical progress, spinners, badges, dividers,
-typography, semantic-icon InfoBars, tooltips and an interactive ContentDialog.
-Icons use real Segoe Fluent Icons glyph names from the Design icon set; no
-scrollbars are restyled.
-
-Headless capture (software renderer, deterministic 1/60s animation ticks):
+Headless captures for every section in both palettes (software renderer,
+deterministic 1/60s animation ticks, 6 frames):
 
 ```powershell
 $env:CGO_ENABLED = "0"
@@ -464,35 +486,45 @@ $env:WENYI_LIBRARY = "D:\code\wenyi\build\shared\libwenyi.dll"
 $env:PATH = "D:\code\wenyi\build\shared;" + $env:PATH
 
 go build -o artifacts/fluent-gallery.exe ./examples/fluent-gallery
-foreach ($tab in 0,1,2) {
-  foreach ($palette in "light","dark") {
-    .\artifacts\fluent-gallery.exe --headless --frames 8 --palette $palette --renderer software --tab $tab `
-      --capture "artifacts/gallery-runtime-$palette-tab$tab.bmp" --tree "artifacts/gallery-runtime-$palette-tab$tab.json"
+$sections = "overview","foundations","buttons","inputs","selection","sliders",
+  "progress","badges","infobars","collections","overlays","form","status"
+foreach ($palette in "light","dark") {
+  foreach ($section in $sections) {
+    .\artifacts\fluent-gallery.exe --headless --frames 6 --palette $palette `
+      --renderer software --section $section `
+      --capture "artifacts/gallery-$palette-$section.bmp" `
+      --tree "artifacts/gallery-$palette-$section.json"
   }
 }
-.\artifacts\fluent-gallery.exe --headless --frames 8 --palette light --renderer software --tab 0 --dialog `
-  --capture artifacts/gallery-runtime-light-dialog.bmp --tree artifacts/gallery-runtime-light-dialog.json
+.\artifacts\fluent-gallery.exe --headless --frames 6 --palette light `
+  --renderer software --section overlays --dialog `
+  --capture artifacts/gallery-light-overlays-dialog.bmp `
+  --tree artifacts/gallery-light-overlays-dialog.json
 ```
 
-Useful flags: `--palette light|dark`, `--frames N`, `--width`, `--height`,
-`--scale`, `--renderer auto|software|gpu`, `--gpu-driver d3d12|vulkan`,
-`--capture file.bmp`, `--tree file.json`, `--tab 0|1|2`, `--dialog` (open the
-ContentDialog for captures), `--seconds N` (auto-exit in visible mode, 0 runs
-until closed). On Windows the visible GPU path defaults to D3D12 to avoid the
-extra Intel Vulkan driver memory for full-size retained targets; pass
-`--gpu-driver vulkan` to use the framework default backend explicitly.
+Useful flags: `--section <id|index>` (initial section; IDs in the table above
+or indices 0–12), `--tab 0|1|2` (legacy alias: 0 Overview, 1 Form pattern,
+2 Sync & status; `--section` wins), `--palette light|dark`, `--frames N`,
+`--width`, `--height`, `--scale`, `--renderer auto|software|gpu`,
+`--gpu-driver d3d12|vulkan`, `--capture file.bmp`, `--tree file.json`,
+`--dialog` (open the ContentDialog for captures), `--seconds N` (auto-exit in
+visible mode, 0 runs until closed). On Windows the visible GPU path defaults to
+D3D12 to avoid the extra Intel Vulkan driver memory for full-size retained
+targets; pass `--gpu-driver vulkan` to use the framework default backend
+explicitly.
 
 Visible interactive mode (default without `--headless`): opens a native window
 titled `Fluent 2 Gallery · wenyi` using the auto renderer; use
 `--renderer software` or `--renderer gpu` to force one. Interactions include
-editing profile/fields (live preview title updates from a store selector),
-storage slider (updates the Sync & storage progress bar and percentage),
-profile checkbox/radios/switches, buttons updating the app-bar status, tabs
-switching lazily built panels, ContentDialog open/create/cancel (Create adds a
-keyed tag badge), dismissible info bars, tooltip anchors on hover, spinner
-rotation, progress stepping, scheduled Update progress updates and a working
-palette toggle that rebuilds the runtime content with the explicit alternate
-Kit (light ↔ dark; no global theme state).
+switching sections from the sidebar, editing profile/fields (live preview title
+updates from a store selector), storage slider (updates the Sync & status
+pattern percentage/progress), profile checkbox/radios/switches, buttons
+updating the app-bar status, lazy Tabs panels, ContentDialog
+open/create/cancel (Create adds a keyed item), dismissible InfoBars, tooltip
+anchors on hover, spinner rotation, progress stepping, timer-driven Update
+channel progress, responsive reflow on window resize and a palette action that
+rebuilds the runtime content with the explicit alternate Kit (light ↔ dark; no
+global theme state).
 
 The `artifacts/` directory is ignored; captured screenshots/trees are local
 evidence and are not committed.
@@ -543,12 +575,16 @@ The test suite runs headless with the software renderer and covers:
   `ReconcileChildren` identity/removal/duplicate rejection, Tabs local state
   + effects, Dialog open-state binding/context provider, Card slots and
   cleanup-effect metadata teardown;
-- the runtime-driven gallery: AppStore transactions driving bound controls and
-  live preview, Save/Reset/dialog Create/Cancel interactions, keyed badge
-  creation/retention/reset, lazy tab panel cleanup, palette switch with
-  explicit alternate runtime kit, deterministic page timer progress updates,
-  source-level audit forbidding direct per-property element writes, and
-  software/Palette BMP pixel checks;
+- the redesigned runtime-driven gallery: section catalog/flag mapping, native
+  sidebar navigation across all 13 sections, page and tile rendering, runtime
+  definition audit (all 23 definitions instantiated), AppStore transactions
+  driving bound controls/form state/live preview, Save/Reset/dialog
+  Create/Cancel interactions, keyed badge creation/retention/reset, lazy Tabs
+  panel binding cleanup, palette switch with the explicit alternate runtime
+  kit and dark/light pixel checks, timer-driven Update bar updates, responsive
+  1/2/3-column grid and committed scroll geometry, dialog scrim pixels,
+  overlay tooltip metadata, source-level audit forbidding direct per-property
+  element writes, and software/both-palette BMP pixel checks;
 - invalid TextBox/TextArea validation icons in light/dark palettes.
 
 Text typing/keyboard pointer injection is not exposed by `go-wenyi`'s public
