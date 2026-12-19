@@ -4,18 +4,19 @@
 `github.com/dingtongbin/go-wenyi-fluent`. It is organized as an enterprise
 WinUI 3 / Fluent 2 component gallery: one navigation model, consistent page
 headers, categorized component and pattern pages, one shared example template,
-and a single copy layer for later i18n integration.
+an instance-owned config service and i18n localizer with embedded English and
+Simplified Chinese catalogs, and a responsive shell.
 
 ## 1. Shell and layout model
 
 | Region | Implementation |
 | --- | --- |
-| Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to `keyStatus`), `Reset`, `New item` and the `Dark mode` / `Light mode` palette action. Anchored tooltips explain each action. |
+| Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to the locale-aware status selector), `Reset`, `New item`, the `Dark mode` / `Light mode` palette action and the `中 / EN` language toggle. Anchored tooltips explain each action. Below 1000px the brand tag is hidden and the status column narrows to 150px so every action stays inside the window in both locales. |
 | Left navigation pane | 240px pane with `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (13 sections). Every item is a native runtime Button (`Subtle` unselected, `Secondary` selected) with a leading Fluent icon and a 3px compound-brand selection indicator. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
 | Content viewport | A raw `wenyi.ScrollArea` (`gallery.content.scroll`) fills the remaining space. Core scrollbar defaults are left untouched. Its content column uses 32px horizontal padding, 24px top padding, 44px bottom padding and a 20px vertical section rhythm. |
 | Page header | Consistent eyebrow (`Caption1Strong`, brand foreground), page title (`Title2`) and one-sentence description (`Body1`, secondary foreground). |
 | Responsive grid | Equal-width columns with a 16px gutter computed from the actual shell width. Breakpoints: `< 1000px` → 1 column, `1000–1179px` → 2 columns, `≥ 1180px` → 3 columns. A resize settles for two frames before rebuilding; within a breakpoint flex widths are pixel-exact to avoid percentage-width intrinsic-measurement drift. |
-| Copy layer | `copy.go` owns the section catalog, navigation labels, page copy, tile titles/purposes, captions and formatted status helpers. Builders never duplicate UI prose; a future i18n package can replace the lookup layer without touching component code. |
+| Copy layer | `copy.go` keeps only structural metadata (section IDs, icon/key assignments, option keys and sample-key references). All user-visible prose lives in embedded `catalogs/en.json` and `catalogs/zh-Hans.json`, accessed through the gallery's owned `i18n.Service` and `localizer.go`; no package-global locale or copy state exists. |
 
 ### Shared example template
 
@@ -33,8 +34,11 @@ the same title/purpose/category hierarchy plus an `Open section →` caption.
 
 ## 2. Section catalog
 
-`sectionCatalog` in `copy.go` is the single ordered source for the sidebar,
-page headers, `--section` IDs, legacy `--tab` mapping and tests.
+`sectionCatalog` in `copy.go` is the single ordered structural source (ID,
+group key, icon) for the sidebar, page headers, `--section` IDs, legacy
+`--tab` mapping and tests. The localized group, eyebrow, title, description and
+nav labels come from `section.<id>.*` catalog keys; the table below shows the
+default `en` copy (the `zh-Hans` catalog provides a complete translation).
 
 | Index | Group | Section ID | Navigation label | Purpose / example tiles |
 | --- | --- | --- | --- | --- |
@@ -55,8 +59,19 @@ page headers, `--section` IDs, legacy `--tab` mapping and tests.
 ## 3. State and runtime integration
 
 - **AppStore slice**: one scope-app slice (`gallery.state`) holds profile
-  fields, preferences, quota, status, dialog fields, palette, active tab,
-  section index, step/update progress and 32 keyed tag slots.
+  fields, preferences, quota, status cache + status descriptor (`status_msg`,
+  `status_arg1`, `status_arg2`, `status_num`), dialog fields, palette, active
+  tab, section index, step/update progress and 32 keyed tag slots. The owned
+  config service uses `config.DefaultSliceID` and the owned i18n service uses
+  `i18n.DefaultSliceID`; all three slice IDs are distinct.
+- **Config layers**: startup creates a typed `config.Config` with fields
+  `ui.locale` (`en`/`zh-Hans`, default `en`), `ui.section` (known id, default
+  `overview`) and `ui.items` (1..32, default 6) with env prefix
+  `WENYI_GALLERY_`. Precedence is defaults < `--config` JSON file < environment
+  < explicit CLI overrides (`--locale`, `--section`, `--tab`). Startup reads
+  locale, section and initial item count from the resolved native slice;
+  invalid startup config exits with code 2 and leaves no slice behind;
+  `Config.Reload` is transactional and rolls back on invalid input.
 - **Native property bindings**: runtime `BindSlice` / `BindSelector` keep
   `statusText`, `workspaceStatus`, `workspaceQuotaPct`, `workspaceQuotaBar`,
   `quotaSlider`, `quotaPctText`, `previewTitle`, `syncProgress`,
@@ -67,7 +82,18 @@ page headers, `--section` IDs, legacy `--tab` mapping and tests.
   (enforced by `TestGallerySourceAvoidsPerPropertyWrites`).
 - **Selectors**: preview title, quota percent, quota progress, step percent,
   update percent, density booleans, tag count text, dialog open/closed text,
-  welcome visible/hidden text and density text.
+  welcome visible/hidden text, density text and the localized status text.
+  Localized selectors depend on both the gallery slice keys and the i18n
+  service's native locale key, so dynamic preview/status/state strings update
+  inside the `SetLocale` commit without a Go callback or frame polling.
+- **Locale switch**: the app-bar `中 / EN` button calls
+  `i18n.Service.SetLocale` in one native transaction. The owned native locale
+  subscription stages a single deferred rebuild (`pendingLocale`) consumed by
+  the next advance; the rebuild preserves section, tab and gallery store
+  state while refreshing every static string, tooltip, dialog and nav label.
+  Borrowed defaults (default dialog name and initial keyed tags) are
+  re-localized in one deferred transaction; user-entered names/quota/profile
+  values are preserved. Locale changes do not run per frame.
 - **Keyed reconciliation**: the keyed collection uses runtime Badge children
   through `ReconcileChildren`; creating an item reconciles one batch and keeps
   the identities of keys 1–6; Reset removes the extra key in one batch.
@@ -93,8 +119,11 @@ page headers, `--section` IDs, legacy `--tab` mapping and tests.
 ## 4. CLI flags and captures
 
 ```text
---section <id|index>   Initial section (overrides --tab); see section catalog
+--config file.json     Optional flat JSON config keyed by ui.locale/ui.section/ui.items
+--locale en|zh-Hans    UI locale (overrides config; default from config, else en)
+--section <id|index>   Initial section (overrides --tab and config); see section catalog
 --tab 0|1|2            Legacy alias: 0 Overview, 1 Form pattern, 2 Sync & status
+                       (explicit --tab, including --tab 0, overrides config)
 --palette light|dark   Initial explicit palette
 --headless             Render without a visible window
 --renderer auto|software|gpu
@@ -107,8 +136,14 @@ page headers, `--section` IDs, legacy `--tab` mapping and tests.
 --dialog               Open the ContentDialog at startup
 ```
 
-Headless captures for every section in both palettes (software renderer,
-deterministic 1/60s spinner ticks, 6 frames):
+Environment variables use the `WENYI_GALLERY_` prefix:
+`WENYI_GALLERY_UI_LOCALE`, `WENYI_GALLERY_UI_SECTION`,
+`WENYI_GALLERY_UI_ITEMS`. Config layers are validated even when a higher layer
+overrides them; parse/validation errors and invalid config files print a
+message and exit with status 2.
+
+Headless captures for every section in both palettes and locales (software
+renderer, deterministic 1/60s spinner ticks, 6 frames):
 
 ```powershell
 $env:CGO_ENABLED = "0"
@@ -118,23 +153,30 @@ $env:PATH = "D:\code\wenyi\build\shared;" + $env:PATH
 go build -o artifacts/fluent-gallery.exe ./examples/fluent-gallery
 $sections = "overview","foundations","buttons","inputs","selection","sliders",
   "progress","badges","infobars","collections","overlays","form","status"
-foreach ($palette in "light","dark") {
-  foreach ($section in $sections) {
-    .\artifacts\fluent-gallery.exe --headless --frames 6 --palette $palette `
-      --renderer software --section $section `
-      --capture "artifacts/gallery-$palette-$section.bmp" `
-      --tree "artifacts/gallery-$palette-$section.json"
+foreach ($locale in "en","zh-Hans") {
+  foreach ($palette in "light","dark") {
+    foreach ($section in $sections) {
+      .\artifacts\fluent-gallery.exe --headless --frames 6 --palette $palette `
+        --renderer software --locale $locale --section $section `
+        --capture "artifacts/gallery-$locale-$palette-$section.bmp" `
+        --tree "artifacts/gallery-$locale-$palette-$section.json"
+    }
   }
 }
 .\artifacts\fluent-gallery.exe --headless --frames 6 --palette light `
-  --renderer software --section overlays --dialog `
-  --capture artifacts/gallery-light-overlays-dialog.bmp `
-  --tree artifacts/gallery-light-overlays-dialog.json
+  --renderer software --locale zh-Hans --section overlays --dialog `
+  --capture artifacts/gallery-zh-Hans-light-overlays-dialog.bmp `
+  --tree artifacts/gallery-zh-Hans-light-overlays-dialog.json
 ```
 
 `artifacts/` is ignored; BMP/PNG captures and tree JSON files are local
 evidence. The default headless size is 1200×840; use `--width 1024` or
-`--width 820` to inspect the two-column and one-column responsive layouts.
+`--width 820` to inspect the two-column and one-column responsive layouts
+(the shell hides the brand tag and tightens status width below 1000px so the
+language/palette actions are not clipped). The refreshed capture set covers
+all 13 sections for `en` and `zh-Hans` in light and dark palettes, plus
+light/dark dialog overlays for both locales; Chinese glyphs render through
+wenyi's system fallback discovery (`msyh.ttc`) without clipping or overflow.
 
 ## 5. Tests
 
@@ -167,9 +209,27 @@ covers:
   and `--dialog` startup state.
 - `TestGalleryResponsiveGridAndScrollLayout` — 3/2/1-column entry grid
   geometry at 1200/1024/820px, equal widths, 16px gutters, 20px row rhythm,
-  scroll viewport rectangle, committed layout scroll delta, fixed shell bars.
+  scroll viewport rectangle, committed layout scroll delta, fixed shell bars
+  and shell-control clipping checks.
 - `TestGallerySourceAvoidsPerPropertyWrites` — scans every non-test gallery
   source for direct per-property element writes.
+
+Additional gallery test files cover config and i18n:
+
+- `gallery_config_test.go` — default schema/service/native slice isolation,
+  invalid config/CLI exit-code-2 classification and clean failure (no slice
+  left behind), file < environment < CLI precedence, explicit `--tab 0`
+  handling and `--section` precedence, parsed CLI flags, startup
+  locale/section/item-count usage, and `Config.Reload` rollback on invalid
+  files leaving config and gallery state untouched.
+- `gallery_i18n_test.go` — catalog key/placeholder completeness across `en`
+  and `zh-Hans`, source audit rejecting hardcoded visible literals in UI
+  helpers and missing literal keys, `copy.go` structural-only audit, plural
+  and interpolation formats, language switch transaction + subscription +
+  deferred single rebuild preserving store state/section/tab, dynamic
+  selector/status/preview/dialog/tooltip updates, no per-frame sync on idle
+  frames, all 13 Chinese sections rendered without missing keys or leaked
+  English copy, and app-bar tooltip localization.
 
 ## 6. Remaining limits
 
@@ -182,10 +242,18 @@ covers:
 - Text typing/keyboard pointer injection is not exposed by the public Go API,
   so form text handlers are exercised through the same callbacks directly.
 - The keyed badge row is a single horizontal runtime Row; a very large number
-  of created items can exceed the available width. Reset restores the six
-  default items; the store admits up to 32.
+  of created items can exceed the available width. Reset restores the
+  configured initial item count (default six); the store admits up to 32.
 - Navigation item labels are centered inside full-width Buttons because the
   kit's Button recipe centers icon+label content; selection uses the
   Secondary appearance plus the compound-brand indicator bar.
-- `copy.go` centralizes the gallery copy, but the parallel i18n/config
-  packages are not available yet, so strings are English-only.
+- Config and i18n are Go-side services layered on the public wenyi
+  application runtime; they add no core C ABI symbols and are not part of the
+  wenyi core contract. See `../../go-wenyi/config/doc.go` and
+  `../../go-wenyi/i18n/doc.go` for their documented limits (flat JSON config,
+  explicit `Reload`, BCP47-like locale subset, stdlib-only number/date hooks,
+  simplified English/Chinese plural rules, owner-thread confinement). The
+  gallery's runtime language toggle changes the live i18n service store and
+  does not rewrite the config file; `ui.items`/`ui.section`/`ui.locale`
+  startup values are read when the gallery is constructed and `Config.Reload`
+  updates the config service slice only.

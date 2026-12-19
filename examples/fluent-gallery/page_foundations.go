@@ -17,70 +17,70 @@ func (g *gallery) buildFoundationsPage(parent *wenyi.Element) {
 	p := g.kit.Palette()
 
 	brandSwatches := []swatchSpec{
-		{"Brand", p.BrandBackground},
-		{"Brand hover", p.BrandBackgroundHover},
-		{"Brand pressed", p.BrandBackgroundPressed},
-		{"Brand tint", p.BrandBackground2},
-		{"Compound", p.CompoundBrandBackground},
-		{"Brand ink", p.BrandForeground1},
+		{"brand", p.BrandBackground},
+		{"brandHover", p.BrandBackgroundHover},
+		{"brandPressed", p.BrandBackgroundPressed},
+		{"brandTint", p.BrandBackground2},
+		{"compound", p.CompoundBrandBackground},
+		{"brandInk", p.BrandForeground1},
 	}
 	neutralSwatches := []swatchSpec{
-		{"Background 1", p.Background1},
-		{"Background 2", p.Background2},
-		{"Background 3", p.Background3},
-		{"Background 4", p.Background4},
-		{"Stroke 1", p.Stroke1},
-		{"Stroke 2", p.Stroke2},
+		{"background1", p.Background1},
+		{"background2", p.Background2},
+		{"background3", p.Background3},
+		{"background4", p.Background4},
+		{"stroke1", p.Stroke1},
+		{"stroke2", p.Stroke2},
 	}
 	statusSwatches := []swatchSpec{
-		{"Success bg", p.StatusSuccessBackground1},
-		{"Success fg", p.StatusSuccessForeground1},
-		{"Warning bg", p.StatusWarningBackground1},
-		{"Warning fg", p.StatusWarningForeground1},
-		{"Danger bg", p.StatusDangerBackground1},
-		{"Danger fg", p.StatusDangerForeground1},
+		{"successBg", p.StatusSuccessBackground1},
+		{"successFg", p.StatusSuccessForeground1},
+		{"warningBg", p.StatusWarningBackground1},
+		{"warningFg", p.StatusWarningForeground1},
+		{"dangerBg", p.StatusDangerBackground1},
+		{"dangerFg", p.StatusDangerForeground1},
 	}
 
 	brand := tileSpec{
-		ID: "foundations.brand", Title: foundationBrandTitle, Purpose: foundationBrandPurpose,
+		ID: "foundations.brand", Title: g.loc.foundationBrandTitle(), Purpose: g.loc.foundationBrandPurpose(),
 		Build: func(demo *wenyi.Element, width float32) { g.swatchGrid(demo, brandSwatches, width) },
 	}
 	neutral := tileSpec{
-		ID: "foundations.neutral", Title: foundationNeutralTitle, Purpose: foundationNeutralPurpose,
+		ID: "foundations.neutral", Title: g.loc.foundationNeutralTitle(), Purpose: g.loc.foundationNeutralPurpose(),
 		Build: func(demo *wenyi.Element, width float32) { g.swatchGrid(demo, neutralSwatches, width) },
 	}
 	status := tileSpec{
-		ID: "foundations.status", Title: foundationStatusTitle, Purpose: foundationStatusPurpose,
+		ID: "foundations.status", Title: g.loc.foundationStatusTitle(), Purpose: g.loc.foundationStatusPurpose(),
 		Build: func(demo *wenyi.Element, width float32) { g.swatchGrid(demo, statusSwatches, width) },
 	}
 	g.tileFlow(parent, 3, brand, neutral, status)
 
 	g.tileFlow(parent, 2,
 		tileSpec{
-			ID: "foundations.headings", Title: foundationHeadingsTitle, Purpose: foundationHeadingsPurpose,
+			ID: "foundations.headings", Title: g.loc.foundationHeadingsTitle(), Purpose: g.loc.foundationHeadingsPurpose(),
 			Build: func(demo *wenyi.Element, _ float32) { g.typographySamples(demo, headingSamples) },
 		},
 		tileSpec{
-			ID: "foundations.bodies", Title: foundationBodiesTitle, Purpose: foundationBodiesPurpose,
+			ID: "foundations.bodies", Title: g.loc.foundationBodiesTitle(), Purpose: g.loc.foundationBodiesPurpose(),
 			Build: func(demo *wenyi.Element, _ float32) { g.typographySamples(demo, bodySamples) },
 		},
 	)
 
 	g.tileFlow(parent, 2,
 		tileSpec{
-			ID: "foundations.icons", Title: foundationIconsTitle, Purpose: foundationIconsPurpose,
+			ID: "foundations.icons", Title: g.loc.foundationIconsTitle(), Purpose: g.loc.foundationIconsPurpose(),
 			Build: g.buildIconLibrary,
 		},
 		tileSpec{
-			ID: "foundations.shape", Title: foundationShapeTitle, Purpose: foundationShapePurpose,
+			ID: "foundations.shape", Title: g.loc.foundationShapeTitle(), Purpose: g.loc.foundationShapePurpose(),
 			Build: g.buildShapeAndElevation,
 		},
 	)
 }
 
 type swatchSpec struct {
-	Name  string
-	Color wenyi.Color
+	NameKey string
+	Color   wenyi.Color
 }
 
 func (g *gallery) swatchGrid(parent *wenyi.Element, swatches []swatchSpec, width float32) {
@@ -103,7 +103,7 @@ func (g *gallery) swatchGrid(parent *wenyi.Element, swatches []swatchSpec, width
 				Display(wenyi.DisplayColumn).WidthPercent(100).Height(30).
 				Background(sw.Color).Radius(fluent.RadiusMedium).
 				BorderWidth(fluent.StrokeThin).BorderColor(p.Stroke2).FlexShrink(0))
-			g.text(cell, sw.Name, fluent.Caption1, fluent.TextColor(p.Foreground2))
+			g.text(cell, g.loc.swatchName(sw.NameKey), fluent.Caption1, fluent.TextColor(p.Foreground2))
 			g.text(cell, hexColor(sw.Color), fluent.Caption2, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 		}
 	}
@@ -115,15 +115,15 @@ func (g *gallery) typographySamples(parent *wenyi.Element, samples []typographyS
 		row := g.newRawColumn(parent, wenyi.NewStyle().
 			Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
 			WidthPercent(100).FlexShrink(0).Gap(2))
-		g.text(row, sample.Meta, fluent.Caption1, fluent.TextColor(p.Foreground3))
-		g.text(row, sample.Sample, sample.Role, fluent.TextColor(p.Foreground1))
+		g.text(row, g.loc.T(sample.MetaKey, nil), fluent.Caption1, fluent.TextColor(p.Foreground3))
+		g.text(row, g.loc.T(sample.SampleKey, nil), sample.Role, fluent.TextColor(p.Foreground1))
 	}
 }
 
 func (g *gallery) buildIconLibrary(demo *wenyi.Element, width float32) {
 	p := g.kit.Palette()
 	const cols = 5
-	cellWidth := (width - float32(fluent.SpacingS)*(cols-1)) / cols
+	cellWidth := (width - float32(fluent.SpacingS)*(cols-1)) / float32(cols)
 	if cellWidth < 36 {
 		cellWidth = 36
 	}
@@ -140,16 +140,16 @@ func (g *gallery) buildIconLibrary(demo *wenyi.Element, width float32) {
 			}
 			name := foundationIcons[i+j]
 			g.iconButton(cell, name, fluent.ButtonSubtle,
-				fluent.OnClick(func(*wenyi.Element) { g.setStatus(statusIconActivated(name)) }))
-			g.text(cell, name, fluent.Caption2, fluent.TextColor(p.Foreground3),
+				fluent.OnClick(func(*wenyi.Element) { g.setStatus(g.loc.statusIconActivated(name)) }))
+			g.text(cell, g.loc.iconLabel(name), fluent.Caption2, fluent.TextColor(p.Foreground3),
 				fluent.Wrap(false), fluent.Align(wenyi.TextAlignCenter))
 		}
 	}
-	g.caption(demo, foundationIconsCaption)
+	g.caption(demo, g.loc.foundationIconsCaption())
 	if file := g.kit.LoadedIconFont(); file != "" {
-		g.caption(demo, foundationIconFontPrefix+file)
+		g.caption(demo, g.loc.foundationIconFontPrefix()+file)
 	} else {
-		g.caption(demo, foundationIconFallbackNote)
+		g.caption(demo, g.loc.foundationIconFallbackNote())
 	}
 }
 
@@ -171,10 +171,10 @@ func (g *gallery) buildShapeAndElevation(demo *wenyi.Element, width float32) {
 			Display(wenyi.DisplayColumn).Width(40).Height(30).
 			Background(p.BrandBackground2).BorderWidth(fluent.StrokeThin).BorderColor(p.BrandStroke2).
 			Radius(radius).FlexShrink(0))
-		g.text(cell, fmt.Sprintf("%.0f", radius), fluent.Caption2, fluent.TextColor(p.Foreground3),
+		g.text(cell, g.loc.numberText(float64(radius)), fluent.Caption2, fluent.TextColor(p.Foreground3),
 			fluent.Wrap(false), fluent.Align(wenyi.TextAlignCenter))
 	}
-	g.caption(demo, foundationRadiiLabel)
+	g.caption(demo, g.loc.foundationRadiiLabel())
 	g.divider(demo)
 
 	elevRow := g.newRawRow(demo, wenyi.NewStyle().
@@ -184,8 +184,8 @@ func (g *gallery) buildShapeAndElevation(demo *wenyi.Element, width float32) {
 		level int
 		label string
 	}{
-		{4, foundationShadow4Label},
-		{16, foundationShadow16Label},
+		{4, g.loc.foundationShadow4Label()},
+		{16, g.loc.foundationShadow16Label()},
 	} {
 		surface := g.surface(elevRow,
 			fluent.Width(140),

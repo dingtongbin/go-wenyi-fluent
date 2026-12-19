@@ -438,10 +438,12 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
 A WinUI 3-style Fluent 2 component gallery driven by the native application
 runtime. It is organized as a documentation-style gallery rather than a loose
 card wall: a persistent app bar (brand, live AppStore status, Reset, New item,
-light/dark palette action), a 240px left navigation pane with grouped
-`GET STARTED` / `COMPONENTS` / `PATTERNS` sections, scrollable content with
-page headers and a single shared example-card template, and a responsive
-1/2/3-column grid (breakpoints at 1000px and 1180px). Every page is documented
+light/dark palette action and a `中 / EN` language toggle), a 240px left
+navigation pane with grouped `GET STARTED` / `COMPONENTS` / `PATTERNS`
+sections, scrollable content with page headers and a single shared
+example-card template, and a responsive 1/2/3-column grid (breakpoints at
+1000px and 1180px; the app bar drops the brand tag and tightens the status
+column below 1000px so all actions stay visible). Every page is documented
 in [`docs/gallery.md`](docs/gallery.md); its 13 sections are:
 
 | Section (`--section` id) | Content |
@@ -473,12 +475,54 @@ owner-thread page task timer advances the Status pattern's Update bar. The
 palette action swaps explicit primary/alternate Kit runtime definitions and
 rebuilds the view on the next frame while preserving section, tab and store
 state. All 23 runtime component definitions are instantiated across the
-sections; `copy.go` centralizes UI prose and section metadata for later i18n
-integration. No theme/global palette is introduced and core scrollbars remain
-at unified defaults.
+sections. No theme/global palette is introduced and core scrollbars remain at
+unified defaults.
 
-Headless captures for every section in both palettes (software renderer,
-deterministic 1/60s animation ticks, 6 frames):
+**Config (`github.com/dingtongbin/go-wenyi/config`).** Gallery startup owns a
+typed config service whose live values live in its own native AppStore slice
+(`config.DefaultSliceID`, distinct from `gallery.state`), with the schema:
+
+| Key | Kind | Default | Validation | Env (`WENYI_GALLERY_` prefix) |
+| --- | --- | --- | --- | --- |
+| `ui.locale` | string | `en` | `en` or `zh-Hans` | `WENYI_GALLERY_UI_LOCALE` |
+| `ui.section` | string | `overview` | known section id | `WENYI_GALLERY_UI_SECTION` |
+| `ui.items` | int64 | `6` | `1..32` | `WENYI_GALLERY_UI_ITEMS` |
+
+Layers resolve in ascending precedence: defaults < JSON file (`--config
+<file.json>`, flat object keyed by the same keys) < environment < explicit
+overrides. CLI flags `--locale`, `--section` and `--tab` are passed as typed
+overrides; `--section` wins over `--tab`, and an explicit `--tab 0` overrides
+the config file. Invalid files, environment values or flags fail startup with
+exit code 2 and leave no service slice behind; `cfg.Reload()` applies all
+layers in one native transaction and rolls back completely on invalid input.
+
+**i18n (`github.com/dingtongbin/go-wenyi/i18n`).** The gallery owns one
+`i18n.Service` per App (its own native locale slice) and loads embedded
+catalogs `catalogs/en.json` and `catalogs/zh-Hans.json` covering every visible
+string: shell actions, navigation groups and labels, all 13 section headers,
+tile titles/purposes, labels, buttons, hints/errors, dialogs, tooltips, status
+messages and formatted/plural output. All prose is accessed through an
+instance-owned localizer (`localizer.go`); `copy.go` keeps only structural
+IDs/icon/key metadata and there is no package-global locale or copy state.
+Interpolation and `TranslatePlural` drive formats such as item counts
+(`1 item` / `6 items`, `1 个项目` / `6 个项目`) and dynamic status descriptors.
+The app-bar `中 / EN` action calls `SetLocale` in one native transaction; the
+service subscription stages one deferred view rebuild that preserves the
+gallery store, selected section and tab, while selectors depending on the
+native locale slice update bound preview/status/state text inside the commit.
+The Windows fallback font chain (`msyh.ttc`) renders Chinese through wenyi's
+system fallback discovery; long Chinese descriptions wrap and the responsive
+app bar keeps all actions inside the window.
+
+These are Go-side services layered on the public wenyi application runtime;
+they add no C ABI symbols and are not part of the wenyi core. Catalog/locale
+limits (BCP47-like tag subset, stdlib-only formatting, simplified plural
+rules, owner-thread confinement) are documented in
+[`../go-wenyi/i18n/doc.go`](../go-wenyi/i18n/doc.go) and
+[`../go-wenyi/config/doc.go`](../go-wenyi/config/doc.go).
+
+Headless captures for every section in both palettes and both locales
+(software renderer, deterministic 1/60s animation ticks, 6 frames):
 
 ```powershell
 $env:CGO_ENABLED = "0"
@@ -488,43 +532,49 @@ $env:PATH = "D:\code\wenyi\build\shared;" + $env:PATH
 go build -o artifacts/fluent-gallery.exe ./examples/fluent-gallery
 $sections = "overview","foundations","buttons","inputs","selection","sliders",
   "progress","badges","infobars","collections","overlays","form","status"
-foreach ($palette in "light","dark") {
-  foreach ($section in $sections) {
-    .\artifacts\fluent-gallery.exe --headless --frames 6 --palette $palette `
-      --renderer software --section $section `
-      --capture "artifacts/gallery-$palette-$section.bmp" `
-      --tree "artifacts/gallery-$palette-$section.json"
+foreach ($locale in "en","zh-Hans") {
+  foreach ($palette in "light","dark") {
+    foreach ($section in $sections) {
+      .\artifacts\fluent-gallery.exe --headless --frames 6 --palette $palette `
+        --renderer software --locale $locale --section $section `
+        --capture "artifacts/gallery-$locale-$palette-$section.bmp" `
+        --tree "artifacts/gallery-$locale-$palette-$section.json"
+    }
   }
 }
 .\artifacts\fluent-gallery.exe --headless --frames 6 --palette light `
-  --renderer software --section overlays --dialog `
-  --capture artifacts/gallery-light-overlays-dialog.bmp `
-  --tree artifacts/gallery-light-overlays-dialog.json
+  --renderer software --locale zh-Hans --section overlays --dialog `
+  --capture artifacts/gallery-zh-Hans-light-overlays-dialog.bmp `
+  --tree artifacts/gallery-zh-Hans-light-overlays-dialog.json
 ```
 
-Useful flags: `--section <id|index>` (initial section; IDs in the table above
-or indices 0–12), `--tab 0|1|2` (legacy alias: 0 Overview, 1 Form pattern,
-2 Sync & status; `--section` wins), `--palette light|dark`, `--frames N`,
-`--width`, `--height`, `--scale`, `--renderer auto|software|gpu`,
-`--gpu-driver d3d12|vulkan`, `--capture file.bmp`, `--tree file.json`,
-`--dialog` (open the ContentDialog for captures), `--seconds N` (auto-exit in
-visible mode, 0 runs until closed). On Windows the visible GPU path defaults to
-D3D12 to avoid the extra Intel Vulkan driver memory for full-size retained
-targets; pass `--gpu-driver vulkan` to use the framework default backend
-explicitly.
+Useful flags: `--config <file.json>`, `--locale en|zh-Hans` (default from
+config, else `en`), `--section <id|index>` (initial section; IDs in the table
+above or indices 0–12; overrides `--tab` and config), `--tab 0|1|2` (legacy
+alias: 0 Overview, 1 Form pattern, 2 Sync & status; explicit value overrides
+config), `--palette light|dark`, `--frames N`, `--width`, `--height`,
+`--scale`, `--renderer auto|software|gpu`, `--gpu-driver d3d12|vulkan`,
+`--capture file.bmp`, `--tree file.json`, `--dialog` (open the ContentDialog
+for captures), `--seconds N` (auto-exit in visible mode, 0 runs until closed).
+On Windows the visible GPU path defaults to D3D12 to avoid the extra Intel
+Vulkan driver memory for full-size retained targets; pass `--gpu-driver
+vulkan` to use the framework default backend explicitly. Invalid config/CLI
+input exits with status 2 and an error message.
 
 Visible interactive mode (default without `--headless`): opens a native window
-titled `Fluent 2 Gallery · wenyi` using the auto renderer; use
-`--renderer software` or `--renderer gpu` to force one. Interactions include
-switching sections from the sidebar, editing profile/fields (live preview title
-updates from a store selector), storage slider (updates the Sync & status
-pattern percentage/progress), profile checkbox/radios/switches, buttons
-updating the app-bar status, lazy Tabs panels, ContentDialog
-open/create/cancel (Create adds a keyed item), dismissible InfoBars, tooltip
-anchors on hover, spinner rotation, progress stepping, timer-driven Update
-channel progress, responsive reflow on window resize and a palette action that
-rebuilds the runtime content with the explicit alternate Kit (light ↔ dark; no
-global theme state).
+titled `Fluent 2 Gallery · wenyi` (localized per active locale) using the auto
+renderer; use `--renderer software` or `--renderer gpu` to force one.
+Interactions include switching sections from the sidebar, editing
+profile/fields (live preview title updates from a store selector), storage
+slider (updates the Sync & status pattern percentage/progress), profile
+checkbox/radios/switches, buttons updating the app-bar status, lazy Tabs
+panels, ContentDialog open/create/cancel (Create appends a keyed item),
+dismissible InfoBars, tooltip anchors on hover, spinner rotation, progress
+stepping, timer-driven Update channel progress, the `中 / EN` action switching
+the owned i18n service in one native transaction and rebuilding all localized
+copy while preserving section/tab/store state, responsive reflow on window
+resize and a palette action that rebuilds the runtime content with the
+explicit alternate Kit (light ↔ dark; no global theme state).
 
 The `artifacts/` directory is ignored; captured screenshots/trees are local
 evidence and are not committed.
@@ -575,6 +625,21 @@ The test suite runs headless with the software renderer and covers:
   `ReconcileChildren` identity/removal/duplicate rejection, Tabs local state
   + effects, Dialog open-state binding/context provider, Card slots and
   cleanup-effect metadata teardown;
+- config integration: typed schema validation, defaults < JSON file <
+  `WENYI_GALLERY_*` environment < explicit CLI overrides, `--tab 0` tracking +
+  `--section` precedence, native config/i18n/gallery slice ID isolation,
+  startup locale/section/item-count use, invalid config exit-code-2
+  classification, and `Reload` rollback leaving config and gallery state
+  untouched;
+- i18n integration: embedded en/zh-Hans catalog key/placeholder parity,
+  source audit for hardcoded visible literals and literal key coverage,
+  `copy.go` structural-only audit, interpolation/plural formats, all 13
+  sections in Chinese with no English leak or missing keys, locale toggle
+  transaction + native subscription + deferred rebuild preserving store state,
+  section/tab selection and dynamic status/preview/dialog/tooltip/state
+  updates, selector locale dependencies, idle-frame no-sync audit, and narrow
+  app-bar clipping checks; details are recorded in
+  [`docs/gallery.md`](docs/gallery.md).
 - the redesigned runtime-driven gallery: section catalog/flag mapping, native
   sidebar navigation across all 13 sections, page and tile rendering, runtime
   definition audit (all 23 definitions instantiated), AppStore transactions

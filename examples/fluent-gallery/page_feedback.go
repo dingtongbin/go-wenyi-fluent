@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/dingtongbin/go-wenyi"
@@ -15,7 +14,7 @@ import (
 func (g *gallery) buildProgressPage(parent *wenyi.Element) {
 	p := g.kit.Palette()
 	determinate := tileSpec{
-		ID: "progress.determinate", Title: progressDeterminateTitle, Purpose: progressDeterminatePurpose,
+		ID: "progress.determinate", Title: g.loc.progressDeterminateTitle(), Purpose: g.loc.progressDeterminatePurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			rows := []struct {
 				value     float64
@@ -29,9 +28,9 @@ func (g *gallery) buildProgressPage(parent *wenyi.Element) {
 			}
 			for _, item := range rows {
 				row := g.row(demo, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
-				g.rowLabel(row, progressLabel(item.tone), 92)
+				g.rowLabel(row, g.loc.progressLabel(item.tone), 92)
 				g.progressBar(row, item.value, item.tone, item.thickness, fluent.Grow())
-				g.text(row, fmt.Sprintf("%d%%", int(math.Round(item.value*100))),
+				g.text(row, g.loc.percent(int(math.Round(item.value*100))),
 					fluent.Caption1Strong, fluent.TextColor(p.Foreground3),
 					fluent.Width(44), fluent.Wrap(false), fluent.Align(wenyi.TextAlignRight))
 			}
@@ -39,22 +38,22 @@ func (g *gallery) buildProgressPage(parent *wenyi.Element) {
 	}
 
 	stepped := tileSpec{
-		ID: "progress.stepped", Title: progressSteppedTitle, Purpose: progressSteppedPurpose,
+		ID: "progress.stepped", Title: g.loc.progressSteppedTitle(), Purpose: g.loc.progressSteppedPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			row := g.row(demo, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
-			g.rowLabel(row, progressStepLabel, 72)
+			g.rowLabel(row, g.loc.progressStepLabel(), 72)
 			bar := g.progressBarInstance(row, g.sliceFloat(keyStepProgress),
 				fluent.ProgressBrand, fluent.ProgressThicknessLarge, fluent.Grow())
 			g.view.stepProgress = bar
 			g.bindSlice(bar, wenyi.PropProgress, keyStepProgress)
-			pct := g.textInstance(row, fmt.Sprintf("%d%%", int(math.Round(g.sliceFloat(keyStepProgress)*100))),
+			pct := g.textInstance(row, g.loc.percent(int(math.Round(g.sliceFloat(keyStepProgress)*100))),
 				fluent.Caption1Strong, fluent.TextColor(p.Foreground3),
 				fluent.Width(40), fluent.Wrap(false), fluent.Align(wenyi.TextAlignRight))
 			g.view.stepPctText = pct
 			g.bindSelector(pct, wenyi.PropText, g.stepPctSel)
 
 			actions := g.row(demo, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
-			btn := g.buttonInstance(actions, progressStepButton, fluent.ButtonSecondary,
+			btn := g.buttonInstance(actions, g.loc.progressStepButton(), fluent.ButtonSecondary,
 				fluent.Icon(fluent.IconChevronRight),
 				fluent.OnClick(func(*wenyi.Element) { g.stepProgress() }))
 			g.view.stepButton = btn
@@ -62,49 +61,43 @@ func (g *gallery) buildProgressPage(parent *wenyi.Element) {
 	}
 
 	indeterminate := tileSpec{
-		ID: "progress.indeterminate", Title: progressIndeterminateTitle, Purpose: progressIndeterminatePurpose,
+		ID: "progress.indeterminate", Title: g.loc.progressIndeterminateTitle(), Purpose: g.loc.progressIndeterminatePurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			row := g.row(demo, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
-			g.rowLabel(row, progressIndeterminateLabel, 92)
+			g.rowLabel(row, g.loc.progressIndeterminateLabel(), 92)
 			g.progressBar(row, 0, fluent.Indeterminate(), fluent.ProgressThicknessLarge, fluent.Grow())
 
 			verticals := g.row(demo, fluent.Gap(fluent.SpacingXL), fluent.AlignItems(wenyi.AlignCenter))
 			for _, item := range []struct {
-				label string
-				value float64
-				tone  fluent.ProgressTone
+				percent int
+				value   float64
+				tone    fluent.ProgressTone
 			}{
-				{"40%", 0.4, fluent.ProgressBrand},
-				{"75%", 0.75, fluent.ProgressSuccess},
+				{40, 0.4, fluent.ProgressBrand},
+				{75, 0.75, fluent.ProgressSuccess},
 			} {
 				col := g.column(verticals, fluent.Gap(4), fluent.AlignItems(wenyi.AlignCenter))
-				g.text(col, item.label, fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+				g.text(col, g.loc.percent(item.percent), fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 				g.progressBar(col, item.value, fluent.Vertical(), fluent.Width(4), fluent.Height(56),
 					fluent.ProgressThicknessLarge, item.tone)
 			}
-			g.caption(demo, progressVerticalCaption)
+			g.caption(demo, g.loc.progressVerticalCaption())
 		},
 	}
 
 	spinners := tileSpec{
-		ID: "progress.spinners", Title: progressSpinnerTitle, Purpose: progressSpinnerPurpose,
+		ID: "progress.spinners", Title: g.loc.progressSpinnerTitle(), Purpose: g.loc.progressSpinnerPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			row := g.newRawRow(demo, wenyi.NewStyle().
 				Display(wenyi.DisplayRow).AlignItems(wenyi.AlignEnd).
 				WidthPercent(100).FlexShrink(0).Gap(fluent.SpacingM))
-			ladder := []struct {
-				size  float32
-				label string
-			}{
-				{16, "16"}, {20, "20"}, {24, "24"}, {28, "28"},
-				{32, "32"}, {36, "36"}, {40, "40"}, {44, "44"},
-			}
-			for _, item := range ladder {
+			ladder := []float32{16, 20, 24, 28, 32, 36, 40, 44}
+			for _, size := range ladder {
 				cell := g.newRawColumn(row, wenyi.NewStyle().
 					Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignCenter).
 					Gap(4).FlexShrink(0))
-				g.spinner(cell, fluent.SpinnerSize(item.size))
-				g.text(cell, item.label, fluent.Caption2, fluent.TextColor(p.Foreground3),
+				g.spinner(cell, fluent.SpinnerSize(size))
+				g.text(cell, g.loc.numberText(float64(size)), fluent.Caption2, fluent.TextColor(p.Foreground3),
 					fluent.Wrap(false), fluent.Align(wenyi.TextAlignCenter))
 			}
 
@@ -114,8 +107,8 @@ func (g *gallery) buildProgressPage(parent *wenyi.Element) {
 				Width(44).Height(44).Background(p.BrandBackground).
 				Radius(fluent.RadiusLarge).FlexShrink(0))
 			g.spinner(chip, fluent.SpinnerMedium, fluent.Inverted(), fluent.OnSurface(p.BrandBackground))
-			g.bodyMuted(invRow, progressInvertedCaption)
-			g.caption(demo, progressSpinnerCaption)
+			g.bodyMuted(invRow, g.loc.progressInvertedCaption())
+			g.caption(demo, g.loc.progressSpinnerCaption())
 		},
 	}
 
@@ -129,56 +122,56 @@ func (g *gallery) buildProgressPage(parent *wenyi.Element) {
 func (g *gallery) buildBadgesPage(parent *wenyi.Element) {
 	p := g.kit.Palette()
 	matrix := tileSpec{
-		ID: "badges.matrix", Title: badgesMatrixTitle, Purpose: badgesMatrixPurpose,
+		ID: "badges.matrix", Title: g.loc.badgesMatrixTitle(), Purpose: g.loc.badgesMatrixPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			for _, app := range badgeAppearanceRows {
 				group := g.column(demo, fluent.Gap(6))
-				g.caption(group, app.Label)
+				g.caption(group, g.loc.badgeAppearanceLabel(app.Key))
 				row := g.row(group, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
 				for _, col := range badgeColorColumns {
-					g.badge(row, col.Label, col.Color, app.Appearance)
+					g.badge(row, g.loc.badgeColorLabel(col.Key), col.Color, app.Appearance)
 				}
 			}
 		},
 	}
 	details := tileSpec{
-		ID: "badges.details", Title: badgesDetailsTitle, Purpose: badgesDetailsPurpose,
+		ID: "badges.details", Title: g.loc.badgesDetailsTitle(), Purpose: g.loc.badgesDetailsPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
-			g.captionStrong(demo, badgesSizesLabel)
+			g.captionStrong(demo, g.loc.badgesSizesLabel())
 			row := g.row(demo, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
 			for _, item := range []struct {
-				label string
-				size  fluent.Size
+				key  string
+				size fluent.Size
 			}{
-				{"Small", fluent.SizeSmall},
-				{"Medium", fluent.SizeMedium},
-				{"Large", fluent.SizeLarge},
-				{"XL", fluent.SizeExtraLarge},
+				{"small", fluent.SizeSmall},
+				{"medium", fluent.SizeMedium},
+				{"large", fluent.SizeLarge},
+				{"xl", fluent.SizeExtraLarge},
 			} {
-				g.badge(row, item.label, item.size, fluent.BadgeBrand, fluent.BadgeTint)
+				g.badge(row, g.loc.sizeLabel(item.key), item.size, fluent.BadgeBrand, fluent.BadgeTint)
 			}
 
-			g.captionStrong(demo, badgesShapesLabel)
+			g.captionStrong(demo, g.loc.badgesShapesLabel())
 			shapeRow := g.row(demo, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
-			g.badge(shapeRow, "Circular", fluent.BadgeBrand, fluent.BadgeTint)
-			g.badge(shapeRow, "Rounded", fluent.BadgeBrand, fluent.BadgeTint, fluent.BadgeRounded)
-			g.badge(shapeRow, "Square", fluent.BadgeBrand, fluent.BadgeTint, fluent.BadgeSquare)
+			g.badge(shapeRow, g.loc.badgeShapeLabel("circular"), fluent.BadgeBrand, fluent.BadgeTint)
+			g.badge(shapeRow, g.loc.badgeShapeLabel("rounded"), fluent.BadgeBrand, fluent.BadgeTint, fluent.BadgeRounded)
+			g.badge(shapeRow, g.loc.badgeShapeLabel("square"), fluent.BadgeBrand, fluent.BadgeTint, fluent.BadgeSquare)
 
-			g.captionStrong(demo, badgesIconsLabel)
+			g.captionStrong(demo, g.loc.badgesIconsLabel())
 			iconRow := g.row(demo, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
-			g.badge(iconRow, badgesSynced, fluent.BadgeSuccess, fluent.BadgeTint, fluent.Icon(fluent.IconCheckmark))
-			g.badge(iconRow, badgesPending, fluent.BadgeWarning, fluent.BadgeTint, fluent.Icon(fluent.IconWarning))
-			g.badge(iconRow, "Info", fluent.BadgeInformative, fluent.BadgeOutline, fluent.Icon(fluent.IconInfo))
+			g.badge(iconRow, g.loc.badgesSynced(), fluent.BadgeSuccess, fluent.BadgeTint, fluent.Icon(fluent.IconCheckmark))
+			g.badge(iconRow, g.loc.badgesPending(), fluent.BadgeWarning, fluent.BadgeTint, fluent.Icon(fluent.IconWarning))
+			g.badge(iconRow, g.loc.badgesInfo(), fluent.BadgeInformative, fluent.BadgeOutline, fluent.Icon(fluent.IconInfo))
 		},
 	}
 	dividers := tileSpec{
-		ID: "badges.dividers", Title: dividersTitle, Purpose: dividersPurpose,
+		ID: "badges.dividers", Title: g.loc.dividersTitle(), Purpose: g.loc.dividersPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			for _, rowDef := range dividerRows {
 				row := g.newRawRow(demo, wenyi.NewStyle().
 					Display(wenyi.DisplayRow).AlignItems(wenyi.AlignCenter).
 					WidthPercent(100).FlexShrink(0).Gap(fluent.SpacingM))
-				g.rowLabel(row, rowDef.Label, 64)
+				g.rowLabel(row, g.loc.dividerLabel(rowDef.Key), 64)
 				line := g.newRawColumn(row, wenyi.NewStyle().
 					Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
 					FlexGrow(1).FlexShrink(1).FlexBasis(0).Gap(0))
@@ -191,10 +184,10 @@ func (g *gallery) buildBadgesPage(parent *wenyi.Element) {
 			vert := g.newRawRow(demo, wenyi.NewStyle().
 				Display(wenyi.DisplayRow).AlignItems(wenyi.AlignCenter).
 				WidthPercent(100).Height(36).FlexShrink(0).Gap(fluent.SpacingM))
-			g.text(vert, dividersVerticalA, fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
+			g.text(vert, g.loc.dividersVerticalA(), fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
 			g.divider(vert, fluent.Vertical())
-			g.text(vert, dividersVerticalB, fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
-			g.caption(demo, dividersCaption)
+			g.text(vert, g.loc.dividersVerticalB(), fluent.Caption1, fluent.TextColor(p.Foreground2), fluent.Wrap(false))
+			g.caption(demo, g.loc.dividersCaption())
 		},
 	}
 	g.tileWide(parent, matrix)
@@ -205,32 +198,32 @@ func (g *gallery) buildBadgesPage(parent *wenyi.Element) {
 
 func (g *gallery) buildInfoBarsPage(parent *wenyi.Element) {
 	tones := tileSpec{
-		ID: "infobars.tones", Title: infoBarsTonesTitle, Purpose: infoBarsTonesPurpose,
+		ID: "infobars.tones", Title: g.loc.infoBarsTonesTitle(), Purpose: g.loc.infoBarsTonesPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
-			dismiss := func(*wenyi.Element) { g.setStatus(statusInfoDismiss) }
-			g.infoBar(demo, infoBarHeadsUpTitle, infoBarHeadsUpMessage,
+			dismiss := func(*wenyi.Element) { g.setStatus(g.loc.statusInfoDismiss()) }
+			g.infoBar(demo, g.loc.infoBarHeadsUpTitle(), g.loc.infoBarHeadsUpMessage(),
 				fluent.InfoBarInfo, fluent.Dismissible(), fluent.OnDismiss(dismiss))
-			g.infoBar(demo, infoBarSavedTitle, infoBarSavedMessage,
+			g.infoBar(demo, g.loc.infoBarSavedTitle(), g.loc.infoBarSavedMessage(),
 				fluent.InfoBarSuccess, fluent.Dismissible(), fluent.OnDismiss(dismiss))
-			g.infoBar(demo, infoBarWarningTitle, infoBarWarningMessage,
+			g.infoBar(demo, g.loc.infoBarWarningTitle(), g.loc.infoBarWarningMessage(),
 				fluent.InfoBarWarning, fluent.Dismissible(), fluent.OnDismiss(dismiss))
-			g.infoBar(demo, infoBarDangerTitle, infoBarDangerMessage,
+			g.infoBar(demo, g.loc.infoBarDangerTitle(), g.loc.infoBarDangerMessage(),
 				fluent.InfoBarDanger, fluent.Dismissible(), fluent.OnDismiss(dismiss))
 		},
 	}
 	wrapping := tileSpec{
-		ID: "infobars.wrapping", Title: infoBarsWrapTitle, Purpose: infoBarsWrapPurpose,
+		ID: "infobars.wrapping", Title: g.loc.infoBarsWrapTitle(), Purpose: g.loc.infoBarsWrapPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
-			g.infoBar(demo, infoBarWrapTitle, infoBarWrapMessage,
+			g.infoBar(demo, g.loc.infoBarWrapTitle(), g.loc.infoBarWrapMessage(),
 				fluent.InfoBarWarning, fluent.Dismissible(),
-				fluent.OnDismiss(func(*wenyi.Element) { g.setStatus(statusInfoDismiss) }))
+				fluent.OnDismiss(func(*wenyi.Element) { g.setStatus(g.loc.statusInfoDismiss()) }))
 		},
 	}
 	persistent := tileSpec{
-		ID: "infobars.persistent", Title: infoBarsPersistTitle, Purpose: infoBarsPersistPurpose,
+		ID: "infobars.persistent", Title: g.loc.infoBarsPersistTitle(), Purpose: g.loc.infoBarsPersistPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
-			g.infoBar(demo, infoBarPersistOkTitle, infoBarPersistOkBody, fluent.InfoBarSuccess)
-			g.infoBar(demo, infoBarPersistInfoTitle, infoBarPersistInfoBody, fluent.InfoBarInfo)
+			g.infoBar(demo, g.loc.infoBarPersistOkTitle(), g.loc.infoBarPersistOkBody(), fluent.InfoBarSuccess)
+			g.infoBar(demo, g.loc.infoBarPersistInfoTitle(), g.loc.infoBarPersistInfoBody(), fluent.InfoBarInfo)
 		},
 	}
 	g.tileWide(parent, tones)
@@ -241,11 +234,11 @@ func (g *gallery) buildInfoBarsPage(parent *wenyi.Element) {
 
 func (g *gallery) buildCollectionsPage(parent *wenyi.Element) {
 	tabsTile := tileSpec{
-		ID: "collections.tabs", Title: collectionsTabsTitle, Purpose: collectionsTabsPurpose,
+		ID: "collections.tabs", Title: g.loc.collectionsTabsTitle(), Purpose: g.loc.collectionsTabsPurpose(),
 		Build: g.buildTabsDemo,
 	}
 	keyedTile := tileSpec{
-		ID: "collections.keyed", Title: collectionsKeyedTitle, Purpose: collectionsKeyedPurpose,
+		ID: "collections.keyed", Title: g.loc.collectionsKeyedTitle(), Purpose: g.loc.collectionsKeyedPurpose(),
 		Build: g.buildKeyedCollection,
 	}
 	g.tileWide(parent, tabsTile)
@@ -255,40 +248,40 @@ func (g *gallery) buildCollectionsPage(parent *wenyi.Element) {
 func (g *gallery) buildTabsDemo(demo *wenyi.Element, _ float32) {
 	items := []fluent.TabItem{
 		{
-			Label: tabPreview, Icon: fluent.IconPreview,
+			Label: g.loc.tabPreview(), Icon: fluent.IconPreview,
 			Content: g.tabPanel(func(panel *wenyi.Element) {
 				p := g.kit.Palette()
 				col := g.column(panel, fluent.Gap(4))
-				g.caption(col, tabOwnerLabel)
+				g.caption(col, g.loc.tabOwnerLabel())
 				owner := g.textInstance(col, g.sliceString(keyName),
 					fluent.Body1Strong, fluent.TextColor(p.Foreground1))
 				g.view.tabOwnerText = owner
 				g.bindSlice(owner, wenyi.PropText, keyName)
-				g.caption(col, tabPreviewHint)
+				g.caption(col, g.loc.tabPreviewHint())
 			}),
 		},
 		{
-			Label: tabDetails, Icon: fluent.IconDocument,
+			Label: g.loc.tabDetails(), Icon: fluent.IconDocument,
 			Content: g.tabPanel(func(panel *wenyi.Element) {
 				p := g.kit.Palette()
 				col := g.column(panel, fluent.Gap(4))
-				g.caption(col, tabDetailsLabel)
-				quota := g.textInstance(col, fmt.Sprintf("%d%%", int(math.Round(g.sliceFloat(keyQuota)))),
+				g.caption(col, g.loc.tabDetailsLabel())
+				quota := g.textInstance(col, g.loc.percent(int(math.Round(g.sliceFloat(keyQuota)))),
 					fluent.Body1Strong, fluent.TextColor(p.Foreground1))
 				g.bindSelector(quota, wenyi.PropText, g.quotaPctSel)
-				g.caption(col, tabDetailsHint)
+				g.caption(col, g.loc.tabDetailsHint())
 			}),
 		},
 		{
-			Label: tabActivity, Icon: fluent.IconClock,
+			Label: g.loc.tabActivity(), Icon: fluent.IconClock,
 			Content: g.tabPanel(func(panel *wenyi.Element) {
 				p := g.kit.Palette()
 				col := g.column(panel, fluent.Gap(4))
-				g.caption(col, tabActivityLabel)
-				count := g.textInstance(col, itemCountLabel(int(g.sliceInt(keyTagCount))),
+				g.caption(col, g.loc.tabActivityLabel())
+				count := g.textInstance(col, g.loc.itemCountLabel(int(g.sliceInt(keyTagCount))),
 					fluent.Body1Strong, fluent.TextColor(p.Foreground1))
 				g.bindSelector(count, wenyi.PropText, g.tagCountSel)
-				g.infoBar(panel, tabLifecycleTitle, tabLifecycleMessage, fluent.InfoBarInfo)
+				g.infoBar(panel, g.loc.tabLifecycleTitle(), g.loc.tabLifecycleMessage(), fluent.InfoBarInfo)
 			}),
 		},
 	}
@@ -307,12 +300,12 @@ func (g *gallery) buildTabsDemo(demo *wenyi.Element, _ float32) {
 func (g *gallery) buildKeyedCollection(demo *wenyi.Element, _ float32) {
 	p := g.kit.Palette()
 	header := g.row(demo, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
-	count := g.textInstance(header, itemCountLabel(int(g.sliceInt(keyTagCount))),
+	count := g.textInstance(header, g.loc.itemCountLabel(int(g.sliceInt(keyTagCount))),
 		fluent.Caption1Strong, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 	g.view.tagCountText = count
 	g.bindSelector(count, wenyi.PropText, g.tagCountSel)
 	g.row(header, fluent.Grow())
-	add := g.buttonInstance(header, collectionAddItem,
+	add := g.buttonInstance(header, g.loc.collectionAddItem(),
 		fluent.ButtonSecondary, fluent.Icon(fluent.IconAdd), fluent.SizeSmall,
 		fluent.OnClick(func(*wenyi.Element) { g.openDialog() }))
 	g.view.addItemButton = add
@@ -320,21 +313,21 @@ func (g *gallery) buildKeyedCollection(demo *wenyi.Element, _ float32) {
 	rowInst, _ := g.rowInstance(demo, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.view.tagsRow = rowInst
 	g.reconcileTags()
-	g.caption(demo, collectionResetNote)
+	g.caption(demo, g.loc.collectionResetNote(g.initialItems))
 }
 
 // ---- Overlays: ContentDialog & tooltips -----------------------------------
 
 func (g *gallery) buildOverlaysPage(parent *wenyi.Element) {
 	dialogTile := tileSpec{
-		ID: "overlays.dialog", Title: overlaysDialogTitle, Purpose: overlaysDialogPurpose,
+		ID: "overlays.dialog", Title: g.loc.overlaysDialogTitle(), Purpose: g.loc.overlaysDialogPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			p := g.kit.Palette()
 			stateRow := g.row(demo, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
-			g.rowLabel(stateRow, overlaysDialogState, 96)
-			initial := dialogStateClosed
+			g.rowLabel(stateRow, g.loc.overlaysDialogState(), 96)
+			initial := g.loc.dialogStateClosed()
 			if g.sliceBool(keyDialogOpen) {
-				initial = dialogStateOpen
+				initial = g.loc.dialogStateOpen()
 			}
 			stateText := g.textInstance(stateRow, initial, fluent.Body1Strong,
 				fluent.TextColor(p.Foreground1), fluent.Wrap(false))
@@ -342,15 +335,15 @@ func (g *gallery) buildOverlaysPage(parent *wenyi.Element) {
 			g.bindSelector(stateText, wenyi.PropText, g.dialogStateSel)
 
 			openRow := g.row(demo, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
-			open := g.buttonInstance(openRow, overlaysOpenDialog,
+			open := g.buttonInstance(openRow, g.loc.overlaysOpenDialog(),
 				fluent.ButtonPrimary, fluent.Icon(fluent.IconOpenPane),
 				fluent.OnClick(func(*wenyi.Element) { g.openDialog() }))
 			g.view.openDialogBtn = open
-			g.caption(demo, overlaysDialogHint)
+			g.caption(demo, g.loc.overlaysDialogHint())
 		},
 	}
 	tooltipTile := tileSpec{
-		ID: "overlays.tooltips", Title: overlaysTooltipTitle, Purpose: overlaysTooltipPurpose,
+		ID: "overlays.tooltips", Title: g.loc.overlaysTooltipTitle(), Purpose: g.loc.overlaysTooltipPurpose(),
 		Build: func(demo *wenyi.Element, _ float32) {
 			add := func(parent *wenyi.Element, label string, appearance fluent.ButtonAppearance, tip string, tipOpts ...fluent.TooltipOption) {
 				btn := g.buttonInstance(parent, label, appearance)
@@ -362,11 +355,11 @@ func (g *gallery) buildOverlaysPage(parent *wenyi.Element) {
 				}
 			}
 			row1 := g.row(demo, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
-			add(row1, overlaysTooltipDefault, fluent.ButtonSecondary, overlaysTooltipDefaultText)
-			add(row1, overlaysTooltipDelayed, fluent.ButtonOutline, overlaysTooltipDelayedText, fluent.TooltipDelay(400))
+			add(row1, g.loc.overlaysTooltipDefault(), fluent.ButtonSecondary, g.loc.overlaysTooltipDefaultText())
+			add(row1, g.loc.overlaysTooltipDelayed(), fluent.ButtonOutline, g.loc.overlaysTooltipDelayedText(), fluent.TooltipDelay(400))
 			row2 := g.row(demo, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
-			add(row2, overlaysTooltipInverted, fluent.ButtonSecondary, overlaysTooltipInvertedText, fluent.Inverted())
-			g.caption(demo, overlaysTooltipHint)
+			add(row2, g.loc.overlaysTooltipInverted(), fluent.ButtonSecondary, g.loc.overlaysTooltipInvertedText(), fluent.Inverted())
+			g.caption(demo, g.loc.overlaysTooltipHint())
 		},
 	}
 	g.tileFlow(parent, 2, dialogTile, tooltipTile)

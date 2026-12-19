@@ -200,8 +200,9 @@ type Design struct {
   gallery page runs on a registered route/AppStore slice rather than manual
   imperative state synchronization; the Design value stays explicit per Kit
   (no global Theme or ambient palette). The gallery's navigation shell,
-  section catalog, shared example template, copy layer and capture workflow
-  are documented in [`gallery.md`](gallery.md).
+  section catalog, shared example template, instance-owned config/localizer
+  (embedded `en`/`zh-Hans` catalogs) and capture workflow are documented in
+  [`gallery.md`](gallery.md).
 
 Formula legend for the geometry table below: `Spec` = `SizeSpec` in the active
 Design metrics.
@@ -418,7 +419,13 @@ form interactions, dialog create/cancel/reset, keyed tag retention,
 cross-page dialog-to-collection creation, lazy tab panel binding cleanup,
 palette switching between explicit kits, timer-driven status progress,
 tooltip metadata and dialog scrim pixels, the 23-definition runtime audit and
-absence of direct per-property element writes in gallery sources.
+absence of direct per-property element writes in gallery sources. The config
+and i18n gallery suites additionally verify typed config precedence/rollback,
+native slice isolation, embedded catalog parity/source audits, Chinese
+rendering of every section, locale transaction/subscription rebuilds that
+preserve gallery state, dynamic selector/status/dialog/tooltip translation
+and idle-frame no-sync behavior (`gallery_config_test.go`,
+`gallery_i18n_test.go`).
 
 Remaining public-API visual limits are unchanged except for the added
 validation disc: multi-layer inset focus rings, per-side input border hover/

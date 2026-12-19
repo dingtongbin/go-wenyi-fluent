@@ -69,6 +69,7 @@ func newGalleryTestEnv(t *testing.T, opts options) (*gallery, *wenyi.Window) {
 	if g.err != nil {
 		t.Fatalf("gallery build error: %v", g.err)
 	}
+	t.Cleanup(g.close)
 	return g, win
 }
 
@@ -277,6 +278,7 @@ var allRuntimeComponents = []fluent.RuntimeComponent{
 }
 
 func TestGalleryCatalogFlagsAndRuntimeDefinitions(t *testing.T) {
+	g, _ := newGalleryTestEnv(t, options{section: "overview"})
 	if len(sectionCatalog) != 13 {
 		t.Fatalf("section catalog = %d entries, want 13", len(sectionCatalog))
 	}
@@ -284,22 +286,26 @@ func TestGalleryCatalogFlagsAndRuntimeDefinitions(t *testing.T) {
 	groups := make([]string, 0, 4)
 	lastGroup := ""
 	for i, sec := range sectionCatalog {
-		if sec.ID == "" || sec.Nav == "" || sec.Title == "" || sec.Eyebrow == "" || sec.Group == "" || sec.Icon == "" {
+		if sec.ID == "" || sec.Icon == "" || sec.GroupKey == "" {
 			t.Fatalf("section %d has empty metadata: %+v", i, sec)
+		}
+		if g.loc.sectionNav(i) == "" || g.loc.sectionTitle(i) == "" ||
+			g.loc.sectionEyebrow(i) == "" || g.loc.sectionDescription(i) == "" {
+			t.Fatalf("section %d has empty localized copy", i)
 		}
 		if seen[sec.ID] {
 			t.Fatalf("duplicate section id %q", sec.ID)
 		}
 		seen[sec.ID] = true
-		if sec.Group != lastGroup {
-			groups = append(groups, sec.Group)
-			lastGroup = sec.Group
+		if sec.GroupKey != lastGroup {
+			groups = append(groups, sec.GroupKey)
+			lastGroup = sec.GroupKey
 		}
 		if got, ok := resolveSectionArg(sec.ID); !ok || got != i {
 			t.Fatalf("resolveSectionArg(%q) = %d,%v want %d,true", sec.ID, got, ok, i)
 		}
 	}
-	if strings.Join(groups, "|") != "GET STARTED|COMPONENTS|PATTERNS" {
+	if strings.Join(groups, "|") != "nav.group.getStarted|nav.group.components|nav.group.patterns" {
 		t.Fatalf("navigation groups = %v", groups)
 	}
 	if got, ok := resolveSectionArg("3"); !ok || got != 3 {
@@ -347,7 +353,6 @@ func TestGalleryCatalogFlagsAndRuntimeDefinitions(t *testing.T) {
 		}
 	}
 
-	g, _ := newGalleryTestEnv(t, options{section: "overview"})
 	if len(g.rtc.Definitions()) != 23 {
 		t.Fatalf("runtime definitions = %d, want 23", len(g.rtc.Definitions()))
 	}
@@ -373,12 +378,12 @@ func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 	if len(g.view.navButtons) != len(sectionCatalog) {
 		t.Fatalf("nav buttons = %d, want %d", len(g.view.navButtons), len(sectionCatalog))
 	}
-	if len(g.view.overviewEntryCards) != len(overviewEntries) {
-		t.Fatalf("overview entry cards = %d, want %d", len(g.view.overviewEntryCards), len(overviewEntries))
+	if len(g.view.overviewEntryCards) != len(overviewEntrySections) {
+		t.Fatalf("overview entry cards = %d, want %d", len(g.view.overviewEntryCards), len(overviewEntrySections))
 	}
 	for _, field := range []wenyi.ComponentInstance{
 		g.view.statusText, g.view.paletteButton, g.view.resetButton, g.view.newItemButton,
-		g.view.workspaceStatus, g.view.workspaceQuotaPct, g.view.workspaceQuotaBar,
+		g.view.languageButton, g.view.workspaceStatus, g.view.workspaceQuotaPct, g.view.workspaceQuotaBar,
 	} {
 		if field == 0 {
 			t.Fatalf("overview shell/workspace component missing")
@@ -387,16 +392,19 @@ func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 
 	tree := dumpTree(t, win)
 	for _, want := range []string{
-		appBrandTitle, appBrandBadge, appBrandTag, statusReady, actionReset, actionNewItem, "Dark mode",
-		"GET STARTED", "COMPONENTS", "PATTERNS", "Design principles", "Live workspace",
-		"webLightTheme", "23 definitions · 2 kits", "Open section →",
+		g.loc.appBrandTitle(), g.loc.appBrandBadge(), g.loc.appBrandTag(),
+		g.loc.T("status.ready", nil), g.loc.actionReset(), g.loc.actionNewItem(),
+		g.loc.paletteActionLabel(false), g.loc.languageToggleLabel(),
+		g.loc.sectionGroup(mustSectionIndex(sectionOverview)), "COMPONENTS", "PATTERNS",
+		g.loc.overviewPrinciplesTitle(), g.loc.overviewWorkspaceTitle(),
+		g.loc.paletteName(false), g.loc.runtimeSummary(23, 2), g.loc.overviewEntryOpen(),
 	} {
 		if !treeHasText(tree, want) {
 			t.Errorf("overview tree missing text %q", want)
 		}
 	}
-	for _, label := range []string{"Overview", "Foundations", "Buttons", "Text inputs", "Selection", "Sliders", "Progress & spinners", "Badges & dividers", "InfoBars", "Tabs & collections", "Dialogs & tooltips", "Form pattern", "Sync & status"} {
-		if !treeHasText(tree, label) {
+	for i := range sectionCatalog {
+		if label := g.loc.sectionNav(i); !treeHasText(tree, label) {
 			t.Errorf("navigation missing label %q", label)
 		}
 	}
@@ -466,14 +474,14 @@ func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 		},
 	}
 
-	for _, sec := range sectionCatalog {
+	for i, sec := range sectionCatalog {
 		navTo(t, g, win, sec.ID)
 		assertBindingCount(t, g)
 		if g.view.scrollArea == nil || g.view.navScroll == nil || g.view.content == nil {
 			t.Fatalf("%s missing shell scroll/content elements", sec.ID)
 		}
 		tree = dumpTree(t, win)
-		for _, want := range append([]string{sec.Eyebrow, sec.Title}, expected[sec.ID]...) {
+		for _, want := range append([]string{g.loc.sectionEyebrow(i), g.loc.sectionTitle(i)}, expected[sec.ID]...) {
 			if !treeHasText(tree, want) {
 				t.Errorf("%s tree missing text %q", sec.ID, want)
 			}
@@ -516,10 +524,10 @@ func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 		t.Fatalf("foundations light palette missing brand hex #0F6CBD")
 	}
 	if file := g.kit.LoadedIconFont(); file != "" {
-		if !treeHasText(tree, foundationIconFontPrefix+file) {
+		if !treeHasText(tree, g.loc.foundationIconFontPrefix()+file) {
 			t.Fatalf("foundations missing loaded icon note for %s", file)
 		}
-	} else if !treeHasText(tree, foundationIconFallbackNote) {
+	} else if !treeHasText(tree, g.loc.foundationIconFallbackNote()) {
 		t.Fatalf("foundations missing deterministic icon fallback note")
 	}
 }
@@ -528,15 +536,15 @@ func TestGalleryFormBindingsAndCoarseAudit(t *testing.T) {
 	g, win := newGalleryTestEnv(t, options{section: "form"})
 	tree := dumpTree(t, win)
 	for _, want := range []string{
-		appBrandTitle, "Profile form", "Display name *", "Ada Lovelace", "ada@example.com",
+		g.loc.appBrandTitle(), "Profile form", "Display name *", g.loc.formNameValue(), g.loc.formEmailValue(),
 		"Email", "Welcome message", "Comfortable", "Compact", "Notifications", "Small switch",
-		"Storage quota", "62%", "Live preview", "Hello, Ada Lovelace!", "Form state",
+		"Storage quota", "62%", "Live preview", g.loc.previewTitle(g.loc.formNameValue()), "Form state",
 	} {
 		if !treeHasText(tree, want) {
 			t.Errorf("form tree missing text %q", want)
 		}
 	}
-	if treeHasText(tree, "Hello, Ada Lovelace!") == false {
+	if treeHasText(tree, g.loc.previewTitle(g.loc.formNameValue())) == false {
 		t.Fatalf("form preview title missing")
 	}
 	assertBindingCount(t, g)
@@ -547,7 +555,7 @@ func TestGalleryFormBindingsAndCoarseAudit(t *testing.T) {
 	if info.BindingCount == 0 {
 		t.Fatalf("expected runtime bindings")
 	}
-	if mustRoot(t, g, g.view.formStateStatus).Text() != statusReady {
+	if mustRoot(t, g, g.view.formStateStatus).Text() != g.loc.T("status.ready", nil) {
 		t.Fatalf("form state status = %q", mustRoot(t, g, g.view.formStateStatus).Text())
 	}
 
@@ -565,7 +573,11 @@ func TestGalleryFormBindingsAndCoarseAudit(t *testing.T) {
 			{Key: keySmallSwitch, Value: wenyi.BoolValue(true)},
 			{Key: keyStepProgress, Value: wenyi.FloatValue(0.46)},
 			{Key: keyUpdateProgress, Value: wenyi.FloatValue(0.5)},
-			{Key: keyStatus, Value: wenyi.StringValue("Synced by test")},
+			{Key: keyStatus, Value: wenyi.StringValue("Changes saved")},
+			{Key: keyStatusMsg, Value: wenyi.StringValue("status.saved")},
+			{Key: keyStatusArg1, Value: wenyi.StringValue("")},
+			{Key: keyStatusArg2, Value: wenyi.StringValue("")},
+			{Key: keyStatusNum, Value: wenyi.FloatValue(0)},
 		} {
 			if err := tx.Set(g.slice, entry.Key, entry.Value); err != nil {
 				return err
@@ -586,7 +598,7 @@ func TestGalleryFormBindingsAndCoarseAudit(t *testing.T) {
 	if got := mustRoot(t, g, g.view.nameInput).Text(); got != "Grace Hopper" {
 		t.Fatalf("bound name input = %q", got)
 	}
-	if got := mustRoot(t, g, g.view.previewTitle).Text(); got != "Hello, Grace Hopper!" {
+	if got := mustRoot(t, g, g.view.previewTitle).Text(); got != g.loc.previewTitle("Grace Hopper") {
 		t.Fatalf("selector-bound preview title = %q", got)
 	}
 	if mustRoot(t, g, g.view.previewTitle).Visible() {
@@ -601,10 +613,10 @@ func TestGalleryFormBindingsAndCoarseAudit(t *testing.T) {
 	if got := mustRoot(t, g, g.view.formStateQuota).Text(); got != "75%" {
 		t.Fatalf("bound form state quota = %q", got)
 	}
-	if got := mustRoot(t, g, g.view.formStateDensity).Text(); got != formDensityCompact {
+	if got := mustRoot(t, g, g.view.formStateDensity).Text(); got != g.loc.formDensityCompact() {
 		t.Fatalf("bound form state density = %q", got)
 	}
-	if got := mustRoot(t, g, g.view.formStatePreview).Text(); got != formPreviewHidden {
+	if got := mustRoot(t, g, g.view.formStatePreview).Text(); got != g.loc.formPreviewHidden() {
 		t.Fatalf("bound form state preview = %q", got)
 	}
 	if mustRoot(t, g, g.view.comfortRadio).Checked() || !mustRoot(t, g, g.view.compactRadio).Checked() {
@@ -619,13 +631,13 @@ func TestGalleryFormBindingsAndCoarseAudit(t *testing.T) {
 	if mustRoot(t, g, g.view.welcomeCheck).Checked() {
 		t.Fatalf("bound welcome checkbox did not follow store false")
 	}
-	if got := mustRoot(t, g, g.view.statusText).Text(); got != "Synced by test" {
+	if got := mustRoot(t, g, g.view.statusText).Text(); got != "Changes saved" {
 		t.Fatalf("status text was overwritten by binding callbacks: %q", got)
 	}
-	if got := mustRoot(t, g, g.view.formStateStatus).Text(); got != "Synced by test" {
+	if got := mustRoot(t, g, g.view.formStateStatus).Text(); got != "Changes saved" {
 		t.Fatalf("form state status = %q", got)
 	}
-	if g.sliceString(keyStatus) != "Synced by test" {
+	if g.sliceString(keyStatus) != "Changes saved" {
 		t.Fatalf("status store changed unexpectedly: %q", g.sliceString(keyStatus))
 	}
 
@@ -694,7 +706,7 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	if mustRoot(t, g, g.view.previewTitle).Visible() {
 		t.Fatalf("preview title visible after unchecking welcome")
 	}
-	if got := mustRoot(t, g, g.view.formStatePreview).Text(); got != formPreviewHidden {
+	if got := mustRoot(t, g, g.view.formStatePreview).Text(); got != g.loc.formPreviewHidden() {
 		t.Fatalf("form state preview after toggle = %q", got)
 	}
 
@@ -708,7 +720,7 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	if mustRoot(t, g, g.view.comfortRadio).Checked() || !mustRoot(t, g, g.view.compactRadio).Checked() {
 		t.Fatalf("radio group state did not follow store")
 	}
-	if got := mustRoot(t, g, g.view.formStateDensity).Text(); got != formDensityCompact {
+	if got := mustRoot(t, g, g.view.formStateDensity).Text(); got != g.loc.formDensityCompact() {
 		t.Fatalf("form state density = %q", got)
 	}
 
@@ -748,7 +760,7 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	if got := mustRoot(t, g, g.view.nameInput).Text(); got != "Ada Byron" {
 		t.Fatalf("bound name input after handler = %q", got)
 	}
-	if got := mustRoot(t, g, g.view.previewTitle).Text(); got != "Hello, Ada Byron!" {
+	if got := mustRoot(t, g, g.view.previewTitle).Text(); got != g.loc.previewTitle("Ada Byron") {
 		t.Fatalf("preview after handler = %q", got)
 	}
 
@@ -866,7 +878,7 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	if g.sliceBool(keyDialogOpen) || dialogRoot.Open() {
 		t.Fatalf("cancel did not close dialog")
 	}
-	if got := g.sliceString(keyStatus); got != statusDialogCanceled() {
+	if got := g.sliceString(keyStatus); got != g.loc.statusText(g.loc.statusDialogCanceled()) {
 		t.Fatalf("cancel status = %q", got)
 	}
 
@@ -880,8 +892,8 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	if stats.ReconcileChildren != 1 || stats.SetProps != 0 {
 		t.Fatalf("reset stats = %+v, want 1 reconcile and 0 SetProps", stats)
 	}
-	if g.sliceString(keyName) != formNameValue || g.sliceFloat(keyQuota) != 62 ||
-		g.sliceInt(keyTagCount) != 6 || g.sliceString(keyStatus) != statusReset {
+	if g.sliceString(keyName) != g.loc.formNameValue() || g.sliceFloat(keyQuota) != 62 ||
+		g.sliceInt(keyTagCount) != 6 || g.sliceString(keyStatus) != g.loc.statusText(g.loc.statusReset()) {
 		t.Fatalf("reset store state incorrect")
 	}
 	if got := mustRoot(t, g, g.view.tagCountText).Text(); got != "6 items" {
@@ -904,7 +916,7 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	// Cross-page dialog flow: open from the Overlays tile, confirm with the
 	// default name, then navigate to the collection and see the new badge.
 	navTo(t, g, win, sectionOverlays)
-	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != dialogStateClosed {
+	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != g.loc.dialogStateClosed() {
 		t.Fatalf("overlay dialog state = %q", got)
 	}
 	if err := mustRoot(t, g, g.view.openDialogBtn).Activate(); err != nil {
@@ -913,7 +925,7 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	if !g.sliceBool(keyDialogOpen) || !mustRoot(t, g, g.view.dialog).Open() {
 		t.Fatalf("overlay Open dialog did not open")
 	}
-	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != dialogStateOpen {
+	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != g.loc.dialogStateOpen() {
 		t.Fatalf("overlay dialog state after open = %q", got)
 	}
 	overlayHandlers := g.rtc.Handlers(g.view.dialog)
@@ -921,7 +933,7 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 	if g.sliceBool(keyDialogOpen) || g.sliceInt(keyTagCount) != 7 {
 		t.Fatalf("overlay confirm state open=%v count=%d", g.sliceBool(keyDialogOpen), g.sliceInt(keyTagCount))
 	}
-	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != dialogStateClosed {
+	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != g.loc.dialogStateClosed() {
 		t.Fatalf("overlay dialog state after confirm = %q", got)
 	}
 	navTo(t, g, win, sectionCollections)
@@ -935,13 +947,13 @@ func TestGalleryInteractionsDialogAndKeyedCollection(t *testing.T) {
 
 	// Restored form values appear again after navigating back to the pattern.
 	navTo(t, g, win, sectionForm)
-	if got := mustRoot(t, g, g.view.nameInput).Text(); got != formNameValue {
+	if got := mustRoot(t, g, g.view.nameInput).Text(); got != g.loc.formNameValue() {
 		t.Fatalf("reset bound name input = %q", got)
 	}
 	if got := mustRoot(t, g, g.view.quotaSlider).FloatValue(); math.Abs(got-62) > 1e-6 {
 		t.Fatalf("reset bound quota slider = %v", got)
 	}
-	if got := mustRoot(t, g, g.view.previewTitle).Text(); got != "Hello, Ada Lovelace!" {
+	if got := mustRoot(t, g, g.view.previewTitle).Text(); got != g.loc.previewTitle(g.loc.formNameValue()) {
 		t.Fatalf("reset preview = %q", got)
 	}
 	if !mustRoot(t, g, g.view.previewTitle).Visible() {
@@ -955,7 +967,7 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	if g.view.tabs == 0 || g.view.tabOwnerText == 0 {
 		t.Fatalf("tabs demo missing")
 	}
-	if got := mustRoot(t, g, g.view.tabOwnerText).Text(); got != formNameValue {
+	if got := mustRoot(t, g, g.view.tabOwnerText).Text(); got != g.loc.formNameValue() {
 		t.Fatalf("preview tab owner = %q", got)
 	}
 	if err := g.store.Transaction(func(tx *wenyi.StoreTx) error {
@@ -977,7 +989,7 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	}
 	assertBindingCount(t, g)
 	tree := commitTree(t, win)
-	if treeHasText(tree, tabPreviewHint) || !treeHasText(tree, tabDetailsHint) || !treeHasText(tree, "62%") {
+	if treeHasText(tree, g.loc.tabPreviewHint()) || !treeHasText(tree, g.loc.tabDetailsHint()) || !treeHasText(tree, "62%") {
 		t.Fatalf("details panel content incorrect")
 	}
 	if err := g.store.Transaction(func(tx *wenyi.StoreTx) error {
@@ -999,10 +1011,10 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	}
 	assertBindingCount(t, g)
 	tree = commitTree(t, win)
-	if !treeHasText(tree, tabLifecycleTitle) || !treeHasText(tree, "6 items") {
+	if !treeHasText(tree, g.loc.tabLifecycleTitle()) || !treeHasText(tree, "6 items") {
 		t.Fatalf("activity panel content incorrect")
 	}
-	if treeHasText(tree, tabDetailsHint) {
+	if treeHasText(tree, g.loc.tabDetailsHint()) {
 		t.Fatalf("details panel was not released after tab switch")
 	}
 
@@ -1052,10 +1064,10 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	}
 	assertBindingCount(t, g)
 	tree = commitTree(t, win)
-	if !treeHasText(tree, tabLifecycleTitle) || !treeHasText(tree, "7 items") || !treeHasText(tree, "Light mode") {
+	if !treeHasText(tree, g.loc.tabLifecycleTitle()) || !treeHasText(tree, "7 items") || !treeHasText(tree, g.loc.paletteActionLabel(true)) {
 		t.Fatalf("dark rebuild did not preserve active Activity tab and palette button label")
 	}
-	if treeHasText(tree, "Dark mode") {
+	if treeHasText(tree, g.loc.paletteActionLabel(false)) {
 		t.Fatalf("dark rebuild still shows old palette action label")
 	}
 	pixel := capturePixel(t, win, 4, 836)
@@ -1069,7 +1081,7 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	if !treeHasText(tree, hexColor(g.alternate.Palette().BrandBackground)) {
 		t.Fatalf("dark foundations missing dark brand hex %s", hexColor(g.alternate.Palette().BrandBackground))
 	}
-	if !treeHasText(tree, "Light mode") {
+	if !treeHasText(tree, g.loc.paletteActionLabel(true)) {
 		t.Fatalf("dark nav palette label missing")
 	}
 
@@ -1195,11 +1207,11 @@ func TestGalleryOverlaysTooltipsAndDialogScrim(t *testing.T) {
 	if g.view.dialogStateText == 0 || g.view.openDialogBtn == 0 || g.view.tooltipSample == 0 {
 		t.Fatalf("overlay controls missing")
 	}
-	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != dialogStateClosed {
+	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != g.loc.dialogStateClosed() {
 		t.Fatalf("initial dialog state = %q", got)
 	}
 	tipValue, err := g.rt.Components().GetProp(g.view.tooltipSample, fluent.RuntimePropText)
-	if err != nil || tipValue.String != overlaysTooltipDefaultText {
+	if err != nil || tipValue.String != g.loc.overlaysTooltipDefaultText() {
 		t.Fatalf("tooltip sample text = %q err=%v", tipValue.String, err)
 	}
 	if _, ok := g.rtc.Root(g.view.tooltipSample); !ok {
@@ -1223,11 +1235,11 @@ func TestGalleryOverlaysTooltipsAndDialogScrim(t *testing.T) {
 	if !g.sliceBool(keyDialogOpen) || !mustRoot(t, g, g.view.dialog).Open() {
 		t.Fatalf("dialog did not open")
 	}
-	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != dialogStateOpen {
+	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != g.loc.dialogStateOpen() {
 		t.Fatalf("dialog state after open = %q", got)
 	}
 	tree = commitTree(t, win)
-	if !treeHasText(tree, dialogTitle) {
+	if !treeHasText(tree, g.loc.dialogTitle()) {
 		t.Fatalf("dialog title missing from tree")
 	}
 	openPx := capturePixel(t, win, 20, 300)
@@ -1240,7 +1252,7 @@ func TestGalleryOverlaysTooltipsAndDialogScrim(t *testing.T) {
 	if g.sliceBool(keyDialogOpen) || mustRoot(t, g, g.view.dialog).Open() {
 		t.Fatalf("cancel did not close dialog")
 	}
-	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != dialogStateClosed {
+	if got := mustRoot(t, g, g.view.dialogStateText).Text(); got != g.loc.dialogStateClosed() {
 		t.Fatalf("dialog state after cancel = %q", got)
 	}
 	commitTree(t, win)
@@ -1254,7 +1266,7 @@ func TestGalleryOverlaysTooltipsAndDialogScrim(t *testing.T) {
 	if !g2.sliceBool(keyDialogOpen) || !mustRoot(t, g2, g2.view.dialog).Open() {
 		t.Fatalf("startup --dialog did not open ContentDialog")
 	}
-	if got := mustRoot(t, g2, g2.view.dialogStateText).Text(); got != dialogStateOpen {
+	if got := mustRoot(t, g2, g2.view.dialogStateText).Text(); got != g2.loc.dialogStateOpen() {
 		t.Fatalf("startup dialog state = %q", got)
 	}
 	commitTree(t, win2)
@@ -1289,9 +1301,21 @@ func TestGalleryResponsiveGridAndScrollLayout(t *testing.T) {
 		near(t, "scroll h", scroll.H, 792)
 
 		rects := treeRects(tree)
-		entryRects := make([]rect, 0, len(overviewEntries))
-		for _, entry := range overviewEntries {
-			name := "overview.entry." + entry.Section
+		for _, inst := range []wenyi.ComponentInstance{
+			g.view.statusText, g.view.resetButton, g.view.newItemButton,
+			g.view.paletteButton, g.view.languageButton,
+		} {
+			r, err := g.rootOf(inst).Layout()
+			if err != nil {
+				t.Fatalf("width %d shell control layout: %v", tc.width, err)
+			}
+			if r.X < -0.5 || r.X+r.W > float32(tc.width)+0.5 {
+				t.Fatalf("width %d shell control clipped: x=%.1f w=%.1f right=%.1f", tc.width, r.X, r.W, r.X+r.W)
+			}
+		}
+		entryRects := make([]rect, 0, len(overviewEntrySections))
+		for _, section := range overviewEntrySections {
+			name := "overview.entry." + section
 			r, ok := rects[name]
 			if !ok {
 				t.Fatalf("width %d missing entry card %s", tc.width, name)

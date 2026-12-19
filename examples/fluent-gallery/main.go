@@ -11,6 +11,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -20,39 +21,53 @@ import (
 )
 
 type options struct {
-	headless  bool
-	dark      bool
-	width     int
-	height    int
-	scale     float64
-	renderer  wenyi.Renderer
-	gpuDriver string
-	frames    int
-	seconds   float64
-	capture   string
-	tree      string
-	dialog    bool
-	tab       int
-	section   string
+	headless   bool
+	dark       bool
+	width      int
+	height     int
+	scale      float64
+	renderer   wenyi.Renderer
+	gpuDriver  string
+	frames     int
+	seconds    float64
+	capture    string
+	tree       string
+	dialog     bool
+	tab        int
+	tabSet     bool
+	section    string
+	locale     string
+	configFile string
 }
 
 func main() {
 	opts := parseFlags()
 	if err := run(opts); err != nil {
 		fmt.Fprintln(os.Stderr, "fluent-gallery:", err)
-		os.Exit(1)
+		os.Exit(exitCodeForError(err))
 	}
 }
 
 func parseFlags() options {
+	opts, err := parseOptions(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "fluent-gallery:", err)
+		os.Exit(2)
+	}
+	return opts
+}
+
+func parseOptions(args []string) (options, error) {
 	var opts options
 	var paletteName, rendererName string
-	flag.BoolVar(&opts.headless, "headless", false, "render without a visible native window")
-	flag.StringVar(&paletteName, "palette", "light", "palette: light or dark")
-	flag.IntVar(&opts.width, "width", 1200, "logical window width")
-	flag.IntVar(&opts.height, "height", 840, "logical window height")
-	flag.Float64Var(&opts.scale, "scale", 1, "content scale")
-	flag.StringVar(&rendererName, "renderer", "auto", "renderer: auto, software or gpu")
+	fs := flag.NewFlagSet("fluent-gallery", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.BoolVar(&opts.headless, "headless", false, "render without a visible native window")
+	fs.StringVar(&paletteName, "palette", "light", "palette: light or dark")
+	fs.IntVar(&opts.width, "width", 1200, "logical window width")
+	fs.IntVar(&opts.height, "height", 840, "logical window height")
+	fs.Float64Var(&opts.scale, "scale", 1, "content scale")
+	fs.StringVar(&rendererName, "renderer", "auto", "renderer: auto, software or gpu")
 	defaultDriver := ""
 	if runtime.GOOS == "windows" {
 		// The Windows Fluent desktop demo uses the native D3D12 backend by
@@ -61,23 +76,35 @@ func parseFlags() options {
 		// D3D12. Pass --gpu-driver vulkan to exercise the framework default.
 		defaultDriver = "d3d12"
 	}
-	flag.StringVar(&opts.gpuDriver, "gpu-driver", defaultDriver,
+	fs.StringVar(&opts.gpuDriver, "gpu-driver", defaultDriver,
 		"GPU backend override (d3d12, vulkan; empty uses the framework default)")
-	flag.IntVar(&opts.frames, "frames", 8, "headless frames to render")
-	flag.Float64Var(&opts.seconds, "seconds", 0, "auto-exit after this many seconds (0 = run until closed)")
-	flag.StringVar(&opts.capture, "capture", "", "output BMP path (headless mode)")
-	flag.StringVar(&opts.tree, "tree", "", "output tree/geometry JSON path")
-	flag.BoolVar(&opts.dialog, "dialog", false, "open the ContentDialog on startup")
-	flag.IntVar(&opts.tab, "tab", 0, "legacy section alias: 0 Overview, 1 Form pattern, 2 Sync & status")
-	flag.StringVar(&opts.section, "section", "", "initial section id or index (overrides --tab); see gallery navigation")
-	flag.Parse()
-	if opts.tab < 0 || opts.tab > 2 {
-		opts.tab = 0
+	fs.IntVar(&opts.frames, "frames", 8, "headless frames to render")
+	fs.Float64Var(&opts.seconds, "seconds", 0, "auto-exit after this many seconds (0 = run until closed)")
+	fs.StringVar(&opts.capture, "capture", "", "output BMP path (headless mode)")
+	fs.StringVar(&opts.tree, "tree", "", "output tree/geometry JSON path")
+	fs.BoolVar(&opts.dialog, "dialog", false, "open the ContentDialog on startup")
+	fs.IntVar(&opts.tab, "tab", 0, "legacy section alias: 0 Overview, 1 Form pattern, 2 Sync & status")
+	fs.StringVar(&opts.section, "section", "", "initial section id or index (overrides --tab and config)")
+	fs.StringVar(&opts.locale, "locale", "", "UI locale: en or zh-Hans (overrides config; default en)")
+	fs.StringVar(&opts.configFile, "config", "", "optional JSON config file (flat object keyed by ui.locale/ui.section/ui.items)")
+	if err := fs.Parse(args); err != nil {
+		return options{}, err
+	}
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "tab" {
+			opts.tabSet = true
+		}
+	})
+	if opts.tabSet && (opts.tab < 0 || opts.tab > 2) {
+		return options{}, fmt.Errorf("unknown legacy tab %d (want 0, 1 or 2)", opts.tab)
 	}
 	if opts.section != "" {
 		if _, ok := resolveSectionArg(opts.section); !ok {
-			fatalf("unknown section %q (want an id or index 0..%d)", opts.section, len(sectionCatalog)-1)
+			return options{}, fmt.Errorf("unknown section %q (want an id or index 0..%d)", opts.section, len(sectionCatalog)-1)
 		}
+	}
+	if opts.locale != "" && !galleryLocaleAllowed(opts.locale) {
+		return options{}, fmt.Errorf("unknown locale %q (want %s or %s)", opts.locale, localeEnglish, localeChinese)
 	}
 	switch strings.ToLower(paletteName) {
 	case "dark":
@@ -85,7 +112,7 @@ func parseFlags() options {
 	case "light", "":
 		opts.dark = false
 	default:
-		fatalf("unknown palette %q (want light or dark)", paletteName)
+		return options{}, fmt.Errorf("unknown palette %q (want light or dark)", paletteName)
 	}
 	switch strings.ToLower(rendererName) {
 	case "gpu":
@@ -100,23 +127,18 @@ func parseFlags() options {
 			opts.renderer = wenyi.RendererAuto
 		}
 	default:
-		fatalf("unknown renderer %q (want auto, software or gpu)", rendererName)
+		return options{}, fmt.Errorf("unknown renderer %q (want auto, software or gpu)", rendererName)
 	}
 	if strings.EqualFold(opts.gpuDriver, "default") || strings.EqualFold(opts.gpuDriver, "framework") {
 		opts.gpuDriver = ""
 	}
 	if opts.width <= 0 || opts.height <= 0 {
-		fatalf("width and height must be positive")
+		return options{}, fmt.Errorf("width and height must be positive")
 	}
 	if opts.frames <= 0 {
 		opts.frames = 1
 	}
-	return opts
-}
-
-func fatalf(format string, args ...any) {
-	fmt.Fprintf(os.Stderr, "fluent-gallery: "+format+"\n", args...)
-	os.Exit(2)
+	return opts, nil
 }
 
 func run(opts options) error {
@@ -137,8 +159,9 @@ func run(opts options) error {
 	if err != nil {
 		return err
 	}
+	defer g.close()
 	win, err := app.NewWindow(wenyi.WindowOptions{
-		Title:     windowTitle,
+		Title:     g.loc.windowTitle(),
 		Width:     opts.width,
 		Height:    opts.height,
 		Show:      !opts.headless,

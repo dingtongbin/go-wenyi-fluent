@@ -41,24 +41,24 @@ func (g *gallery) onDialogNotifyChanged(value bool) {
 // root so its scrim covers the whole window on every section.
 func (g *gallery) buildDialog(parent *wenyi.Element) {
 	g.noteComponent(fluent.RuntimeDialog)
-	inst, err := g.rtc.Dialog(parent, 0, dialogTitle, dialogMessage,
-		fluent.ConfirmLabel(dialogConfirm),
-		fluent.CancelLabel(dialogCancel),
+	inst, err := g.rtc.Dialog(parent, 0, g.loc.dialogTitle(), g.loc.dialogMessage(),
+		fluent.ConfirmLabel(g.loc.dialogConfirm()),
+		fluent.CancelLabel(g.loc.dialogCancel()),
 		fluent.DialogBody(func(body *wenyi.Element) {
-			g.field(body, dialogItemLabel, func(slot *wenyi.Element) {
+			g.field(body, g.loc.dialogItemLabel(), func(slot *wenyi.Element) {
 				input := g.textBoxInstance(slot, g.sliceString(keyDialogName),
-					fluent.Placeholder(dialogItemPlaceholder),
+					fluent.Placeholder(g.loc.dialogItemPlaceholder()),
 					fluent.OnTextChange(g.onDialogNameChanged),
 				)
 				g.view.dialogInput = input
 				g.bindSlice(input, wenyi.PropText, keyDialogName)
 			})
 			row := g.row(body, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
-			pin := g.checkboxInstance(row, dialogPinLabel, g.sliceBool(keyDialogPin),
+			pin := g.checkboxInstance(row, g.loc.dialogPinLabel(), g.sliceBool(keyDialogPin),
 				fluent.OnChange(g.onDialogPinChanged))
 			g.view.dialogPin = pin
 			g.bindSlice(pin, wenyi.PropChecked, keyDialogPin)
-			notify := g.switchInstance(row, dialogNotifyLabel, g.sliceBool(keyDialogNotify),
+			notify := g.switchInstance(row, g.loc.dialogNotifyLabel(), g.sliceBool(keyDialogNotify),
 				fluent.SizeSmall,
 				fluent.OnChange(g.onDialogNotifyChanged))
 			g.view.dialogNotify = notify

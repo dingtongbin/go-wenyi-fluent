@@ -18,6 +18,9 @@ const (
 	tilePadding      float32 = 16
 	tileHeaderGap    float32 = 4
 	tileDemoGap      float32 = 10
+
+	navScrollName  = "gallery.nav.scroll"
+	mainScrollName = "gallery.content.scroll"
 )
 
 func (g *gallery) newRawColumn(parent *wenyi.Element, style wenyi.Style) *wenyi.Element {
@@ -40,7 +43,7 @@ func (g *gallery) initialStatusText() string {
 	if status := g.sliceString(keyStatus); status != "" {
 		return status
 	}
-	return statusReady
+	return g.loc.T("status.ready", nil)
 }
 
 // ---- Shell: app bar, navigation pane and scrollable content ----------------
@@ -104,45 +107,66 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 		_ = bar.SetDebugName("gallery.appbar")
 	}
 
+	width := g.activeWidth
+	if width <= 0 {
+		width = g.layoutWidth()
+	}
+	narrow := width < 1000
+
 	brand := g.row(bar, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	logo := g.newRawColumn(brand, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignCenter).JustifyContent(wenyi.JustifyCenter).
 		Width(28).Height(28).Background(p.BrandBackground).Radius(fluent.RadiusLarge).FlexShrink(0))
-	g.text(logo, appBrandGlyph, fluent.Body1Strong, fluent.TextColor(p.ForegroundOnBrand), fluent.Wrap(false))
-	g.text(brand, appBrandTitle, fluent.Subtitle2, fluent.TextColor(p.Foreground1), fluent.Wrap(false))
-	g.badge(brand, appBrandBadge, fluent.SizeSmall, fluent.BadgeBrand, fluent.BadgeTint)
-	g.text(brand, appBrandTag, fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+	g.text(logo, g.loc.appBrandGlyph(), fluent.Body1Strong, fluent.TextColor(p.ForegroundOnBrand), fluent.Wrap(false))
+	g.text(brand, g.loc.appBrandTitle(), fluent.Subtitle2, fluent.TextColor(p.Foreground1), fluent.Wrap(false))
+	g.badge(brand, g.loc.appBrandBadge(), fluent.SizeSmall, fluent.BadgeBrand, fluent.BadgeTint)
+	if !narrow {
+		g.text(brand, g.loc.appBrandTag(), fluent.Caption1, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+	}
 
 	g.row(bar, fluent.Grow())
 
+	statusWidth := float32(180)
+	if narrow {
+		// Keep the shell actions readable in narrow windows: the brand tag
+		// yields first and the status column tightens without clipping.
+		statusWidth = 150
+	}
 	status := g.textInstance(bar, g.initialStatusText(),
 		fluent.Caption1, fluent.TextColor(p.Foreground3),
-		fluent.Width(180), fluent.Wrap(false), fluent.Align(wenyi.TextAlignRight))
+		fluent.Width(statusWidth), fluent.Wrap(false), fluent.Align(wenyi.TextAlignRight))
 	g.view.statusText = status
-	g.bindSlice(status, wenyi.PropText, keyStatus)
+	g.bindSelector(status, wenyi.PropText, g.statusSel)
 
-	reset := g.buttonInstance(bar, actionReset,
+	reset := g.buttonInstance(bar, g.loc.actionReset(),
 		fluent.ButtonOutline,
 		fluent.Icon(fluent.IconRefresh),
 		fluent.OnClick(func(*wenyi.Element) { g.resetAll() }),
 	)
 	g.view.resetButton = reset
-	newItem := g.buttonInstance(bar, actionNewItem,
+	newItem := g.buttonInstance(bar, g.loc.actionNewItem(),
 		fluent.ButtonPrimary,
 		fluent.Icon(fluent.IconAdd),
 		fluent.OnClick(func(*wenyi.Element) { g.openDialog() }),
 	)
 	g.view.newItemButton = newItem
-	palette := g.buttonInstance(bar, paletteActionLabel(g.dark),
+	palette := g.buttonInstance(bar, g.loc.paletteActionLabel(g.dark),
 		fluent.ButtonOutline,
 		fluent.Icon(fluent.IconContrast),
 		fluent.OnClick(func(*wenyi.Element) { g.togglePalette() }),
 	)
 	g.view.paletteButton = palette
+	language := g.buttonInstance(bar, g.loc.languageToggleLabel(),
+		fluent.ButtonOutline,
+		fluent.Icon(fluent.IconGlobe),
+		fluent.OnClick(func(*wenyi.Element) { g.toggleLanguage() }),
+	)
+	g.view.languageButton = language
 
-	g.tooltip(g.view.root, tooltipReset, fluent.Anchor(g.rootOf(reset)))
-	g.tooltip(g.view.root, tooltipNewItem, fluent.Anchor(g.rootOf(newItem)))
-	g.tooltip(g.view.root, tooltipPalette, fluent.Anchor(g.rootOf(palette)))
+	g.tooltip(g.view.root, g.loc.tooltipReset(), fluent.Anchor(g.rootOf(reset)))
+	g.tooltip(g.view.root, g.loc.tooltipNewItem(), fluent.Anchor(g.rootOf(newItem)))
+	g.tooltip(g.view.root, g.loc.tooltipPalette(), fluent.Anchor(g.rootOf(palette)))
+	g.view.languageTip = g.tooltipInstance(g.view.root, g.loc.tooltipLanguage(), fluent.Anchor(g.rootOf(language)))
 	return bar
 }
 
@@ -174,20 +198,18 @@ func (g *gallery) buildSidebar(parent *wenyi.Element, section int) *wenyi.Elemen
 		WidthPercent(100).FlexShrink(0).
 		PaddingTRBL(14, 14, 18, 12).Gap(14))
 
-	group := ""
 	var groupCol *wenyi.Element
-	for i, meta := range sectionCatalog {
-		if meta.Group != group {
-			group = meta.Group
+	for i := range sectionCatalog {
+		if i == 0 || sectionCatalog[i].GroupKey != sectionCatalog[i-1].GroupKey {
 			groupCol = g.newRawColumn(nav, wenyi.NewStyle().
 				Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
 				WidthPercent(100).FlexShrink(0).Gap(2))
 			header := g.newRawColumn(groupCol, wenyi.NewStyle().
 				Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
 				PaddingTRBL(6, 0, 4, 8).FlexShrink(0))
-			g.text(header, meta.Group, fluent.Caption1Strong, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
+			g.text(header, g.loc.sectionGroup(i), fluent.Caption1Strong, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 		}
-		g.navItem(groupCol, meta, i, i == section)
+		g.navItem(groupCol, sectionCatalog[i], i, i == section)
 	}
 	return pane
 }
@@ -212,7 +234,7 @@ func (g *gallery) navItem(parent *wenyi.Element, meta sectionCopy, index int, se
 		appearance = fluent.ButtonSecondary
 	}
 	idx := index
-	btn := g.buttonInstance(row, meta.Nav, appearance,
+	btn := g.buttonInstance(row, g.loc.sectionNav(index), appearance,
 		fluent.Icon(meta.Icon),
 		fluent.Grow(),
 		fluent.Height(36),
@@ -246,7 +268,7 @@ func (g *gallery) stackCell(parent *wenyi.Element) *wenyi.Element {
 		Width(g.contentWidth).FlexShrink(0).Gap(gridGap))
 }
 
-func (g *gallery) buildPageHeader(parent *wenyi.Element, meta sectionCopy) {
+func (g *gallery) buildPageHeader(parent *wenyi.Element, section int) {
 	p := g.kit.Palette()
 	head := g.newRawColumn(parent, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
@@ -254,9 +276,9 @@ func (g *gallery) buildPageHeader(parent *wenyi.Element, meta sectionCopy) {
 	if head.Valid() {
 		_ = head.SetDebugName("page.header")
 	}
-	g.text(head, meta.Eyebrow, fluent.Caption1Strong, fluent.TextColor(p.BrandForeground1), fluent.Wrap(false))
-	g.text(head, meta.Title, fluent.Title2, fluent.TextColor(p.Foreground1))
-	g.text(head, meta.Description, fluent.Body1, fluent.TextColor(p.Foreground2))
+	g.text(head, g.loc.sectionEyebrow(section), fluent.Caption1Strong, fluent.TextColor(p.BrandForeground1), fluent.Wrap(false))
+	g.text(head, g.loc.sectionTitle(section), fluent.Title2, fluent.TextColor(p.Foreground1))
+	g.text(head, g.loc.sectionDescription(section), fluent.Body1, fluent.TextColor(p.Foreground2))
 }
 
 func (g *gallery) buildContent(parent *wenyi.Element, section int) {
@@ -264,7 +286,7 @@ func (g *gallery) buildContent(parent *wenyi.Element, section int) {
 		section = 0
 	}
 	meta := sectionCatalog[section]
-	g.buildPageHeader(parent, meta)
+	g.buildPageHeader(parent, section)
 	switch meta.ID {
 	case sectionOverview:
 		g.buildOverviewPage(parent)

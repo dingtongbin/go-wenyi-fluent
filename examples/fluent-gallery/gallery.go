@@ -11,6 +11,8 @@ import (
 
 	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	"github.com/dingtongbin/go-wenyi/config"
+	"github.com/dingtongbin/go-wenyi/i18n"
 )
 
 const (
@@ -28,6 +30,7 @@ const (
 	selectorDialogStateID    uint64 = 0x6718
 	selectorWelcomeStateID   uint64 = 0x6719
 	selectorDensityStateID   uint64 = 0x671A
+	selectorStatusID         uint64 = 0x671B
 
 	maxGalleryTags = 32
 )
@@ -56,6 +59,10 @@ const (
 	keyUpdateProgress uint64 = 19
 	keyTagCount       uint64 = 20
 	keySection        uint64 = 21
+	keyStatusMsg      uint64 = 22
+	keyStatusArg1     uint64 = 23
+	keyStatusArg2     uint64 = 24
+	keyStatusNum      uint64 = 25
 	keyTagBase        uint64 = 1000
 )
 
@@ -86,10 +93,12 @@ type galleryView struct {
 	navButtons map[int]wenyi.ComponentInstance
 
 	// Persistent shell controls.
-	statusText    wenyi.ComponentInstance
-	paletteButton wenyi.ComponentInstance
-	resetButton   wenyi.ComponentInstance
-	newItemButton wenyi.ComponentInstance
+	statusText     wenyi.ComponentInstance
+	paletteButton  wenyi.ComponentInstance
+	resetButton    wenyi.ComponentInstance
+	newItemButton  wenyi.ComponentInstance
+	languageButton wenyi.ComponentInstance
+	languageTip    wenyi.ComponentInstance
 
 	// Overview: quick entry cards and live workspace status.
 	overviewEntryCards map[string]wenyi.ComponentInstance
@@ -155,6 +164,14 @@ type gallery struct {
 	tasks  *wenyi.TasksAPI
 	window *wenyi.Window
 
+	cfg           *config.Config
+	i18n          *i18n.Service
+	loc           *localizer
+	localeSub     *i18n.Subscription
+	initialItems  int
+	localeChanges int
+	defaultDialog string
+
 	runtimeWindow wenyi.AppWindow
 	router        *wenyi.RouterAPI
 	route         wenyi.Route
@@ -186,6 +203,7 @@ type gallery struct {
 	dialogStateSel         wenyi.Selector
 	welcomeStateSel        wenyi.Selector
 	densityStateSel        wenyi.Selector
+	statusSel              wenyi.Selector
 
 	host           *wenyi.Element
 	view           *galleryView
@@ -194,6 +212,7 @@ type gallery struct {
 	pendingPalette bool
 	pendingSection bool
 	pendingReflow  bool
+	pendingLocale  bool
 	usedComponents map[fluent.RuntimeComponent]bool
 }
 
@@ -220,6 +239,10 @@ func gallerySliceFields() []wenyi.FieldSpec {
 		{Key: keyUpdateProgress, Kind: wenyi.KindFloat64, Name: "update_progress"},
 		{Key: keyTagCount, Kind: wenyi.KindInt64, Name: "tag_count"},
 		{Key: keySection, Kind: wenyi.KindInt64, Name: "section_index"},
+		{Key: keyStatusMsg, Kind: wenyi.KindString, Name: "status_msg"},
+		{Key: keyStatusArg1, Kind: wenyi.KindString, Name: "status_arg1"},
+		{Key: keyStatusArg2, Kind: wenyi.KindString, Name: "status_arg2"},
+		{Key: keyStatusNum, Kind: wenyi.KindFloat64, Name: "status_num"},
 	}
 	for i := 0; i < maxGalleryTags; i++ {
 		fields = append(fields, wenyi.FieldSpec{
@@ -229,35 +252,50 @@ func gallerySliceFields() []wenyi.FieldSpec {
 	return fields
 }
 
-func initialTagTexts() []string {
-	return []string{"New", "Synced", "Beta", "Alert", "Draft", "8"}
+func (g *gallery) initialStatus() (statusValue, string) {
+	st := g.loc.statusReady()
+	return st, truncateStatus(g.loc.statusText(st))
 }
 
-func galleryInitialValues(opts options, section int) []wenyi.AppValue {
+func truncateStatus(text string) string {
+	runes := []rune(text)
+	if len(runes) <= 74 {
+		return text
+	}
+	return string(runes[:73]) + "…"
+}
+
+func (g *gallery) galleryInitialValues(section int) []wenyi.AppValue {
+	status, statusText := g.initialStatus()
+	tags := g.loc.initialTagTexts(g.initialItems)
 	values := []wenyi.AppValue{
-		{Key: keyName, Value: wenyi.StringValue(formNameValue)},
-		{Key: keyEmail, Value: wenyi.StringValue(formEmailValue)},
-		{Key: keyEndpoint, Value: wenyi.StringValue(formEndpointValue)},
+		{Key: keyName, Value: wenyi.StringValue(g.loc.formNameValue())},
+		{Key: keyEmail, Value: wenyi.StringValue(g.loc.formEmailValue())},
+		{Key: keyEndpoint, Value: wenyi.StringValue(g.loc.formEndpointValue())},
 		{Key: keyReleaseNotes, Value: wenyi.StringValue("")},
 		{Key: keyWelcome, Value: wenyi.BoolValue(true)},
 		{Key: keyNotifications, Value: wenyi.BoolValue(true)},
 		{Key: keySmallSwitch, Value: wenyi.BoolValue(false)},
 		{Key: keyDensity, Value: wenyi.IntValue(0)},
 		{Key: keyQuota, Value: wenyi.FloatValue(62)},
-		{Key: keyStatus, Value: wenyi.StringValue(statusReady)},
-		{Key: keyDialogOpen, Value: wenyi.BoolValue(opts.dialog)},
-		{Key: keyDialogName, Value: wenyi.StringValue(dialogDefaultName)},
+		{Key: keyStatus, Value: wenyi.StringValue(statusText)},
+		{Key: keyStatusMsg, Value: wenyi.StringValue(status.Key)},
+		{Key: keyStatusArg1, Value: wenyi.StringValue(status.Arg1)},
+		{Key: keyStatusArg2, Value: wenyi.StringValue(status.Arg2)},
+		{Key: keyStatusNum, Value: wenyi.FloatValue(status.Num)},
+		{Key: keyDialogOpen, Value: wenyi.BoolValue(g.opts.dialog)},
+		{Key: keyDialogName, Value: wenyi.StringValue(g.defaultDialog)},
 		{Key: keyDialogPin, Value: wenyi.BoolValue(true)},
 		{Key: keyDialogNotify, Value: wenyi.BoolValue(false)},
-		{Key: keyDark, Value: wenyi.BoolValue(opts.dark)},
+		{Key: keyDark, Value: wenyi.BoolValue(g.opts.dark)},
 		{Key: keyTabIndex, Value: wenyi.IntValue(0)},
 		{Key: keyStepIndex, Value: wenyi.IntValue(0)},
 		{Key: keyStepProgress, Value: wenyi.FloatValue(0.62)},
 		{Key: keyUpdateProgress, Value: wenyi.FloatValue(0.45)},
-		{Key: keyTagCount, Value: wenyi.IntValue(int64(len(initialTagTexts())))},
+		{Key: keyTagCount, Value: wenyi.IntValue(int64(len(tags)))},
 		{Key: keySection, Value: wenyi.IntValue(int64(section))},
 	}
-	for i, text := range initialTagTexts() {
+	for i, text := range tags {
 		values = append(values, wenyi.AppValue{Key: tagKey(i), Value: wenyi.StringValue(text)})
 	}
 	return values
@@ -271,10 +309,6 @@ func newGallery(app *wenyi.App, opts options) (*gallery, error) {
 	if rt == nil || rt.Store() == nil || rt.Components() == nil {
 		return nil, errors.New("fluent-gallery: application runtime is unavailable")
 	}
-	section, err := resolveInitialSection(opts)
-	if err != nil {
-		return nil, fmt.Errorf("fluent-gallery: %w", err)
-	}
 	g := &gallery{
 		app:            app,
 		rt:             rt,
@@ -285,9 +319,62 @@ func newGallery(app *wenyi.App, opts options) (*gallery, error) {
 		headless:       opts.headless,
 		primaryIsDark:  opts.dark,
 		dark:           opts.dark,
-		initialSection: section,
 		usedComponents: make(map[fluent.RuntimeComponent]bool),
 	}
+	// The config service owns its own native slice (default config ID) and
+	// resolves defaults < file < environment < explicit CLI overrides.
+	cfg, err := openGalleryConfig(app, opts)
+	if err != nil {
+		return nil, err
+	}
+	g.cfg = cfg
+	locale, err := cfg.String("ui.locale")
+	if err != nil {
+		g.close()
+		return nil, &usageError{Err: fmt.Errorf("config: %w", err)}
+	}
+	sectionIDValue, err := cfg.String("ui.section")
+	if err != nil {
+		g.close()
+		return nil, &usageError{Err: fmt.Errorf("config: %w", err)}
+	}
+	items, err := cfg.Int64("ui.items")
+	if err != nil {
+		g.close()
+		return nil, &usageError{Err: fmt.Errorf("config: %w", err)}
+	}
+	section, ok := resolveSectionArg(sectionIDValue)
+	if !ok {
+		g.close()
+		return nil, &usageError{Err: fmt.Errorf("config: unknown section %q", sectionIDValue)}
+	}
+	g.initialSection = section
+	g.initialItems = int(items)
+
+	i18nSvc, err := i18n.New(app, i18n.Options{
+		DefaultLocale: localeEnglish,
+		InitialLocale: locale,
+	})
+	if err != nil {
+		g.close()
+		return nil, fmt.Errorf("create i18n service: %w", err)
+	}
+	g.i18n = i18nSvc
+	if err := installGalleryCatalogs(i18nSvc); err != nil {
+		g.close()
+		return nil, err
+	}
+	g.loc = newLocalizer(i18nSvc)
+	g.defaultDialog = g.loc.dialogDefaultName()
+	localeSub, err := i18nSvc.Subscribe(func(i18n.LocaleChange) {
+		g.localeChanges++
+		g.pendingLocale = true
+	})
+	if err != nil {
+		g.close()
+		return nil, fmt.Errorf("subscribe locale changes: %w", err)
+	}
+	g.localeSub = localeSub
 	if g.activeCols = maxColumnsForWidth(rightWidthOr(opts)); g.activeCols < 1 {
 		g.activeCols = 1
 	}
@@ -300,9 +387,11 @@ func newGallery(app *wenyi.App, opts options) (*gallery, error) {
 	g.primary = fluent.New(fluent.WithPalette(primaryPalette))
 	g.alternate = fluent.New(fluent.WithNamespace("fluent-alt"), fluent.WithPalette(alternatePalette))
 	if g.primaryRT, err = g.primary.InstallRuntime(app); err != nil {
+		g.close()
 		return nil, fmt.Errorf("install primary runtime components: %w", err)
 	}
 	if g.alternateRT, err = g.alternate.InstallRuntime(app); err != nil {
+		g.close()
 		return nil, fmt.Errorf("install alternate runtime components: %w", err)
 	}
 	g.kit, g.rtc = g.activeKit(g.dark)
@@ -312,23 +401,46 @@ func newGallery(app *wenyi.App, opts options) (*gallery, error) {
 		Fields: gallerySliceFields(),
 	})
 	if err != nil {
+		g.close()
 		return nil, fmt.Errorf("create gallery store slice: %w", err)
 	}
 	g.slice = slice
 	if err := g.store.Transaction(func(tx *wenyi.StoreTx) error {
-		for _, entry := range galleryInitialValues(opts, section) {
-			if err := tx.Set(slice, entry.Key, entry.Value); err != nil {
+		for _, entry := range g.galleryInitialValues(section) {
+			if err := tx.Set(g.slice, entry.Key, entry.Value); err != nil {
 				return err
 			}
 		}
 		return nil
 	}); err != nil {
+		g.close()
 		return nil, fmt.Errorf("seed gallery store slice: %w", err)
 	}
 	if err := g.createSelectors(); err != nil {
+		g.close()
 		return nil, err
 	}
 	return g, nil
+}
+
+// close releases the owned locale subscription and both Go-side services.
+// It is idempotent and safe before or after App.Close.
+func (g *gallery) close() {
+	if g == nil {
+		return
+	}
+	if g.localeSub != nil {
+		_ = g.localeSub.Close()
+		g.localeSub = nil
+	}
+	if g.cfg != nil {
+		_ = g.cfg.Close()
+		g.cfg = nil
+	}
+	if g.i18n != nil {
+		_ = g.i18n.Close()
+		g.i18n = nil
+	}
 }
 
 func rightWidthOr(opts options) float32 {
@@ -345,35 +457,55 @@ func (g *gallery) activeKit(dark bool) (*fluent.Kit, *fluent.RuntimeComponents) 
 	return g.alternate, g.alternateRT
 }
 
+func (g *gallery) localizedDeps(deps ...wenyi.SelectorDep) []wenyi.SelectorDep {
+	out := make([]wenyi.SelectorDep, 0, len(deps)+1)
+	out = append(out, deps...)
+	if g.i18n != nil && g.i18n.Slice() != 0 {
+		out = append(out, wenyi.SelectorDep{Slice: g.i18n.Slice(), Key: i18n.LocaleKey})
+	}
+	return out
+}
+
+func (g *gallery) statusFromStore() statusValue {
+	msg, err := g.store.Get(g.slice, keyStatusMsg)
+	if err != nil || msg.Kind != wenyi.KindString {
+		return g.loc.statusReady()
+	}
+	arg1, _ := g.store.Get(g.slice, keyStatusArg1)
+	arg2, _ := g.store.Get(g.slice, keyStatusArg2)
+	num, _ := g.store.Get(g.slice, keyStatusNum)
+	return statusValue{Key: msg.String, Arg1: arg1.String, Arg2: arg2.String, Num: num.Float64}
+}
+
+func (g *gallery) statusDisplayText(s statusValue) string {
+	return truncateStatus(g.loc.statusText(s))
+}
+
 func (g *gallery) createSelectors() error {
 	store, slice := g.store, g.slice
 	var err error
 	if g.previewSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorPreviewID, Name: "gallery.preview-title",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyName}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyName}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyName)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
-			name := strings.TrimSpace(v.String)
-			if name == "" {
-				return wenyi.StringValue("Hello!"), nil
-			}
-			return wenyi.StringValue("Hello, " + name + "!"), nil
+			return wenyi.StringValue(g.loc.previewTitle(v.String)), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create preview selector: %w", err)
 	}
 	if g.quotaPctSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorQuotaPctID, Name: "gallery.quota-percent",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyQuota}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyQuota}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyQuota)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
-			return wenyi.StringValue(fmt.Sprintf("%d%%", int(math.Round(v.Float64)))), nil
+			return wenyi.StringValue(g.loc.percent(int(math.Round(v.Float64)))), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create quota percent selector: %w", err)
@@ -393,26 +525,26 @@ func (g *gallery) createSelectors() error {
 	}
 	if g.stepPctSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorStepPctID, Name: "gallery.step-percent",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyStepProgress}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyStepProgress}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyStepProgress)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
-			return wenyi.StringValue(fmt.Sprintf("%d%%", int(math.Round(v.Float64*100)))), nil
+			return wenyi.StringValue(g.loc.percent(int(math.Round(v.Float64 * 100)))), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create step percent selector: %w", err)
 	}
 	if g.updatePctSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorUpdatePctID, Name: "gallery.update-percent",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyUpdateProgress}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyUpdateProgress}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyUpdateProgress)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
-			return wenyi.StringValue(fmt.Sprintf("%d%%", int(math.Round(v.Float64*100)))), nil
+			return wenyi.StringValue(g.loc.percent(int(math.Round(v.Float64 * 100)))), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create update percent selector: %w", err)
@@ -445,64 +577,78 @@ func (g *gallery) createSelectors() error {
 	}
 	if g.tagCountSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorTagCountID, Name: "gallery.tag-count",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyTagCount}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyTagCount}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyTagCount)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
-			return wenyi.StringValue(itemCountLabel(int(v.Int64))), nil
+			return wenyi.StringValue(g.loc.itemCountLabel(int(v.Int64))), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create tag count selector: %w", err)
 	}
 	if g.dialogStateSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorDialogStateID, Name: "gallery.dialog-state",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyDialogOpen}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyDialogOpen}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyDialogOpen)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
 			if v.Bool {
-				return wenyi.StringValue(dialogStateOpen), nil
+				return wenyi.StringValue(g.loc.dialogStateOpen()), nil
 			}
-			return wenyi.StringValue(dialogStateClosed), nil
+			return wenyi.StringValue(g.loc.dialogStateClosed()), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create dialog state selector: %w", err)
 	}
 	if g.welcomeStateSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorWelcomeStateID, Name: "gallery.welcome-state",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyWelcome}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyWelcome}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyWelcome)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
 			if v.Bool {
-				return wenyi.StringValue(formPreviewShown), nil
+				return wenyi.StringValue(g.loc.formPreviewShown()), nil
 			}
-			return wenyi.StringValue(formPreviewHidden), nil
+			return wenyi.StringValue(g.loc.formPreviewHidden()), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create welcome state selector: %w", err)
 	}
 	if g.densityStateSel, err = store.CreateSelector(wenyi.SelectorDesc{
 		ID: selectorDensityStateID, Name: "gallery.density-state",
-		Dependencies: []wenyi.SelectorDep{{Slice: slice, Key: keyDensity}},
+		Dependencies: g.localizedDeps(wenyi.SelectorDep{Slice: slice, Key: keyDensity}),
 		Compute: func() (wenyi.Value, error) {
 			v, err := store.Get(slice, keyDensity)
 			if err != nil {
 				return wenyi.Value{}, err
 			}
 			if v.Int64 == 1 {
-				return wenyi.StringValue(formDensityCompact), nil
+				return wenyi.StringValue(g.loc.formDensityCompact()), nil
 			}
-			return wenyi.StringValue(formDensityComfort), nil
+			return wenyi.StringValue(g.loc.formDensityComfort()), nil
 		},
 	}); err != nil {
 		return fmt.Errorf("create density state selector: %w", err)
+	}
+	if g.statusSel, err = store.CreateSelector(wenyi.SelectorDesc{
+		ID: selectorStatusID, Name: "gallery.status-text",
+		Dependencies: g.localizedDeps(
+			wenyi.SelectorDep{Slice: slice, Key: keyStatusMsg},
+			wenyi.SelectorDep{Slice: slice, Key: keyStatusArg1},
+			wenyi.SelectorDep{Slice: slice, Key: keyStatusArg2},
+			wenyi.SelectorDep{Slice: slice, Key: keyStatusNum},
+		),
+		Compute: func() (wenyi.Value, error) {
+			return wenyi.StringValue(g.statusDisplayText(g.statusFromStore())), nil
+		},
+	}); err != nil {
+		return fmt.Errorf("create status selector: %w", err)
 	}
 	return nil
 }
@@ -555,13 +701,30 @@ func (g *gallery) transaction(fn func(*wenyi.StoreTx) error) {
 	}
 }
 
-func (g *gallery) setStatus(text string) {
-	if len(text) > 74 {
-		text = text[:71] + "..."
+func (g *gallery) statusValues(st statusValue, text string) []wenyi.AppValue {
+	return []wenyi.AppValue{
+		{Key: keyStatus, Value: wenyi.StringValue(text)},
+		{Key: keyStatusMsg, Value: wenyi.StringValue(st.Key)},
+		{Key: keyStatusArg1, Value: wenyi.StringValue(st.Arg1)},
+		{Key: keyStatusArg2, Value: wenyi.StringValue(st.Arg2)},
+		{Key: keyStatusNum, Value: wenyi.FloatValue(st.Num)},
 	}
+}
+
+func (g *gallery) setStatus(st statusValue) {
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(text))
+		return g.setStatusTx(tx, st, text)
 	})
+}
+
+func (g *gallery) setStatusTx(tx *wenyi.StoreTx, st statusValue, text string) error {
+	for _, entry := range g.statusValues(st, text) {
+		if err := tx.Set(g.slice, entry.Key, entry.Value); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (g *gallery) sectionIndex() int {
@@ -582,12 +745,14 @@ func (g *gallery) requestSection(index int) {
 	if index == g.sectionIndex() {
 		return
 	}
-	meta := sectionCatalog[index]
+	id := sectionID(index)
+	st := g.loc.statusViewing(id)
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keySection, wenyi.IntValue(int64(index))); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusViewing(meta.Nav)))
+		return g.setStatusTx(tx, st, text)
 	})
 	g.pendingSection = true
 }
@@ -869,18 +1034,64 @@ func (g *gallery) advance(dt float64) {
 			g.resizeFrames = 0
 		}
 	}
-	switch {
-	case g.pendingPalette:
+	rebuild := false
+	if g.pendingLocale {
+		g.pendingLocale = false
+		g.applyLocaleState()
+		rebuild = true
+	}
+	if g.pendingPalette {
 		g.pendingPalette = false
-		g.rebuildView()
-	case g.pendingSection:
+		rebuild = true
+	}
+	if g.pendingSection {
 		g.pendingSection = false
-		g.rebuildView()
-	case g.pendingReflow:
+		rebuild = true
+	}
+	if g.pendingReflow {
 		g.pendingReflow = false
 		g.resizeFrames = 0
+		rebuild = true
+	}
+	if rebuild {
 		g.rebuildView()
 	}
+}
+
+// applyLocaleState refreshes store fields that cache translated defaults
+// (status text, default dialog name, default keyed items) after a locale
+// switch. It runs from the deferred advance step, never from inside the native
+// subscription callback, so the locale transaction stays a single commit.
+func (g *gallery) applyLocaleState() {
+	updates := make([]wenyi.AppValue, 0, g.initialItems+2)
+	status := g.statusDisplayText(g.statusFromStore())
+	if status != g.sliceString(keyStatus) {
+		updates = append(updates, wenyi.AppValue{Key: keyStatus, Value: wenyi.StringValue(status)})
+	}
+	newDefault := g.loc.dialogDefaultName()
+	if g.defaultDialog != newDefault {
+		if g.sliceString(keyDialogName) == g.defaultDialog {
+			updates = append(updates, wenyi.AppValue{Key: keyDialogName, Value: wenyi.StringValue(newDefault)})
+		}
+		g.defaultDialog = newDefault
+	}
+	tags := g.loc.initialTagTexts(g.initialItems)
+	for i := 0; i < len(tags); i++ {
+		if g.sliceString(tagKey(i)) != tags[i] {
+			updates = append(updates, wenyi.AppValue{Key: tagKey(i), Value: wenyi.StringValue(tags[i])})
+		}
+	}
+	if len(updates) == 0 {
+		return
+	}
+	g.transaction(func(tx *wenyi.StoreTx) error {
+		for _, entry := range updates {
+			if err := tx.Set(g.slice, entry.Key, entry.Value); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func absFloat(v float32) float32 {
@@ -1174,11 +1385,13 @@ func (g *gallery) onNameChanged(value string) {
 	if err != nil || cur.String == value {
 		return
 	}
+	st := g.loc.statusProfileUpdated()
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyName, wenyi.StringValue(value)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusProfileUpdated()))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1187,11 +1400,13 @@ func (g *gallery) onEmailChanged(value string) {
 	if err != nil || cur.String == value {
 		return
 	}
+	st := g.loc.statusProfileUpdated()
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyEmail, wenyi.StringValue(value)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusProfileUpdated()))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1200,11 +1415,13 @@ func (g *gallery) onEndpointChanged(value string) {
 	if err != nil || cur.String == value {
 		return
 	}
+	st := g.loc.statusEndpointUpdated()
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyEndpoint, wenyi.StringValue(value)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusEndpointUpdated()))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1213,11 +1430,13 @@ func (g *gallery) onReleaseNotesChanged(value string) {
 	if err != nil || cur.String == value {
 		return
 	}
+	st := g.loc.statusReleaseNotesUpdated()
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyReleaseNotes, wenyi.StringValue(value)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusReleaseNotesUpdated()))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1226,19 +1445,20 @@ func (g *gallery) onWelcomeChanged(v bool) {
 	if err != nil || cur.Bool == v {
 		return
 	}
-	status := statusWelcomeHidden()
+	st := g.loc.statusWelcomeHidden()
 	if v {
-		status = statusWelcomeShown()
+		st = g.loc.statusWelcomeShown()
 	}
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyWelcome, wenyi.BoolValue(v)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(status))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
-func (g *gallery) onDensityChanged(v bool, density int64, label string) {
+func (g *gallery) onDensityChanged(v bool, density int64, labelKey string) {
 	if !v {
 		return
 	}
@@ -1246,11 +1466,13 @@ func (g *gallery) onDensityChanged(v bool, density int64, label string) {
 	if err != nil || cur.Int64 == density {
 		return
 	}
+	st := g.loc.statusDensity(labelKey)
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyDensity, wenyi.IntValue(density)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusDensity(label)))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1259,11 +1481,13 @@ func (g *gallery) onNotificationsChanged(v bool) {
 	if err != nil || cur.Bool == v {
 		return
 	}
+	st := g.loc.statusNotifications(v)
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyNotifications, wenyi.BoolValue(v)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusNotifications(v)))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1272,11 +1496,13 @@ func (g *gallery) onSmallSwitchChanged(v bool) {
 	if err != nil || cur.Bool == v {
 		return
 	}
+	st := g.loc.statusSmallSwitch(v)
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keySmallSwitch, wenyi.BoolValue(v)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusSmallSwitch(v)))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1291,11 +1517,13 @@ func (g *gallery) onQuotaChanged(v float64) {
 	if err != nil || math.Abs(cur.Float64-v) < 1e-9 {
 		return
 	}
+	st := g.loc.statusQuota(int(math.Round(v)))
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyQuota, wenyi.FloatValue(v)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusQuota(int(math.Round(v)))))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1309,6 +1537,27 @@ func (g *gallery) togglePalette() {
 		return tx.Set(g.slice, keyDark, wenyi.BoolValue(next))
 	})
 	g.pendingPalette = true
+}
+
+// toggleLanguage switches the owned i18n service in one native transaction.
+// The native locale subscription stages a deferred rebuild of all static copy;
+// selectors and bindings observe the locale store key directly.
+func (g *gallery) toggleLanguage() {
+	if g.i18n == nil {
+		return
+	}
+	current, err := g.i18n.CurrentLocale()
+	if err != nil {
+		g.record(err)
+		return
+	}
+	target := localeChinese
+	if current.Language() == "zh" {
+		target = localeEnglish
+	}
+	if err := g.i18n.SetLocale(target); err != nil {
+		g.record(err)
+	}
 }
 
 func (g *gallery) openDialog() {
@@ -1337,17 +1586,19 @@ func (g *gallery) onDialogNativeClosed() {
 func (g *gallery) confirmCreate() {
 	name := strings.TrimSpace(g.sliceString(keyDialogName))
 	if name == "" {
-		name = dialogFallbackName
+		name = g.loc.dialogFallbackName()
 	}
 	count := int(g.sliceInt(keyTagCount))
 	if count < 0 {
 		count = 0
 	}
+	st := g.loc.statusCreated(name)
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyDialogOpen, wenyi.BoolValue(false)); err != nil {
 			return err
 		}
-		if err := tx.Set(g.slice, keyStatus, wenyi.StringValue(statusCreated(name))); err != nil {
+		if err := g.setStatusTx(tx, st, text); err != nil {
 			return err
 		}
 		if count < maxGalleryTags {
@@ -1364,21 +1615,24 @@ func (g *gallery) confirmCreate() {
 }
 
 func (g *gallery) cancelDialog() {
+	st := g.loc.statusDialogCanceled()
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyDialogOpen, wenyi.BoolValue(false)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusDialogCanceled()))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
 func (g *gallery) onTabSelected(index int) {
-	label := tabLabelAt(index)
+	st := g.loc.statusTab(index)
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyTabIndex, wenyi.IntValue(int64(index))); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusViewing(label)))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
@@ -1388,6 +1642,8 @@ func (g *gallery) stepProgress() {
 	index := int(g.sliceInt(keyStepIndex))
 	nextIndex := (index + 1) % len(stepValues)
 	next := stepValues[nextIndex]
+	st := g.loc.statusStep(int(math.Round(next * 100)))
+	text := g.statusDisplayText(st)
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		if err := tx.Set(g.slice, keyStepIndex, wenyi.IntValue(int64(nextIndex))); err != nil {
 			return err
@@ -1395,41 +1651,47 @@ func (g *gallery) stepProgress() {
 		if err := tx.Set(g.slice, keyStepProgress, wenyi.FloatValue(next)); err != nil {
 			return err
 		}
-		return tx.Set(g.slice, keyStatus, wenyi.StringValue(statusStep(int(math.Round(next*100)))))
+		return g.setStatusTx(tx, st, text)
 	})
 }
 
 func (g *gallery) resetAll() {
+	tags := g.loc.initialTagTexts(g.initialItems)
+	st := g.loc.statusReset()
+	text := g.statusDisplayText(st)
+	dialogDefault := g.loc.dialogDefaultName()
 	g.transaction(func(tx *wenyi.StoreTx) error {
 		sets := []wenyi.AppValue{
-			{Key: keyName, Value: wenyi.StringValue(formNameValue)},
-			{Key: keyEmail, Value: wenyi.StringValue(formEmailValue)},
-			{Key: keyEndpoint, Value: wenyi.StringValue(formEndpointValue)},
+			{Key: keyName, Value: wenyi.StringValue(g.loc.formNameValue())},
+			{Key: keyEmail, Value: wenyi.StringValue(g.loc.formEmailValue())},
+			{Key: keyEndpoint, Value: wenyi.StringValue(g.loc.formEndpointValue())},
 			{Key: keyReleaseNotes, Value: wenyi.StringValue("")},
 			{Key: keyWelcome, Value: wenyi.BoolValue(true)},
 			{Key: keyNotifications, Value: wenyi.BoolValue(true)},
 			{Key: keySmallSwitch, Value: wenyi.BoolValue(false)},
 			{Key: keyDensity, Value: wenyi.IntValue(0)},
 			{Key: keyQuota, Value: wenyi.FloatValue(62)},
-			{Key: keyStatus, Value: wenyi.StringValue(statusReset)},
 			{Key: keyDialogOpen, Value: wenyi.BoolValue(false)},
-			{Key: keyDialogName, Value: wenyi.StringValue(dialogDefaultName)},
+			{Key: keyDialogName, Value: wenyi.StringValue(dialogDefault)},
 			{Key: keyDialogPin, Value: wenyi.BoolValue(true)},
 			{Key: keyDialogNotify, Value: wenyi.BoolValue(false)},
 			{Key: keyStepIndex, Value: wenyi.IntValue(0)},
 			{Key: keyStepProgress, Value: wenyi.FloatValue(0.62)},
 			{Key: keyUpdateProgress, Value: wenyi.FloatValue(0.45)},
-			{Key: keyTagCount, Value: wenyi.IntValue(int64(len(initialTagTexts())))},
+			{Key: keyTagCount, Value: wenyi.IntValue(int64(len(tags)))},
 		}
 		for _, entry := range sets {
 			if err := tx.Set(g.slice, entry.Key, entry.Value); err != nil {
 				return err
 			}
 		}
+		if err := g.setStatusTx(tx, st, text); err != nil {
+			return err
+		}
 		for i := 0; i < maxGalleryTags; i++ {
 			text := ""
-			if initial := initialTagTexts(); i < len(initial) {
-				text = initial[i]
+			if i < len(tags) {
+				text = tags[i]
 			}
 			if err := tx.Set(g.slice, tagKey(i), wenyi.StringValue(text)); err != nil {
 				return err
@@ -1437,6 +1699,7 @@ func (g *gallery) resetAll() {
 		}
 		return nil
 	})
+	g.defaultDialog = dialogDefault
 	g.reconcileTags()
 }
 
