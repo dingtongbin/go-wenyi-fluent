@@ -77,24 +77,47 @@ func (k *Kit) TextArea(parent *wenyi.Element, value string, opts ...TextAreaOpti
 	return k.buildTextArea(parent, props, k.fontsFor(parent))
 }
 
+// addValidationIcon paints the Fluent error indicator inside the field's
+// right edge. Absolute children are positioned from the field's content box,
+// so right is passed as a negative offset that accounts for the field's right
+// padding and border when a wider invalid padding is active.
+func addValidationIcon(parent *wenyi.Element, p Palette, top, right float32) {
+	const size = float32(16)
+	canvas, err := wenyi.NewCanvas(parent, wenyi.NewStyle().
+		Absolute().Right(right).Top(top).
+		Width(size).Height(size).
+		ZIndex(1))
+	if err != nil || canvas == nil {
+		return
+	}
+	_ = canvas.Update(func(d *wenyi.CanvasDraw) {
+		overlayFillCircle(d, size/2, size/2, size/2, p.PaletteRedBackground3)
+		overlayFillRect(d, size/2-1, 3.4, 2, 5.6, 1, p.ForegroundOnBrand)
+		overlayFillCircle(d, size/2, 11.7, 0.95, p.ForegroundOnBrand)
+	})
+}
+
 func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *runtimeFonts) *wenyi.Element {
+	p := k.design.Palette
 	size := normalizeSize(props.Size)
 	recipe := k.design.InputRecipe(size)
 	colors := recipe.States
 	borderColor := colors.Rest.Border
 	hoverColor := colors.Hover.Border
 	focusColor := colors.Focus.Border
+	padRight := recipe.PaddingRight
 	if props.Invalid {
 		borderColor = colors.Invalid.Border
 		hoverColor = colors.Invalid.Border
 		focusColor = colors.Invalid.Border
+		padRight += 20
 	}
 
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		Height(recipe.Height).
-		PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, recipe.PaddingLeft).
+		PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom, recipe.PaddingLeft).
 		MinWidth(recipe.MinWidth).
 		Background(colors.Rest.Background).
 		BorderWidth(recipe.BorderWidth).
@@ -138,6 +161,13 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 			_ = el.SetTextStyle(roleStyle(recipe.Role, colors.Disabled.Foreground, fonts))
 		}
 	})
+	if props.Invalid {
+		top := (recipe.Height - 16) / 2
+		if top < 0 {
+			top = 0
+		}
+		addValidationIcon(el, p, top, -(padRight + recipe.BorderWidth - 8))
+	}
 	if props.OnChange != nil {
 		cb := props.OnChange
 		_, _ = el.OnTextInput(func(delta string) {
@@ -176,11 +206,15 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 		hoverColor = states.Invalid.Border
 		focusColor = states.Invalid.Border
 	}
+	padRight := spec.PaddingH
+	if props.Invalid {
+		padRight += 20
+	}
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
 		MinHeight(height).
 		MaxHeight(maxHeight).
-		PaddingTRBL(spec.PaddingV, spec.PaddingH, spec.PaddingV, spec.PaddingH).
+		PaddingTRBL(spec.PaddingV, padRight, spec.PaddingV, spec.PaddingH).
 		MinWidth(metrics.MinWidth).
 		Background(states.Rest.Background).
 		BorderWidth(metrics.BorderWidth).
@@ -225,6 +259,9 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 			_ = el.SetTextStyle(roleStyle(spec.Role, states.Disabled.Foreground, fonts))
 		}
 	})
+	if props.Invalid {
+		addValidationIcon(el, k.design.Palette, 10, -(padRight + metrics.BorderWidth - 8))
+	}
 	if props.OnChange != nil {
 		cb := props.OnChange
 		_, _ = el.OnTextInput(func(delta string) {
