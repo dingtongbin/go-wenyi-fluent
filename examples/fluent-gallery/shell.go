@@ -138,8 +138,14 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 	g.view.statusText = status
 	g.bindSelector(status, wenyi.PropText, g.statusSel)
 
+	// WinUI 3 CommandBar-like hierarchy: one accent action (New item) and
+	// quiet subtle actions for the secondary commands, separated from the
+	// status area by a 1px hairline.
+	g.newRawColumn(bar, wenyi.NewStyle().
+		Display(wenyi.DisplayColumn).Width(fluent.StrokeThin).Height(20).
+		Background(p.Stroke2).FlexShrink(0))
 	reset := g.buttonInstance(bar, g.loc.actionReset(),
-		fluent.ButtonOutline,
+		fluent.ButtonSubtle,
 		fluent.Icon(fluent.IconRefresh),
 		fluent.OnClick(func(*wenyi.Element) { g.resetAll() }),
 	)
@@ -151,13 +157,13 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 	)
 	g.view.newItemButton = newItem
 	palette := g.buttonInstance(bar, g.loc.paletteActionLabel(g.dark),
-		fluent.ButtonOutline,
+		fluent.ButtonSubtle,
 		fluent.Icon(fluent.IconContrast),
 		fluent.OnClick(func(*wenyi.Element) { g.togglePalette() }),
 	)
 	g.view.paletteButton = palette
 	language := g.buttonInstance(bar, g.loc.languageToggleLabel(),
-		fluent.ButtonOutline,
+		fluent.ButtonSubtle,
 		fluent.Icon(fluent.IconGlobe),
 		fluent.OnClick(func(*wenyi.Element) { g.toggleLanguage() }),
 	)
@@ -340,12 +346,19 @@ type tileSpec struct {
 // the demo builder receives the exact content width for nested grids.
 func (g *gallery) tileCard(parent *wenyi.Element, spec tileSpec, width float32) *wenyi.Element {
 	p := g.kit.Palette()
+	// Windows 11 Settings-style flat card: Background1 surface, 8px overlay
+	// radius, 1px WinUI CardStrokeColorDefaultSolid hairline and no resting
+	// shadow (elevation is reserved for floating surfaces and the elevation
+	// samples on Foundations).
 	_, card := g.cardInstance(parent,
 		fluent.CardFilled,
 		fluent.SizeLarge,
 		fluent.Grow(),
 		fluent.Padding(tilePadding),
 		fluent.Gap(fluent.SpacingM),
+		fluent.Radius(fluent.RadiusXLarge),
+		fluent.Border(fluent.StrokeThin, p.WinUI().CardStrokeSolid),
+		fluent.Elevation(0),
 	)
 	if card.Valid() && spec.ID != "" {
 		_ = card.SetDebugName("tile." + spec.ID)

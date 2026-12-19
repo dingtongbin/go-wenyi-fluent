@@ -65,7 +65,8 @@ func (g *gallery) buildProgressPage(parent *wenyi.Element) {
 		Build: func(demo *wenyi.Element, _ float32) {
 			row := g.row(demo, fluent.Gap(fluent.SpacingM), fluent.AlignItems(wenyi.AlignCenter))
 			g.rowLabel(row, g.loc.progressIndeterminateLabel(), 92)
-			g.progressBar(row, 0, fluent.Indeterminate(), fluent.ProgressThicknessLarge, fluent.Grow())
+			g.view.indeterminateBar = g.progressBarInstance(row, 0,
+				fluent.Indeterminate(), fluent.ProgressThicknessLarge, fluent.Grow())
 
 			verticals := g.row(demo, fluent.Gap(fluent.SpacingXL), fluent.AlignItems(wenyi.AlignCenter))
 			for _, item := range []struct {

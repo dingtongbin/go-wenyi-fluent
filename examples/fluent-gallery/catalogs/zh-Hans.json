@@ -282,7 +282,7 @@
   "progress.determinate.purpose": "色调与粗细配方：品牌和错误为 4px，成功和警告为 2px。",
   "progress.determinate.title": "确定进度",
   "progress.indeterminate.label": "不确定",
-  "progress.indeterminate.purpose": "不确定进度条使用确定性 32% 品牌段；垂直进度条从底边向上增长。",
+  "progress.indeterminate.purpose": "不确定进度条在运行时粗粒度计时滴答中平移 32% 品牌色段；垂直进度条从底边向上增长。",
   "progress.indeterminate.title": "不确定与垂直进度",
   "progress.inverted.caption": "品牌表面上的反色加载指示器",
   "progress.spinners.caption": "加载指示器在每个渲染帧通过 Tick(dt) 推进。",

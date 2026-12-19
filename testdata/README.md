@@ -17,3 +17,18 @@ The JSON file retains upstream token names and resolved CSS color/geometry
 literals. It contains no Microsoft source code beyond the resolved token values
 and the official OpenAPI-style token names; `@fluentui/tokens` is distributed
 under the MIT license. The `fluent` Go module itself is Apache-2.0.
+
+`winui3_resources_ref.json` in this directory holds the Windows 11 WinUI 3
+theme resource colors used by `Palette.WinUI()` (surface, chrome, focus and
+InfoBar severity brushes):
+
+- Upstream project: [`microsoft/microsoft-ui-xaml`](https://github.com/microsoft/microsoft-ui-xaml)
+- Upstream commit inspected: `1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9`
+  (main branch, retrieved 2026-12-19)
+- Upstream files: `controls/dev/CommonStyles/Common_themeresources_any.xaml`,
+  `controls/dev/CommonStyles/ContentDialog_themeresources.xaml`,
+  `controls/dev/CommonStyles/ToolTip_themeresources.xaml` and
+  `controls/dev/InfoBar/InfoBar_themeresources.xaml` (MIT license)
+- Values keep the XAML `#AARRGGBB` literal form so tests parse alpha-first
+  directly. `winui_resources_internal_test.go` verifies every
+  `WinUIResources` field for both palettes against this file.

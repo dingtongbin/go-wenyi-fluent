@@ -5,10 +5,11 @@ by the `github.com/dingtongbin/go-wenyi-fluent` component kit, the explicit
 design-system mechanism built on them, the exact values adopted, and the places
 where the public wenyi C ABI prevents a literal 1:1 rendering. The visual
 target is **Windows 11 WinUI 3 built on Fluent 2** (official
-`@fluentui/tokens`, WinUI 3 control geometry, Segoe Fluent Icons and Segoe UI
-Variable), not hand-written approximations or the older Fluent 1 / Fabric
-styling used by the prior-art C++ kit. There is no `Theme`, theme token,
-theme scope, ambient palette/design or theme switching in any layer.
+`@fluentui/tokens`, official Windows 11 WinUI 3 theme resource colors, WinUI 3
+control geometry, Segoe Fluent Icons and Segoe UI Variable), not hand-written
+approximations or the older Fluent 1 / Fabric styling used by the prior-art
+C++ kit. There is no `Theme`, theme token, theme scope, ambient palette/design
+or theme switching in any layer.
 
 ## 1. Upstream sources inspected
 
@@ -22,6 +23,26 @@ theme scope, ambient palette/design or theme switching in any layer.
   `D:\code\wenyi\build\fluent_theme_ref.json` (generated from the resolved
   `webLightTheme` and `webDarkTheme` token maps plus the official
   `typographyStyles` role map).
+- WinUI 3 repository: <https://github.com/microsoft/microsoft-ui-xaml>,
+  `main` at commit
+  [`1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9`](https://github.com/microsoft/microsoft-ui-xaml/commit/1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9)
+  (retrieved **2026-12-19**). Resolved resource literals are copied into
+  `testdata/winui3_resources_ref.json` from:
+  - `controls/dev/CommonStyles/Common_themeresources_any.xaml` — `TextFillColor*`,
+    `LayerFillColor*`, `CardBackgroundFillColor*`, `CardStrokeColor*`,
+    `SurfaceStrokeColor*`, `DividerStrokeColorDefault`, `SolidBackgroundFillColor*`,
+    `ControlFillColor*`, `ControlStrokeColor*`, `ControlStrong*`, `SubtleFillColor*`,
+    `FocusStrokeColor*`, `SystemFillColor*` and `SystemFillColor*Background`.
+  - `controls/dev/CommonStyles/ContentDialog_themeresources.xaml` — dialog
+    background `SolidBackgroundFillColorBase`, content `LayerFillColorAlt`,
+    border `SurfaceStrokeColorDefault`, separator `CardStrokeColorDefault`,
+    24px padding, 548px max width, 8px overlay radius, 8px button spacing.
+  - `controls/dev/CommonStyles/ToolTip_themeresources.xaml` — 320px max width,
+    9/6/9/8 padding, 1px `SurfaceStrokeColorFlyout` border, 12px text.
+  - `controls/dev/InfoBar/InfoBar_themeresources.xaml` and `InfoBar.xaml` —
+    severity backgrounds (`SystemFillColor*Background`), `CardStrokeColorDefault`
+    border, 48px min height, `InfoBarIconBackgroundGlyph` `F136` with
+    `F13F`/`F13D`/`F13C`/`F13E` inner glyphs and `TextFillColorInverse`.
 
 Raw GitHub URLs for the token sources (commit `ec1e6369...`):
 
@@ -64,15 +85,17 @@ research directory (not vendored).
 | Tabs (small/medium/large heights, underline indicator, transparent slots) | `react-tabs/library/src/components/Tab/useTabStyles.styles.ts`, `.../TabList/useTabListStyles.styles.ts` |
 | Divider (default/brand/subtle/strong, 12px inset) | `react-divider/library/src/components/Divider/useDividerStyles.styles.ts` |
 | Field (label + hint/validation typography & spacing) | `react-field/library/src/components/Field/useFieldStyles.styles.ts` |
-| Tooltip (max-width 240, 4/11/6/11 padding, radius 4, Caption1, inverted variant) | `react-tooltip/library/src/components/Tooltip/useTooltipStyles.styles.ts` |
-| InfoBar (tinted surface, 1px tone border, 20px semantic icon, growing title/message column, 24px dismiss) | WinUI 3 InfoBar + `react-message-bar/library/src/components/MessageBar/useMessageBarStyles.styles.ts` |
+| Tooltip (Fluent web radius 4, Caption1, inverted variant; WinUI 3 320px max width, 9/6/9/8 padding, `SurfaceStrokeColorFlyout` border) | `react-tooltip/library/src/components/Tooltip/useTooltipStyles.styles.ts` + `controls/dev/CommonStyles/ToolTip_themeresources.xaml` |
+| InfoBar (WinUI 3 severity surfaces, 48px min height, 1px `CardStrokeColorDefault` border, 16px layered filled severity icon, growing title/message column, 28px subtle dismiss) | `controls/dev/InfoBar/InfoBar_themeresources.xaml` + `InfoBar.xaml` (compared with `react-message-bar/library/src/components/MessageBar/useMessageBarStyles.styles.ts`) |
 | System icon glyphs (Add/Edit/Delete/More/Refresh/Dismiss/Info/Completed/Warning/Error/...) | Microsoft Segoe Fluent Icons glyph table (`learn.microsoft.com/windows/apps/design/iconography/segoe-fluent-icons-font`) |
 
-`InfoBar` is a WinUI 3 InfoBar-style composition built from the official
-status tokens (`colorStatusSuccess*`, `colorStatusWarning*`,
-`colorStatusDanger*`) and brand tokens for the informational tone. It is not a
-line-for-line port of a single upstream style file; this is noted so the claim
-stays precise.
+`InfoBar` follows the WinUI 3 InfoBar template resources (severity
+`SystemFillColor*Background` fills, `CardStrokeColorDefault` border, `F136` +
+`F13F`/`F13E`/`F13C`/`F13D` layered glyphs, `TextFillColorInverse` inner glyph)
+with the kit's stretched text column for wrapping; the informational icon uses
+the explicit palette brand accent in place of the user-configurable system
+accent. It is not a line-for-line port of a single upstream style file; this is
+noted so the claim stays precise.
 
 ## 2. Resolved tokens adopted
 
@@ -110,6 +133,43 @@ field and every geometry/typography/shadow constant against that JSON.
 and shadow colors), including transparent/alpha tokens such as
 `colorSubtleBackground` (`transparent` = alpha 0) and RGBA literals rounded
 half-up to 8-bit alpha (for example `rgba(...,0.7)` → alpha `179`).
+
+### Windows 11 WinUI 3 resource colors
+
+`Palette.WinUI()` exposes the resolved Windows 11 WinUI 3 theme resource colors
+for surface, chrome, focus and InfoBar severity rendering. It is a pure
+function of the explicit `Palette` value (`Dark == false` selects the WinUI
+`Light` dictionary, `Dark == true` selects the `Default`/dark dictionary), so
+there is no ambient theme, global lookup or extra mutable state. The web palette
+tokens remain the source for brand accents, typography roles, radii, shadows,
+control state recipes, status labels and Badges; `Palette.WinUI()` supplies the
+official WinUI 3 fills/strokes where the Windows 11 look differs from the web
+tokens. Every field is verified against
+`testdata/winui3_resources_ref.json` by `winui_resources_internal_test.go`.
+
+| WinUI 3 resource | Light | Dark (`Default`) | Used by |
+| --- | --- | --- | --- |
+| `TextFillColorPrimary` / `Secondary` / `Tertiary` | `#E4000000` / `#9E000000` / `#72000000` | `#FFFFFF` / `#C5FFFFFF` / `#87FFFFFF` | Dialog and InfoBar text |
+| `CardBackgroundFillColorDefault` / `Secondary` | `#B3FFFFFF` / `#80F6F6F6` | `#0DFFFFFF` / `#08FFFFFF` | Exposed WinUI card fills |
+| `CardStrokeColorDefault` / `CardStrokeColorDefaultSolid` | `#0F000000` / `#EBEBEB` | `#19000000` / `#1C1C1C` | InfoBar border; gallery card hairline |
+| `SurfaceStrokeColorDefault` / `SurfaceStrokeColorFlyout` | `#66757575` / `#0F000000` | `#66757575` / `#33000000` | ContentDialog border; Tooltip border |
+| `LayerFillColorDefault` / `LayerFillColorAlt` | `#80FFFFFF` / `#FFFFFF` | `#4C3A3A3A` / `#0DFFFFFF` | Dialog content layer |
+| `SolidBackgroundFillColorBase` / `Secondary` / `Tertiary` | `#F3F3F3` / `#EEEEEE` / `#F9F9F9` | `#202020` / `#1C1C1C` / `#282828` | Dialog body/footer base |
+| `ControlFillColorDefault` / `Secondary` / `Tertiary` / `Disabled` | `#B3FFFFFF` / `#80F9F9F9` / `#4DF9F9F9` / `#4DF9F9F9` | `#0FFFFFFF` / `#15FFFFFF` / `#08FFFFFF` / `#0BFFFFFF` | Exposed WinUI control fills |
+| `ControlStrokeColorDefault` / `Secondary` / `Strong*` | `#0F000000` / `#29000000` / `#72000000` | `#12FFFFFF` / `#18FFFFFF` / `#8BFFFFFF` | Exposed WinUI control strokes/fills |
+| `SubtleFillColorSecondary` / `Tertiary` | `#09000000` / `#06000000` | `#0FFFFFFF` / `#0AFFFFFF` | Exposed WinUI subtle fills |
+| `FocusStrokeColorOuter` / `Inner` | `#E4000000` / `#B3FFFFFF` | `#FFFFFF` / `#B3000000` | Reference for WinUI focus visuals (kit rings use `colorStrokeFocus2` / `colorStrokeFocus1`) |
+| `SystemFillColorAttentionBackground` | `#80F6F6F6` | `#08FFFFFF` | InfoBar informational surface |
+| `SystemFillColorSuccess/Caution/CriticalBackground` | `#DFF6DD` / `#FFF4CE` / `#FDE7E9` | `#393D1B` / `#433519` / `#442726` | InfoBar severity surfaces |
+| `SystemFillColorSuccess/Caution/Critical` | `#0F7B0F` / `#9D5D00` / `#C42B1C` | `#6CCB5F` / `#FCE100` / `#FF99A4` | InfoBar severity icon fills |
+| `TextFillColorInverse` | `#FFFFFF` | `#E4000000` | InfoBar inner severity glyph |
+
+WinUI 3's `SystemFillColorAttentionBrush` (InfoBar informational icon) and
+`AccentFillColorDefaultBrush` resolve to the user-configurable Windows system
+accent color, which the public wenyi API does not expose. The kit therefore
+uses its explicit palette brand accent (`BrandBackground` in light,
+`CompoundBrandBackground` in dark) for informational icons and controls. This
+is documented as a remaining fidelity gap in §4.
 
 ### Geometry, spacing, strokes, radii
 
@@ -177,6 +237,18 @@ type Design struct {
   button/input/textarea/choice/switch/slider/progress/spinner/badge/card/tabs/
   field/infobar/dialog/tooltip/divider metrics, focus ring width (2px) and
   elevation levels.
+- Focus visuals compose the Windows 11 WinUI 3 double ring (2px outer
+  `colorStrokeFocus2` over a 1px inner `colorStrokeFocus1`) with two nested
+  paint-only absolute containers attached to each control. The overlay is
+  hidden until the native `OnFocusChange` event fires, resizes itself from the
+  control's current layout (refreshed on hover/press release while focused),
+  and draws the ring inside the control's border box without changing the
+  control's resting border width, layout or label position. Buttons, IconButtons,
+  Tabs, interactive Cards, Checkbox, Radio, Switch and Slider use this overlay;
+  the native focus state keeps its resting border geometry as a 1px fallback.
+- WinUI 3 resource chrome: InfoBar, ContentDialog, Tooltip and the gallery's
+  flat example cards use `Palette.WinUI()` values (see §2) for their surfaces,
+  borders, severity fills and segmented command space.
 - `ControlRecipe` + `ControlStates` resolve geometry and
   rest/hover/pressed/disabled/focus/invalid colors from the Design
   (`ButtonRecipe`, `InputRecipe`, `TabRecipe`, `ChoiceRecipe`, `SwitchRecipe`).
@@ -215,23 +287,23 @@ Design metrics.
 | Component | wenyi base | Fluent recipe details |
 | --- | --- | --- |
 | `Text` | native `Text` | Role font size/line height/weight from `Typography`, Foreground1 default, wrap and align options; vertical-container text uses width:100% so painting wraps |
-| `Button`, `IconButton` | native `Button` | Shared `ButtonRecipe`: heights 24/32/40, min widths 64/96/96, paddings 3/8, 5/12, 8/16, radius 4, 1px border, roles Caption1 / Body1Strong / Subtitle2, icon sizes 16/20/24, icon gaps 4/6/6; primary/secondary/subtle/outline/transparent state recipes; icon+label content composes an icon-font glyph and label node inside the native Button and compensates the core 6px internal gap |
-| `TextBox`, `TextArea` | native `Input`, `TextArea` | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; outline border, hover, disabled, invalid and 2px bottom brand/invalid focus underline; `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights |
-| `Checkbox`, `Radio` | native `Checkbox`, `Radio` + Canvas overlay | Shared 24/32/40px control rows, 16/20/24px indicators starting 8px from the edge, 8px visual gap; Checkbox radius 2 with a 14px (medium) icon-font check or minus glyph when an icon font loads (vector fallback otherwise); Radio ring + 0.625 scale brand dot; label colors Foreground3→Foreground2→Foreground1, disabled ForegroundDisabled; 2px transparent focus border reserved in layout |
-| `Switch` | native `Toggle` + Canvas overlay | Shared 24/32/40px rows; 40×20 medium (18px thumb), 32×16 small (14px thumb), 48×24 large (22px thumb) tracks, 1px inset, 8px label gap; compound brand checked track, hover/pressed/disabled tokens; Canvas mask covers the core 34×18 intrinsic track including offset |
-| `Slider` | native `Range` + Canvas overlay | Shared 24/32/40px heights, 2/4/4px rails and 16/20/24px thumbs with 5/6/7px brand cores + white ring + 1px stroke for explicit widths (default 240px from metrics); rail progress ends exactly at the thumb center; 2px focus border ring reserves layout |
-| `ProgressBar` | native `ProgressBar` + absolute fill containers | Track Background6, radius 4, 2/4px thickness, brand/error/warning/success tones from the state recipe, bottom-anchored vertical fill, deterministic static indeterminate segment (32% horizontal / 30% vertical) |
+| `Button`, `IconButton` | native `Button` | Shared `ButtonRecipe`: heights 24/32/40, min widths 64/96/96, paddings 3/8, 5/12, 8/16, radius 4, 1px border, roles Caption1 / Body1Strong / Subtitle2, icon sizes 16/20/24, icon gaps 4/6/6; primary/secondary/subtle/outline/transparent state recipes; icon+label content composes an icon-font glyph and label node inside the native Button and compensates the core 6px internal gap; focus keeps the resting border width and adds the WinUI 3 2px+1px double focus ring overlay |
+| `TextBox`, `TextArea` | native `Input`, `TextArea` | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; outline border, hover, pressed, disabled, invalid and 2px bottom brand/invalid focus underline; `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights |
+| `Checkbox`, `Radio` | native `Checkbox`, `Radio` + Canvas overlay | Shared 24/32/40px control rows, 16/20/24px indicators starting 8px from the edge, 8px visual gap; Checkbox radius 2 with a 14px (medium) icon-font check or minus glyph when an icon font loads (vector fallback otherwise); Radio ring + 0.625 scale brand dot; label colors Foreground3→Foreground2→Foreground1, disabled ForegroundDisabled; 2px transparent focus border reserved in layout plus the WinUI 3 double focus ring overlay |
+| `Switch` | native `Toggle` + Canvas overlay | Shared 24/32/40px rows; 40×20 medium (18px thumb), 32×16 small (14px thumb), 48×24 large (22px thumb) tracks, 1px inset, 8px label gap; compound brand checked track, hover/pressed/disabled tokens; Canvas mask covers the core 34×18 intrinsic track including offset; WinUI 3 double focus ring overlay |
+| `Slider` | native `Range` + Canvas overlay | Shared 24/32/40px heights, 2/4/4px rails and 16/20/24px thumbs with 5/6/7px brand cores + white ring + 1px stroke for explicit widths (default 240px from metrics); rail progress ends exactly at the thumb center; 2px transparent focus border plus WinUI 3 double focus ring overlay |
+| `ProgressBar` | native `ProgressBar` + absolute fill containers | Track Background6, radius 4, 2/4px thickness, brand/error/warning/success tones from the state recipe, bottom-anchored vertical fill; indeterminate 32% horizontal / 30% vertical segment is advanced by the coarse runtime ticker (`RuntimeComponents.Tick`/`rc.Tick(dt)`) with a paint-only translate over a 1.2s linear cycle (direct scene bars keep the static start phase) |
 | `Spinner` | native `Spinner` + Canvas overlay | Sizes 16–44, 2/3/4px rings from SpinnerMetrics, BrandStroke2Contrast track + rotating 235° BrandStroke1 arc driven by tick value events |
 | `Badge` | Row + Row/Text composition | Metrics heights 16/20/24/32, min widths 16/20/24/32, paddings 4/6/6/8, icon sizes 10/12/16/20; pill/rounded/square; filled/tint/outline/ghost × brand/danger/success/warning/severe/important/informative/subtle; icon and label are separate font nodes |
 | `Divider` | native `Divider` | 1px NeutralStroke2 / BrandStroke1 / NeutralStroke3 / NeutralStroke1, optional 12px inset wrapper from DividerMetrics |
-| `Card` | Column container | Size padding 8/12/16 and radii 2/4/6; filled bg Background1 shadow4, filled-alternative Background2 shadow4, outline Stroke1, subtle transparent; interactive hover shadow8 and pressed styles, selected variant, 2px focus border |
+| `Card` | Column container | Size padding 8/12/16 and radii 2/4/6; filled bg Background1 shadow4, filled-alternative Background2 shadow4, outline Stroke1, subtle transparent; interactive hover shadow8 and pressed styles, selected variant, WinUI 3 double focus ring overlay (focus keeps the resting border width) |
 | `Surface` | Column container | Background1, radius 8, padding 16, shadow4 defaults from CardMetrics |
 | `Row`, `Column` | native `Row`, `Column` | Plain flex stacks with spacing/background/border/radius/grow options |
 | `Field` | Column composition | Body1Strong label with 2px vertical padding, 2px margin-bottom and optional `*`, Caption1 hint, Caption1 `PaletteRedForeground1` error text, 4px control-slot gap |
-| `InfoBar` | Column composition with absolute semantic icon + dismiss | WinUI 3 InfoBar / MessageBar recipe: tinted status surface, 1px tone border, 4px radius, 20px semantic Fluent icon (Info/Completed/Warning/Error) in the tone color, Body1Strong title, Body1 message in a direct stretched text column so wrapping grows the surface, 24px subtle dismiss icon button |
-| `Tabs` | native `Button` strip + lazy panel | Tab sizes 28/44/54, padding 6/6, 12/10, 16/10, underline heights 2/3/3px, insets 6/12px, regular→semibold selected roles (Caption1→Caption1Strong, Body1→Body1Strong, Body2→Subtitle2), real icon-font tab icons, 2px focus border, brand underline states, controller and callback |
-| `ContentDialog` | native `Modal` + scrim Container | Width 480 (max 600), padding 24, radius 8, shadow64, Subtitle1 title, Body1 message, optional body, right-aligned OK/Cancel buttons, scrim `BackgroundOverlay` synced with open/close events |
-| `Tooltip` | native `Tooltip` | Background1/Foreground1 or BackgroundStatic/ForegroundStaticInverted inverted, radius 4, padding 4/11/6/11, Caption1, max-width 240, shadow8 key layer, anchor/delay support |
+| `InfoBar` | Column composition with absolute semantic icon + dismiss | Windows 11 WinUI 3 InfoBar: `Palette.WinUI()` severity surface (`SystemFillColor*Background`, informational `SystemFillColorAttentionBackground`), 1px `CardStrokeColorDefault` border, 4px radius, 48px minimum height, 12/16 padding, 16px layered icon (`F136` filled circle in the severity/palette accent color plus `F13F`/`F13E`/`F13C`/`F13D` inner glyph in `TextFillColorInverse`, falling back to the deterministic outline icon without an icon font), Body1Strong title and Body1 message in `TextFillColorPrimary` inside a stretched text column so wrapping grows the surface, 28px subtle dismiss icon button |
+| `Tabs` | native `Button` strip + lazy panel | Tab sizes 28/44/54, padding 6/6, 12/10, 16/10, underline heights 2/3/3px, insets 6/12px, regular→semibold selected roles (Caption1→Caption1Strong, Body1→Body1Strong, Body2→Subtitle2), real icon-font tab icons, WinUI 3 double focus ring overlay, brand underline states, controller and callback |
+| `ContentDialog` | native `Modal` + scrim Container | Windows 11 WinUI 3 ContentDialog: width 480 (max 548), `SolidBackgroundFillColorBase` body and command space, `LayerFillColorAlt` content layer separated by a 1px `CardStrokeColorDefault` bottom border, 1px `SurfaceStrokeColorDefault` border, radius 8, shadow64, 24px padding, Subtitle1 title, Body1 message/body in `TextFillColorPrimary`, 24px padded command space with equal-width stretched Primary (left) and Secondary (right) 32px buttons separated by 8px, scrim `BackgroundOverlay` synced with open/close events |
+| `Tooltip` | native `Tooltip` | Background1/Foreground1 or BackgroundStatic/ForegroundStaticInverted inverted, radius 4, WinUI 3 padding 6/9/8/9, Caption1, max-width 320, 1px `SurfaceStrokeColorFlyout` border, shadow8 key layer, anchor/delay support |
 
 ## 4. Public wenyi core behaviors and documented fidelity gaps
 
@@ -264,14 +336,22 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    percentages) updated from `WY_EVENT_VALUE_CHANGED` (fired by `SetProgress`).
    The Spinner overlay arc redraws on the `WY_EVENT_VALUE_CHANGED` emitted by
    `Spinner.Tick`.
-3. **Indeterminate ProgressBar is a deterministic static segment.** It is
-   rendered as a 32% horizontal (30% vertical) brand segment on the track
-   because the native indeterminate animation emits no event and
-   `SetIndeterminate` does not dispatch `WY_EVENT_VALUE_CHANGED`; a Canvas or
-   child style cannot be synchronized with tick-only animation through the
-   public API. Create the bar with the `Indeterminate()` option; switching an
-   existing bar between determinate and indeterminate at runtime is not
-   observable and therefore not synchronized.
+3. **Indeterminate ProgressBar animation is runtime-tick driven.** The native
+   indeterminate animation emits no event and `SetIndeterminate` does not
+   dispatch `WY_EVENT_VALUE_CHANGED`, so a child overlay cannot observe the
+   native phase through the public API. Runtime ProgressBar instances therefore
+   register a coarse ticker with the runtime layer: `rc.Tick(inst, dt)` (and
+   the gallery's once-per-frame `advance(dt)`) advances the native root and then
+   translates the paint-only 32% horizontal / 30% vertical brand segment across
+   the remaining track over a 1.2s linear cycle. The ticker queries the bar's
+   committed layout to size the travel, so it stays aligned across resizes; it
+   performs one coarse style update per tick and no per-property Go sync. Direct
+   scene `Kit.ProgressBar` instances keep the deterministic static start phase
+   because the direct element API has no tick owner and ProgressBar emits no
+   tick event. Creating with `Indeterminate()` is supported; switching an
+   existing bar between determinate and indeterminate at runtime is still not
+   observable and not synchronized. WinUI 3's eased/growing indeterminate
+   motion is approximated by this linear travel segment.
 4. **Native Button label ink is forced at creation.** The core creates Button
    (and IconButton) labels with fixed `#202020` ink regardless of the host text
    style. The kit immediately calls `SetTextStyle` on the created Button to
@@ -290,20 +370,27 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    the visual icon+label group stays exactly centered inside the button box.
    Icon-only buttons and tabs put the icon glyph directly into the native label
    slot using the icon font handle.
-6. **Per-side border colors and multi-layer effects.** `wy_style` has one
-   `border_color` and per-side `border_width` values. TextBox/TextArea outline
-   states therefore use a uniform `colorNeutralStroke1` border (the official
-   bottom `colorNeutralStrokeAccessible` hover/pressed accent is not separately
-   paintable; hover uses the hover stroke token) and focus uses a 2px bottom
-   border (`BorderWidthTRBL(1,1,2,1)`) in `colorCompoundBrandStroke` while
-   keeping 1px side borders brand-colored. The `Invalid()` validation disc is a
-   paint-only Canvas overlay, while the focus underline stays on the native
-   Input. Focus rings for Buttons/Checkbox/Radio/Switch/Cards remain a 1px or
-   2px `colorStrokeFocus2` inset border; the official outer/inset box-shadow
-   double ring (notably Primary Button's black outer + white inner ring) still
-   cannot be expressed as a single `wy_style` border or inset shadow.
-   `Style.Shadow` supports one outer shadow layer; elevations apply the official
-   key layer, while `ShadowSpec` exposes both official ambient and key layers.
+6. **Per-side border colors, double focus rings and multi-layer effects.**
+   `wy_style` has one `border_color` and per-side `border_width` values.
+   TextBox/TextArea outline states therefore use a uniform
+   `colorNeutralStroke1` border (the official bottom
+   `colorNeutralStrokeAccessible` hover/pressed accent is not separately
+   paintable; hover and pressed use the corresponding uniform stroke tokens)
+   and focus uses a 2px bottom border (`BorderWidthTRBL(1,1,2,1)`) in
+   `colorCompoundBrandStroke` while keeping 1px side borders brand-colored.
+   The `Invalid()` validation disc is a paint-only Canvas overlay, while the
+   focus underline stays on the native Input. The WinUI 3 outer/inset double
+   focus visual is composed in the kit as a hidden overlay of two nested
+   absolute containers (2px outer `colorStrokeFocus2` plus 1px inner
+   `colorStrokeFocus1`) toggled by `OnFocusChange` for Buttons, IconButtons,
+   Tabs, interactive Cards, Checkbox, Radio, Switch and Slider; the native focus
+   state keeps the resting border width so focus never shifts layout. Limits:
+   the public focus event does not distinguish keyboard focus from pointer focus
+   (no `:focus-visible` equivalent), the overlay resizes from `Layout()` when
+   focus arrives and refreshes on hover/press while focused rather than on a
+   synchronous resize event, and `Style.Shadow` still supports one outer shadow
+   layer (elevations apply the official key layer while `ShadowSpec` exposes
+   both ambient and key layers).
 7. **Text wrapping requires an explicit style width.** The wenyi text painter
    computes wrap width as zero when `style.width` is `AUTO`, even if layout
    stretched the node. `Kit.Text` therefore applies `width: 100%` inside
@@ -311,8 +398,9 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    width inside a Row; callers can set `Width(px)` explicitly. InfoBar and
    Dialog texts are direct children of bounded 100%-width containers so their
    wrapped heights grow the surface. The native Tooltip internal label keeps
-   its intrinsic width under the 240px max-width; long tooltip copy may not
-   wrap — keep tooltips concise.
+   its intrinsic width under the 320px max-width; long tooltip copy may still
+   not wrap because the core's Tooltip label is not exposed as a composable
+   wrapping node — keep tooltips concise.
 8. **Segoe UI Variable / Segoe UI fonts.** `wy_text_style` has no weight or
    family field. Weight is carried by loading `SegUIVar.ttf` (regular, with
    `segoeui.ttf` fallback), `seguisb.ttf` and `segoeuib.ttf` through
@@ -335,10 +423,16 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    Modal (z-index 40) and toggles the scrim from native opened/closed lifecycle
    events. The scrim fills the dialog's **parent content box**, so dialogs that
    should dim the whole window must be parented to a full-window container
-   (the gallery does this). Title/message/body/buttons are composed children of
-   the Modal; native Modal provides viewport centering and Escape/cancel
-   semantics where supported by the core. The gallery does not claim custom
-   focus trapping beyond the native Modal behavior.
+   (the gallery does this). Title/message/body, the
+   `SolidBackgroundFillColorBase`/`LayerFillColorAlt` layers and the equal-width
+   command-space buttons are composed children of the Modal; native Modal
+   provides viewport centering and Escape/cancel semantics where supported by
+   the core. The public Modal substitutes a 12px padding when the style padding
+   is exactly zero; the kit sets a 0.01px modal padding so the WinUI 3 content
+   layer and footer reach the dialog border with their own 24px padding. The
+   gallery does not claim custom focus trapping beyond the native Modal
+   behavior, and ContentDialog's WinUI 3 app-scale animation (fade + 1.05→1.0
+   scale) is not reproduced because the public style API has no transitions.
 11. **Native Badge label ink is fixed dark.** Native Badge's internal label is
     forced to `#202020`, so the Fluent Badge is built from a Row + Text
     composition to allow white-on-brand, tinted and dark-theme labels while
@@ -375,38 +469,63 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     programmatic `SetIndeterminate` changes are not observable through a public
     event, so the overlay refreshes on the next checked/hover/focus/enabled
     event.
-17. **InfoBar uses a stretched text column.** Because the core measures a
-    wrapping Text child inside a flex Row at max-content width, the WinUI 3
-    InfoBar keeps its title/message Text nodes as direct children of the
-    stretched root column (with left/right padding reserving the icon and
-    dismiss slots) and places the semantic 20px icon and 24px dismiss
-    IconButton as absolute overlays. Wrapped messages therefore grow the
-    surface height correctly; there is no filled accent stripe or icon disc.
+17. **InfoBar uses a stretched text column and approximates the system accent.**
+    Because the core measures a wrapping Text child inside a flex Row at
+    max-content width, the WinUI 3 InfoBar keeps its title/message Text nodes as
+    direct children of the stretched root column (with left/right padding
+    reserving the 16px icon and 28px dismiss slots) and places the layered 16px
+    icon (`F136` circle plus inner severity glyph) and subtle dismiss IconButton
+    as absolute overlays. Wrapped messages therefore grow the surface height
+    correctly. WinUI 3's informational icon uses `SystemFillColorAttentionBrush`
+    (the user's system accent color), which is not exposed by the public wenyi
+    API; the kit uses the explicit palette brand accent instead. WinUI 3's
+    horizontal InfoBarPanel mode (title and message inline when wide) is not
+    reproduced; title and message always stack with a 2px gap.
+18. **WinUI 3 system accent, Mica/Acrylic and app-window chrome are out of
+    scope.** The public wenyi style API paints solid fills and one outer shadow
+    layer; it exposes no backdrop blur, noise texture, Mica/Acrylic host
+    material, window title bar customization or system accent color. The kit
+    approximates layered WinUI 3 neutrals with the explicit palette and
+    `Palette.WinUI()` resource values (for example the gallery's flat cards use
+    `Background1` + 1px `CardStrokeColorDefaultSolid` and no resting shadow) and
+    keeps brand fills on the explicit Fluent 2 palette tokens rather than the
+    Windows system accent ramp.
 
 ## 5. Verification
 
 `palette_internal_test.go` verifies every resolved Palette field (light and
 dark), the global geometry/token constants, all 17 typography roles, and all
 six shadow levels against `testdata/fluent_theme_ref.json`.
+`winui_resources_internal_test.go` verifies every `Palette.WinUI()` field for
+both palettes against the official WinUI 3 resource literals in
+`testdata/winui3_resources_ref.json` (including provenance metadata).
 `design_internal_test.go` verifies the shared 24/32/40 control ramp, WinUI 3
-choice/switch/progress/card/tabs metrics, official icon map completeness,
-alias/legacy/PUA resolution, deterministic symbol fallbacks, Design
-normalization/isolation and recipe state colors from both palettes.
+choice/switch/progress/card/tabs metrics, official icon map completeness
+(including the solid InfoBar severity glyphs), alias/legacy/PUA resolution,
+deterministic symbol fallbacks, Design normalization/isolation and recipe state
+colors from both palettes.
 
 The external tests (`kit_test.go`, `registry_test.go`, `components_test.go`,
-`design_test.go`, `inputs_validation_test.go`, `runtime_test.go`) and the
-gallery integration tests (`examples/fluent-gallery/gallery_test.go`) exercise
-`wenyi.App` with headless software rendering: kit installation, recorded Segoe
-UI Variable / Segoe UI and icon-font variants, missing-font fallback, duplicate
-rejection and rollback, per-App isolation, palette/design isolation and
-derived kits, registry value/pointer/nil options and rejections, mixed
-composition with a second tiny kit, icon+label Button group centering and
-disabled ink, Input/TextArea text centering and 2px focus underlines, invalid
-TextBox/TextArea validation discs, Tabs icon/label/underline centering and
-selected ink, shared medium-row height/center equality, Canvas overlay pixel
-colors in light/dark palettes, slider/progress/spinner updates, tabs lazy
-switching, dialog scrim open/close, tooltip styles, InfoBar wrapping/semantic
-icon, card/badge/field rendering, headless frame runs and BMP capture.
+`design_test.go`, `inputs_validation_test.go`, `runtime_test.go`,
+`polish_test.go`) and the gallery integration tests
+(`examples/fluent-gallery/gallery_test.go`) exercise `wenyi.App` with headless
+software rendering: kit installation, recorded Segoe UI Variable / Segoe UI and
+icon-font variants, missing-font fallback, duplicate rejection and rollback,
+per-App isolation, palette/design isolation and derived kits, registry
+value/pointer/nil options and rejections, mixed composition with a second tiny
+kit, icon+label Button group centering and disabled ink, Input/TextArea text
+centering and 2px focus underlines, invalid TextBox/TextArea validation discs,
+Tabs icon/label/underline centering and selected ink, shared medium-row
+height/center equality, Canvas overlay pixel colors in light/dark palettes,
+slider/progress/spinner updates, tabs lazy switching, dialog scrim open/close,
+tooltip styles, InfoBar wrapping/semantic icon, card/badge/field rendering,
+headless frame runs and BMP capture. `polish_test.go` additionally verifies the
+WinUI 3 2px+1px double focus ring pixels for Buttons and Checkbox in light/dark
+without focus layout/label shifts, WinUI 3 InfoBar severity surfaces and icon
+colors for all four tones in both palettes, the ContentDialog equal-width
+command space (Primary left, Secondary right) and content/footer resource
+layers, Tooltip border/height/max-width, and indeterminate ProgressBar travel
+under a single coarse `rc.Tick` (including the pixel diff and segment travel).
 
 The runtime layer tests additionally verify deterministic definition
 registration/isolation, batch `SetProps` rebuilds vs bind-only props, native
@@ -430,8 +549,11 @@ preserve gallery state, dynamic selector/status/dialog/tooltip translation
 and idle-frame no-sync behavior (`gallery_config_test.go`,
 `gallery_i18n_test.go`).
 
-Remaining public-API visual limits are unchanged except for the added
-validation disc: multi-layer inset focus rings, per-side input border hover/
-pressed color tokens beyond the uniform border, full indeterminate progress
-animation (no tick event), and Text tooltip wrapping remain documented gaps in
-§4 rather than claimed as fixed.
+This pass closed the validation disc, the WinUI 3 double focus ring (kit
+overlay), WinUI 3 resource chrome for InfoBar/ContentDialog/Tooltip, and
+runtime-tick indeterminate ProgressBar travel. Remaining public-API visual
+limits are recorded in §4 rather than claimed as fixed: per-side input border
+colors, focus-visible vs pointer focus, direct-scene indeterminate animation
+(no tick event outside the runtime layer), native Tooltip wrapping, WinUI 3
+system accent/Mica/Acrylic/app-window chrome, and ContentDialog transition
+animation.

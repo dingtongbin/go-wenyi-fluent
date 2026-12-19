@@ -687,14 +687,17 @@ func TestBadgeDividerCardFieldInfoBar(t *testing.T) {
 	if got := img.at(int(cardRect.X)+16, int(cardRect.Y)+16); !colorNear(got, p.Background1, 2) {
 		t.Errorf("card surface pixel = %+v, want Background1", got)
 	}
-	// InfoBar interior and semantic WinUI 3 icon color (no filled accent bar or
-	// disc approximation).
-	if _, _, ok := img.findColor(infoRect, p.BrandBackground2, 2); !ok {
-		t.Errorf("info bar background %+v not found", p.BrandBackground2)
+	// InfoBar interior and semantic WinUI 3 icon: the official WinUI 3
+	// informational surface (SystemFillColorAttentionBackground composited over
+	// the page) with the severity icon in the palette accent color.
+	res := p.WinUI()
+	infoBg := blendOver(res.AttentionBackground, p.Background2)
+	if _, _, ok := img.findColor(infoRect, infoBg, 2); !ok {
+		t.Errorf("info bar background %+v not found", infoBg)
 	}
-	iconBand := wenyi.Rect{X: infoRect.X + 8, Y: infoRect.Y + 8, W: 28, H: 24}
-	if _, _, ok := img.findColor(iconBand, p.BrandForeground1, 24); !ok {
-		t.Errorf("info bar semantic icon color %+v not found in icon slot", p.BrandForeground1)
+	iconBand := wenyi.Rect{X: infoRect.X + 12, Y: infoRect.Y + 8, W: 28, H: 28}
+	if _, _, ok := img.findColor(iconBand, p.BrandBackground, 24); !ok {
+		t.Errorf("info bar semantic icon color %+v not found in icon slot", p.BrandBackground)
 	}
 	// The long message must be laid out over multiple lines inside the bar.
 	tree := readTree(t, win)
@@ -860,9 +863,14 @@ func TestContentDialogOpenCloseAndScrim(t *testing.T) {
 	if int(got.R) < int(expected)-4 || int(got.R) > int(expected)+4 {
 		t.Errorf("scrim pixel red = %d, want about %d", got.R, expected)
 	}
-	// Dialog surface is painted above the scrim.
-	if _, _, ok := opened.findColor(rect, p.Background1, 2); !ok {
-		t.Errorf("dialog surface Background1 not painted")
+	// Dialog surface uses the WinUI 3 SolidBackgroundFillColorBase chrome; the
+	// content layer above it uses LayerFillColorAlt.
+	if _, _, ok := opened.findColor(rect, p.WinUI().SolidBackgroundBase, 2); !ok {
+		t.Errorf("dialog surface SolidBackgroundFillColorBase not painted")
+	}
+	contentLayer := blendOver(p.WinUI().LayerFillAlt, p.WinUI().SolidBackgroundBase)
+	if _, _, ok := opened.findColor(wenyi.Rect{X: rect.X + 12, Y: rect.Y + 12, W: rect.W - 24, H: 80}, contentLayer, 2); !ok {
+		t.Errorf("dialog content layer LayerFillColorAlt (%+v) not painted", contentLayer)
 	}
 	tree := readTree(t, win)
 	for _, marker := range []string{"Delete file?", "permanently removed", "Item name", "Delete", "Keep"} {

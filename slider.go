@@ -89,6 +89,7 @@ func (k *Kit) buildSlider(parent *wenyi.Element, props SliderProps, fonts *runti
 	}
 	el := wenyi.NewRange(parent, props.Value, minV, maxV, step, base)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
+	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, metrics.Radius, -focusRing, -focusRing)
 	_ = el.SetDisabledStyle(base)
 	if props.Disabled {
 		_ = el.SetEnabled(false)

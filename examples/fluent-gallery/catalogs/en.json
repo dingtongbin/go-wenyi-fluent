@@ -282,7 +282,7 @@
   "progress.determinate.purpose": "Tone and thickness recipes: brand and error at 4px, success and warning at 2px.",
   "progress.determinate.title": "Determinate progress",
   "progress.indeterminate.label": "Indeterminate",
-  "progress.indeterminate.purpose": "Indeterminate bars use a deterministic 32% brand segment; vertical bars grow upward from the bottom edge.",
+  "progress.indeterminate.purpose": "Indeterminate bars animate a 32% brand segment on coarse runtime ticks; vertical bars grow upward from the bottom edge.",
   "progress.indeterminate.title": "Indeterminate & vertical",
   "progress.inverted.caption": "Inverted spinner on a brand surface",
   "progress.spinners.caption": "Spinners advance through Tick(dt) on each rendered frame.",

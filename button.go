@@ -80,6 +80,7 @@ func (k *Kit) IconButton(parent *wenyi.Element, glyph string, opts ...ButtonOpti
 }
 
 func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runtimeFonts) *wenyi.Element {
+	p := k.design.Palette
 	size := normalizeSize(props.Size)
 	appearance := props.Appearance
 	if appearance == "" {
@@ -192,9 +193,12 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 
 	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
 	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
-	_ = el.SetStateStyle(wenyi.StateFocus,
-		base.BorderWidth(recipe.FocusRingWidth).BorderColor(colors.Focus.Border))
+	// Keep the resting border width in the focus state so focus never shifts
+	// layout; the WinUI 3 double ring is painted by the overlay below.
+	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
+	attachWinUIFocusRing(el, colors.Focus.Border, p.StrokeFocus1,
+		recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
@@ -236,6 +240,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 }
 
 func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe ControlRecipe, fonts *runtimeFonts) *wenyi.Element {
+	p := k.design.Palette
 	colors := recipe.States
 	resolved := k.resolveIcon(props.Label, fonts)
 	lineHeight := Typography(recipe.Role).LineHeight
@@ -271,9 +276,10 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 	_ = el.SetTextStyle(ts)
 	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
 	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
-	_ = el.SetStateStyle(wenyi.StateFocus,
-		base.BorderWidth(recipe.FocusRingWidth).BorderColor(colors.Focus.Border))
+	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
+	attachWinUIFocusRing(el, colors.Focus.Border, p.StrokeFocus1,
+		recipe.Radius, -recipe.BorderWidth, -recipe.BorderWidth)
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}

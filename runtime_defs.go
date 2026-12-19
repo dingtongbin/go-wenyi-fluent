@@ -1001,7 +1001,11 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Grow:          rtPropBool(rc, ctx.Instance, RuntimePropGrow),
 		}
 		props.OnValueChange = func(v float64) { rc.dispatchValueChange(ctx.Instance, v) }
-		return k.buildProgressBar(parent, props), nil
+		el, tick := k.buildProgressBarTicked(parent, props)
+		if tick != nil {
+			rc.setInstanceTicker(ctx.Instance, tick)
+		}
+		return el, nil
 	}, wenyi.ComponentUpdateBindOnly, []wenyi.FieldSpec{
 		rtF64Field(RuntimePropProgress, "progress"), rtBoolField(RuntimePropVertical, "vertical"),
 		rtBoolField(RuntimePropIndeterminate, "indeterminate"), rtStringField(RuntimePropTone, "tone"),

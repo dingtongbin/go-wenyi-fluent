@@ -11,7 +11,7 @@ Simplified Chinese catalogs, and a responsive shell.
 
 | Region | Implementation |
 | --- | --- |
-| Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to the locale-aware status selector), `Reset`, `New item`, the `Dark mode` / `Light mode` palette action and the `中 / EN` language toggle. Anchored tooltips explain each action. Below 1000px the brand tag is hidden and the status column narrows to 150px so every action stays inside the window in both locales. |
+| Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to the locale-aware status selector), a 1px hairline separator, quiet `Subtle` `Reset` / palette / `中 / EN` commands and one accent `Primary` `New item` action (WinUI 3 CommandBar-style hierarchy). Anchored tooltips explain each action. Below 1000px the brand tag is hidden and the status column narrows to 150px so every action stays inside the window in both locales. |
 | Left navigation pane | 240px `Background1` chrome pane with a `Stroke2` trailing divider and `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (13 sections). Every item is one 36px full-width row: an integrated 3×16px compound-brand indicator at the leading edge, a selected `SubtleBackgroundSelected` pill fill (transparent when unselected, with a faint hover fill), and a `Subtle` runtime Button whose icon and label are left-aligned via `AlignStart()` with identical icon/label indents across all rows. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
 | Content viewport | A raw `wenyi.ScrollArea` (`gallery.content.scroll`) fills the remaining space. Core scrollbar defaults are left untouched. Its content column uses 32px horizontal padding, 24px top padding, 44px bottom padding and a 20px vertical section rhythm. |
 | Page header | Consistent eyebrow (`Caption1Strong`, brand foreground), page title (`Title2`) and one-sentence description (`Body1`, secondary foreground). |
@@ -22,8 +22,10 @@ Simplified Chinese catalogs, and a responsive shell.
 
 Every example is built through `tileCard` (`shell.go`):
 
-1. Fluent `Card` (`CardFilled`, `SizeLarge`, 16px padding, 12px gap, `Grow()` so
-   cards in one row share a height).
+1. Fluent `Card` (`CardFilled`, `SizeLarge`, 16px padding, 12px gap, 8px
+   overlay radius, 1px `Palette.WinUI().CardStrokeSolid` hairline, resting
+   elevation 0, `Grow()` so cards in one row share a height): a flat Windows 11
+   Settings-style card on the `Background2` page with `Background1` fill.
 2. Header runtime `Column` with a `Subtitle2` title and a `Body1` purpose
    sentence (secondary ink).
 3. A controlled demo `Column` with 10px gap. All demo controls, state matrices
@@ -43,16 +45,16 @@ default `en` copy (the `zh-Hans` catalog provides a complete translation).
 | Index | Group | Section ID | Navigation label | Purpose / example tiles |
 | --- | --- | --- | --- | --- |
 | 0 | GET STARTED | `overview` | Overview | Purpose page, not a random card wall: 6 interactive quick-entry cards; `Design principles` (tokens not themes, native controls, runtime-owned state); `Live workspace` tile with bound status, bound quota value + progress bar, active palette, runtime definition/kit summary, loaded font faces and navigation actions. |
-| 1 | GET STARTED | `foundations` | Foundations | Brand, neutral/surface and status token palettes with live hex values; display/heading and body/caption typography roles; icon library (Segoe Fluent Icons, click status) and loaded icon-font note; radii 2–16px and `Surface` elevation 4/16 samples. |
+| 1 | GET STARTED | `foundations` | Foundations | Brand, neutral/surface and status token palettes with 40px swatches, stronger token labels and live hex values; display/heading and body/caption typography roles; icon library (Segoe Fluent Icons, click status) and loaded icon-font note; radii 2–16px and `Surface` elevation 4/16 samples. |
 | 2 | COMPONENTS | `buttons` | Buttons | `Appearances & sizes` matrix (Primary, Secondary, Subtle, Outline, Transparent × Small 24 / Medium 32 / Large 40 with click status); `Icons & icon buttons` (icon+label and icon-only appearances); `Disabled states` for all five appearances. |
 | 3 | COMPONENTS | `inputs` | Text inputs | `TextBox sizes` (24/32/40); `TextBox states` (default, placeholder, read-only, disabled); `TextArea sizes` (40/52/64 min heights); `Fields & validation` (required Field with hint, invalid Field with error text and validation disc). |
 | 4 | COMPONENTS | `selection` | Selection | `Checkbox` (checked, unchecked, mixed, disabled on/off, sizes); `Radio` (channel group, disabled); `Switches & toggles` (Switch, small Switch, runtime Toggle alias, disabled); `Shared control ramp` (Checkbox/Radio/Switch at 24/32/40). |
 | 5 | COMPONENTS | `sliders` | Sliders | `Interactive slider` bound to the AppStore quota with selector-projected percentage; `Sizes` (small/medium/large); `States & steps` (disabled, stepped range 0–4). |
-| 6 | COMPONENTS | `progress` | Progress & spinners | `Determinate progress` tone/thickness matrix; `Stepped progress` bound bar + step button; `Indeterminate & vertical` (deterministic segment and vertical bars); `Spinners` 16–44px ladder, inverted spinner on brand and tick caption. |
+| 6 | COMPONENTS | `progress` | Progress & spinners | `Determinate progress` tone/thickness matrix; `Stepped progress` bound bar + step button; `Indeterminate & vertical` (32% brand segment advanced by the gallery's coarse per-frame `rc.Tick`, vertical bars); `Spinners` 16–44px ladder, inverted spinner on brand and tick caption. |
 | 7 | COMPONENTS | `badges` | Badges & dividers | `Badge tones & appearances` matrix (filled/tint/outline/ghost × 7 colors); `Badge sizes, shapes & icons`; `Dividers` (default, brand, subtle, strong, inset, vertical) with fixed-height row example. |
-| 8 | COMPONENTS | `infobars` | InfoBars | `Tone variants` (info/success/warning/danger, dismissible, dismiss updates status); `Wrapping messages` (long message grows surface); `Persistent status` (non-dismissible success/info). |
+| 8 | COMPONENTS | `infobars` | InfoBars | `Tone variants` (WinUI 3 severity surfaces, 16px layered filled severity icons, info/success/warning/danger, dismissible, dismiss updates status); `Wrapping messages` (long message grows surface); `Persistent status` (non-dismissible success/info). |
 | 9 | COMPONENTS | `collections` | Tabs & collections | `Tabs` (Preview/Details/Activity, runtime local state, lazy panel build/release, bindings inside panels); `Keyed collection` (ReconcileChildren badges, bound count, Add item dialog flow, Reset restoration). |
-| 10 | COMPONENTS | `overlays` | Dialogs & tooltips | `ContentDialog` (bound open state + live selector state text, Open dialog button, create/cancel behavior); `Tooltips` (anchored default, 400ms delayed, inverted). |
+| 10 | COMPONENTS | `overlays` | Dialogs & tooltips | `ContentDialog` (bound open state + live selector state text, Open dialog button, create/cancel behavior, opened dialog uses the WinUI 3 content layer + equal-width Create/Cancel command space); `Tooltips` (anchored default, 400ms delayed, inverted). |
 | 11 | PATTERNS | `form` | Form pattern | 2:1 desktop pattern (stacked on narrower widths): `Profile form` (bound name/email/endpoint/release notes, welcome Checkbox, density Radio group, notifications/small Switch, quota Slider, Save/Discard/Reset actions); `Live preview` (selector title, visibility bound to welcome, Continue/Later/What's new tooltip); `Form state` (bound status, quota, density, preview state). |
 | 12 | PATTERNS | `status` | Sync & status | 2:1 desktop pattern: `Sync & storage` (shared quota slider + progress bar, ticking spinners, bound badges); `Update channel` (timer-bound progress bar and percentage); `Workspace notice` (dismissible InfoBar reporting into shared status). |
 
@@ -102,6 +104,11 @@ default `en` copy (the `zh-Hans` catalog provides a complete translation).
   counts stay exact after switching and after palette rebuilds.
 - **Page timer**: an owner-thread task re-posts every 350ms and advances the
   bound Update channel value (0.45 → 0.50 → 0.55 …) while the page is active.
+- **Frame tickers**: `advance(dt)` calls one coarse `rc.Tick` per registered
+  ticker instance — every Spinner and every indeterminate ProgressBar (the
+  runtime ProgressBar ticker translates its paint-only brand segment). One
+  frame performs no per-property Go writes; determinate progress updates still
+  arrive through native bindings inside store commits.
 - **Dialog overlay**: one ContentDialog is parented to the shell root so its
   scrim covers the full window. `--dialog` opens it at startup.
 - **Explicit palettes, no theme**: two explicit Kits (`fluent` primary and
@@ -202,6 +209,9 @@ covers:
   binding cleanup, panel selector bindings, item creation while on Activity,
   palette switch to the alternate Kit preserving section/tab/store data and
   backgrounds, dark token rendering, and progress stepping + spinner ticks.
+- `TestGalleryIndeterminateProgressAnimatesOnAdvance` — the progress page's
+  indeterminate bar moves its brand segment across the track through coarse
+  `advance(dt)` ticks (pixel checks before/after and tick stats).
 - `TestGalleryStatusPatternTimerAndSpinner` — legacy `--tab 2`, deterministic
   owner-thread page timer updating bound progress/percentage and re-posting.
 - `TestGalleryOverlaysTooltipsAndDialogScrim` — anchored tooltip metadata,
@@ -236,9 +246,20 @@ Additional gallery test files cover config and i18n:
 - Hover, pressed and focus visuals are native runtime states rather than
   frozen matrix columns; the documentation shows rest/disabled/checked/mixed/
   invalid/read-only/placeholder states and exercises hover/pressed callbacks
-  in the kit tests.
+  in the kit tests. Focus events do not distinguish keyboard focus from
+  pointer focus in the public API, so the gallery relies on the native focus
+  pipeline just like any other wenyi app.
+- The gallery approximates Windows 11 Mica/Acrylic with flat WinUI 3 resource
+  surfaces (opaque `Background2` page, `Background1` cards with the official
+  `CardStrokeColorDefaultSolid` hairline) because the public style API exposes
+  no backdrop materials; brand fills remain on the explicit Fluent 2 palette
+  tokens rather than the user-configurable Windows system accent.
+- Direct-scene indefinite ProgressBar instances stay at the static start phase
+  (no tick event); animated indeterminate bars require the runtime layer
+  (`rc.Tick(dt)`, used by the gallery's frame tickers).
 - Tooltips open on hover/focus and are therefore not visible in static
-  captures; the overlay tests verify their runtime props and anchors.
+  captures; the overlay tests verify their runtime props, anchors, WinUI 3
+  chrome and max-width. Long native Tooltip text may still not wrap.
 - Text typing/keyboard pointer injection is not exposed by the public Go API,
   so form text handlers are exercised through the same callbacks directly.
 - The keyed badge row is a single horizontal runtime Row; a very large number

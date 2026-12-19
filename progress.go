@@ -2,7 +2,11 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import (
+	"math"
+
+	"github.com/dingtongbin/go-wenyi"
+)
 
 // ProgressBarProps configures k.ProgressBar and the registered
 // "<namespace>.progressbar" factory. Progress is a 0..1 fraction matching the
@@ -54,8 +58,20 @@ func (k *Kit) ProgressBar(parent *wenyi.Element, progress float64, opts ...Progr
 	return k.buildProgressBar(parent, props)
 }
 
-// buildProgressBar is shared by k.ProgressBar and the registry factory.
+// progressIndeterminatePeriod is the WinUI 3-style travel cycle of the
+// indeterminate segment, matching the native core's 1200ms indeterminate tick.
+const progressIndeterminatePeriod = 1.2
+
+// buildProgressBar is shared by k.ProgressBar, the registry factory and the
+// runtime definition. It returns the optional coarse ticker used by the
+// runtime layer to advance the indeterminate segment; the direct scene API
+// keeps the static start phase because it has no frame/tick owner.
 func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *wenyi.Element {
+	el, _ := k.buildProgressBarTicked(parent, props)
+	return el
+}
+
+func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarProps) (*wenyi.Element, func(float64)) {
 	p := k.design.Palette
 	metrics := k.design.Metrics.Progress
 	thickness := metrics.ThicknessMedium
@@ -109,9 +125,10 @@ func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *w
 
 	if props.Indeterminate {
 		// Opaque mask over the native track/fill followed by the brand
-		// indeterminate segment. The native component still owns animation
-		// ticks; the segment is a deterministic static phase because the
-		// public API exposes no tick event for ProgressBar.
+		// indeterminate segment. The public ProgressBar contract exposes no
+		// tick event, so the runtime layer advances the segment through the
+		// coarse ticker returned below (rc.Tick / OnFrame) using a paint-only
+		// translate; the static scene API keeps the start phase.
 		maskStyle := wenyi.NewStyle().
 			Absolute().Left(0).Top(0).
 			WidthPercent(100).HeightPercent(100).
@@ -119,19 +136,41 @@ func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *w
 			Radius(metrics.Radius).
 			ZIndex(1)
 		_ = wenyi.NewContainer(el, maskStyle)
-		segStyle := wenyi.NewStyle().
-			Absolute().Left(0).Bottom(0).
+		fraction := metrics.IndeterminateFraction
+		segBase := wenyi.NewStyle().
+			Display(wenyi.DisplayBlock).
+			Absolute().Left(0).Top(0).
 			Background(fillColor).
 			Radius(metrics.Radius).
 			ZIndex(2)
 		if props.Vertical {
-			segStyle = segStyle.WidthPercent(100).HeightPercent(metrics.IndeterminateVerticalFraction * 100)
+			fraction = metrics.IndeterminateVerticalFraction
+			segBase = segBase.WidthPercent(100).HeightPercent(fraction * 100)
 		} else {
-			segStyle = segStyle.Top(0).WidthPercent(metrics.IndeterminateFraction * 100).HeightPercent(100)
+			segBase = segBase.WidthPercent(fraction * 100).HeightPercent(100)
 		}
-		_ = wenyi.NewContainer(el, segStyle)
+		seg := wenyi.NewContainer(el, segBase)
 		_ = el.SetIndeterminate(true)
-		return el
+		phase := float64(0)
+		tick := func(seconds float64) {
+			if seconds <= 0 || seg == nil || !seg.Valid() {
+				return
+			}
+			phase += seconds / progressIndeterminatePeriod
+			phase -= math.Floor(phase)
+			rect, err := el.Layout()
+			if err != nil || rect.W <= 0 || rect.H <= 0 {
+				return
+			}
+			var dx, dy float32
+			if props.Vertical {
+				dy = float32(phase) * rect.H * (1 - fraction)
+			} else {
+				dx = float32(phase) * rect.W * (1 - fraction)
+			}
+			_ = seg.SetStyle(segBase.Translate(dx, dy))
+		}
+		return el, tick
 	}
 
 	// Determinate accent fill. Percentage sizing keeps the bar responsive to
@@ -166,5 +205,5 @@ func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *w
 			props.OnValueChange(v)
 		}
 	})
-	return el
+	return el, nil
 }

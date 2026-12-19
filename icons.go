@@ -19,20 +19,27 @@ type IconName = string
 // neither is installed the kit falls back to Segoe UI Symbol or a deterministic
 // Unicode symbol. No font file is bundled.
 const (
-	IconAdd              IconName = "add"
-	IconEdit             IconName = "edit"
-	IconDelete           IconName = "delete"
-	IconSave             IconName = "save"
-	IconMore             IconName = "more"
-	IconSettings         IconName = "settings"
-	IconSearch           IconName = "search"
-	IconDismiss          IconName = "dismiss"
-	IconCheckmark        IconName = "checkmark"
-	IconAccept           IconName = "accept"
-	IconCompleted        IconName = "completed"
-	IconInfo             IconName = "info"
-	IconWarning          IconName = "warning"
-	IconError            IconName = "error"
+	IconAdd       IconName = "add"
+	IconEdit      IconName = "edit"
+	IconDelete    IconName = "delete"
+	IconSave      IconName = "save"
+	IconMore      IconName = "more"
+	IconSettings  IconName = "settings"
+	IconSearch    IconName = "search"
+	IconDismiss   IconName = "dismiss"
+	IconCheckmark IconName = "checkmark"
+	IconAccept    IconName = "accept"
+	IconCompleted IconName = "completed"
+	IconInfo      IconName = "info"
+	IconWarning   IconName = "warning"
+	IconError     IconName = "error"
+	// Solid WinUI 3 InfoBar severity glyphs (Segoe Fluent Icons F136 circle
+	// plus F13F info / F13C warning / F13D error / F13E completed glyphs).
+	IconCircleSolid      IconName = "circle-solid"
+	IconInfoSolid        IconName = "info-solid"
+	IconWarningSolid     IconName = "warning-solid"
+	IconErrorSolid       IconName = "error-solid"
+	IconCompletedSolid   IconName = "completed-solid"
 	IconRefresh          IconName = "refresh"
 	IconShare            IconName = "share"
 	IconMail             IconName = "mail"
@@ -134,6 +141,11 @@ func DefaultIconSet() IconSet {
 		"info":             0xE946,
 		"warning":          0xE7BA,
 		"error":            0xE783,
+		"circlesolid":      0xF136,
+		"infosolid":        0xF13F,
+		"warningsolid":     0xF13C,
+		"errorsolid":       0xF13D,
+		"completedsolid":   0xF13E,
 		"refresh":          0xE72C,
 		"share":            0xE72D,
 		"mail":             0xE715,
@@ -218,6 +230,11 @@ func DefaultIconSet() IconSet {
 		"info":             "i",
 		"warning":          "!",
 		"error":            "×",
+		"circlesolid":      "●",
+		"infosolid":        "i",
+		"warningsolid":     "!",
+		"errorsolid":       "×",
+		"completedsolid":   "✓",
 		"refresh":          "↻",
 		"share":            "↗",
 		"mail":             "✉",

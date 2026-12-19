@@ -32,11 +32,13 @@ const (
 	eventClassLifecycle uint32 = 13
 )
 
-// ContentDialog builds a Fluent 2 modal dialog following
-// useDialogSurfaceStyles.styles.ts: centered surface (Background1, 8px radius,
-// 24px padding, shadow64, max width 600px), Subtitle1 title, Body1 message,
-// optional custom body content and right-aligned OK/Cancel buttons. A
-// full-parent scrim uses colorBackgroundOverlay and follows the native Modal
+// ContentDialog builds a Windows 11 WinUI 3 ContentDialog: a centered surface
+// using the WinUI 3 ContentDialog resource colors (SolidBackgroundFillColorBase
+// body and footer, LayerFillColorAlt content layer, SurfaceStrokeColorDefault
+// 1px border, OverlayCornerRadius 8, shadow64), a 24px padded title/message/
+// body region with Subtitle1 title and Body1 content, and a 24px padded command
+// space with equal-width Primary (left) and Secondary/Close (right) buttons.
+// A full-parent scrim uses colorBackgroundOverlay and follows the native Modal
 // open/close lifecycle events. Use el.SetOpen(true/false) or el.Show()/Hide().
 func (k *Kit) ContentDialog(parent *wenyi.Element, title, message string, opts ...DialogOption) *wenyi.Element {
 	props := DialogProps{Title: title, Message: message}
@@ -56,6 +58,7 @@ func (k *Kit) ContentDialog(parent *wenyi.Element, title, message string, opts .
 
 func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	res := p.WinUI()
 	metrics := k.design.Metrics.Dialog
 	width := props.Width
 	if width <= 0 {
@@ -78,33 +81,46 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		_ = scrim.SetVisible(false)
 	}
 
+	// The public Modal substitutes a 12px padding when the style padding is
+	// exactly zero. A 0.01px inset avoids that fallback so the WinUI 3 content
+	// layer and command space reach the dialog border with their own 24px
+	// padding (no visible inner frame or layout shift).
+	const modalZeroPaddingInset float32 = 0.01
 	modalStyle := wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
+		AlignItems(wenyi.AlignStretch).
 		Width(width).
 		MaxWidth(maxWidth).
-		Padding(metrics.Padding).
-		Background(p.Background1).
+		Padding(modalZeroPaddingInset).
+		Background(res.SolidBackgroundBase).
 		BorderWidth(metrics.BorderWidth).
-		BorderColor(clearStroke).
-		Radius(metrics.Radius)
+		BorderColor(res.SurfaceStrokeDefault).
+		Radius(metrics.Radius).
+		Overflow(wenyi.OverflowHidden)
 	modalStyle = p.applyShadow(modalStyle, metrics.Elevation)
-	el := wenyi.NewModal(parent, "", "", modalStyle, roleStyle(Body1, p.Foreground1, fonts))
+	el := wenyi.NewModal(parent, "", "", modalStyle, roleStyle(Body1, res.TextPrimary, fonts))
 
+	// Top content layer: LayerFillColorAlt over the dialog base with a 1px
+	// bottom separator (CardStrokeColorDefault) like the WinUI 3 template.
 	content := wenyi.NewColumn(el, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
 		WidthPercent(100).
+		Padding(metrics.Padding).
 		Gap(metrics.ContentGap).
+		Background(res.LayerFillAlt).
+		BorderWidthTRBL(0, 0, metrics.BorderWidth, 0).
+		BorderColor(res.CardStroke).
 		FlexShrink(0))
 	if props.Title != "" {
 		_ = wenyi.NewText(content, props.Title,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
-			roleStyle(metrics.TitleRole, p.Foreground1, fonts))
+			roleStyle(metrics.TitleRole, res.TextPrimary, fonts))
 	}
 	if props.Message != "" {
 		_ = wenyi.NewText(content, props.Message,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
-			roleStyle(metrics.MessageRole, p.Foreground1, fonts))
+			roleStyle(metrics.MessageRole, res.TextPrimary, fonts))
 	}
 	if props.Body != nil {
 		body := wenyi.NewColumn(content, wenyi.NewStyle().
@@ -115,34 +131,48 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		props.Body(body)
 	}
 	if !props.HideCancel || !props.HideConfirm {
-		actions := wenyi.NewRow(content, wenyi.NewStyle().
+		actions := wenyi.NewRow(el, wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
-			JustifyContent(wenyi.JustifyEnd).
+			WidthPercent(100).
+			Padding(metrics.Padding).
 			Gap(metrics.ActionsGap).
-			FlexShrink(0).
-			MarginTRBL(metrics.ActionsMarginT, 0, 0, 0))
-		if !props.HideCancel {
-			label := props.CancelLabel
-			if label == "" {
-				label = "Cancel"
-			}
-			k.Button(actions, label, ButtonSecondary, OnClick(func(*wenyi.Element) {
-				_ = el.SetOpen(false)
-				if props.OnCancel != nil {
-					props.OnCancel(el)
-				}
-			}))
+			Background(res.SolidBackgroundBase).
+			FlexShrink(0))
+		// WinUI 3 ContentDialog command space: equal-width stretched buttons,
+		// Primary on the left and Secondary/Close on the right. The outer
+		// dialog width is explicit, so each button gets the exact column width
+		// instead of relying on intrinsic content widths.
+		buttonCount := float32(1)
+		if !props.HideConfirm && !props.HideCancel {
+			buttonCount = 2
+		}
+		innerWidth := width - 2*metrics.BorderWidth - 2*modalZeroPaddingInset - 2*metrics.Padding
+		buttonWidth := innerWidth
+		if buttonCount > 1 {
+			buttonWidth = (innerWidth - metrics.ActionsGap*(buttonCount-1)) / buttonCount
 		}
 		if !props.HideConfirm {
 			label := props.ConfirmLabel
 			if label == "" {
 				label = "OK"
 			}
-			k.Button(actions, label, ButtonPrimary, OnClick(func(*wenyi.Element) {
+			k.Button(actions, label, ButtonPrimary, Width(buttonWidth), OnClick(func(*wenyi.Element) {
 				_ = el.SetOpen(false)
 				if props.OnConfirm != nil {
 					props.OnConfirm(el)
+				}
+			}))
+		}
+		if !props.HideCancel {
+			label := props.CancelLabel
+			if label == "" {
+				label = "Cancel"
+			}
+			k.Button(actions, label, ButtonSecondary, Width(buttonWidth), OnClick(func(*wenyi.Element) {
+				_ = el.SetOpen(false)
+				if props.OnCancel != nil {
+					props.OnCancel(el)
 				}
 			}))
 		}

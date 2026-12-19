@@ -201,6 +201,7 @@ type runtimeInstance struct {
 	root         *wenyi.Element
 	sceneContext unsafe.Pointer
 	tabs         *TabsController
+	tick         func(seconds float64)
 }
 
 type runtimePendingBuild struct {
@@ -448,6 +449,9 @@ func (rc *RuntimeComponents) buildWrapper(spec runtimeDefSpec) func(wenyi.Compon
 			rc.instances[ctx.Instance] = inst
 			created = true
 		}
+		// A rebuild replaces the subtree root; any previous coarse ticker is
+		// stale and must be re-registered by the builder if still needed.
+		inst.tick = nil
 		cfg := inst.handlers
 		rc.mu.Unlock()
 
@@ -615,6 +619,21 @@ func (rc *RuntimeComponents) CreateOn(parent *wenyi.Element, component RuntimeCo
 		}
 	}
 	return inst, nil
+}
+
+// setInstanceTicker registers an optional coarse tick callback for an instance
+// being built (for example an indeterminate ProgressBar overlay). The callback
+// runs after the native root's own Tick so paint-only overlays stay in sync
+// with native animation state.
+func (rc *RuntimeComponents) setInstanceTicker(inst wenyi.ComponentInstance, fn func(seconds float64)) {
+	if rc == nil {
+		return
+	}
+	rc.mu.Lock()
+	if meta := rc.instances[inst]; meta != nil {
+		meta.tick = fn
+	}
+	rc.mu.Unlock()
 }
 
 func (rc *RuntimeComponents) forget(inst wenyi.ComponentInstance) {
@@ -863,6 +882,16 @@ func (rc *RuntimeComponents) Tick(inst wenyi.ComponentInstance, seconds float64)
 	}
 	if err := root.Tick(seconds); err != nil {
 		return err
+	}
+	rc.mu.Lock()
+	meta := rc.instances[inst]
+	var tick func(float64)
+	if meta != nil {
+		tick = meta.tick
+	}
+	rc.mu.Unlock()
+	if tick != nil {
+		tick(seconds)
 	}
 	rc.counters.ticks.Add(1)
 	return nil

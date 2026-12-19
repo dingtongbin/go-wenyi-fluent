@@ -94,16 +94,16 @@ func (g *gallery) swatchGrid(parent *wenyi.Element, swatches []swatchSpec, width
 		for j := 0; j < cols; j++ {
 			cell := g.newRawColumn(row, wenyi.NewStyle().
 				Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
-				Width(cellWidth).Gap(4).FlexShrink(0))
+				Width(cellWidth).Gap(2).FlexShrink(0))
 			if i+j >= len(swatches) {
 				continue
 			}
 			sw := swatches[i+j]
 			g.newRawColumn(cell, wenyi.NewStyle().
-				Display(wenyi.DisplayColumn).WidthPercent(100).Height(30).
-				Background(sw.Color).Radius(fluent.RadiusMedium).
+				Display(wenyi.DisplayColumn).WidthPercent(100).Height(40).
+				Background(sw.Color).Radius(fluent.RadiusLarge).
 				BorderWidth(fluent.StrokeThin).BorderColor(p.Stroke2).FlexShrink(0))
-			g.text(cell, g.loc.swatchName(sw.NameKey), fluent.Caption1, fluent.TextColor(p.Foreground2))
+			g.text(cell, g.loc.swatchName(sw.NameKey), fluent.Caption1Strong, fluent.TextColor(p.Foreground1))
 			g.text(cell, hexColor(sw.Color), fluent.Caption2, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 		}
 	}

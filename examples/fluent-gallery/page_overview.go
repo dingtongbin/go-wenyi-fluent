@@ -76,6 +76,9 @@ func (g *gallery) overviewEntryCard(parent *wenyi.Element, section string) *weny
 		fluent.Grow(),
 		fluent.Padding(tilePadding),
 		fluent.Gap(fluent.SpacingS),
+		fluent.Radius(fluent.RadiusXLarge),
+		fluent.Border(fluent.StrokeThin, p.WinUI().CardStrokeSolid),
+		fluent.Elevation(0),
 		fluent.Interactive(),
 		fluent.OnClick(func(*wenyi.Element) { g.requestSection(index) }),
 	)

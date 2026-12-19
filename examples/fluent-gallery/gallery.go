@@ -88,7 +88,9 @@ type galleryView struct {
 	panelInstances []wenyi.ComponentInstance
 	bindings       []wenyi.Binding
 	panelBindings  []wenyi.Binding
-	spinners       []wenyi.ComponentInstance
+	// tickers are runtime instances advanced by one coarse rc.Tick per frame:
+	// spinners and indeterminate progress bars (native root tick + overlay).
+	tickers []wenyi.ComponentInstance
 
 	navButtons map[int]wenyi.ComponentInstance
 
@@ -128,9 +130,10 @@ type galleryView struct {
 	formStatePreview wenyi.ComponentInstance
 
 	// Progress & spinners.
-	stepProgress wenyi.ComponentInstance
-	stepPctText  wenyi.ComponentInstance
-	stepButton   wenyi.ComponentInstance
+	stepProgress     wenyi.ComponentInstance
+	stepPctText      wenyi.ComponentInstance
+	stepButton       wenyi.ComponentInstance
+	indeterminateBar wenyi.ComponentInstance
 
 	// Tabs & collections (inside the runtime Tabs panels too).
 	tabs          wenyi.ComponentInstance
@@ -993,13 +996,13 @@ func (g *gallery) releasePanelOf(v *galleryView) {
 			}
 		}
 		v.instances = live
-		liveSpinners := v.spinners[:0]
-		for _, inst := range v.spinners {
+		liveTickers := v.tickers[:0]
+		for _, inst := range v.tickers {
 			if !drop[inst] {
-				liveSpinners = append(liveSpinners, inst)
+				liveTickers = append(liveTickers, inst)
 			}
 		}
-		v.spinners = liveSpinners
+		v.tickers = liveTickers
 		if drop[v.tagsRow] {
 			v.tagsRow = 0
 		}
@@ -1015,8 +1018,8 @@ func (g *gallery) advance(dt float64) {
 		dt = 1.0 / 60.0
 	}
 	if v := g.view; v != nil {
-		for _, spinner := range v.spinners {
-			_ = v.rtc.Tick(spinner, dt)
+		for _, ticker := range v.tickers {
+			_ = v.rtc.Tick(ticker, dt)
 		}
 		width := g.layoutWidth()
 		if width > 0 && absFloat(width-v.builtWidth) > 0.5 {
@@ -1277,7 +1280,13 @@ func (g *gallery) slider(parent *wenyi.Element, value float64, opts ...fluent.Sl
 func (g *gallery) progressBarInstance(parent *wenyi.Element, progress float64, opts ...fluent.ProgressBarOption) wenyi.ComponentInstance {
 	g.noteComponent(fluent.RuntimeProgressBar)
 	inst, err := g.rtc.ProgressBar(parent, 0, progress, opts...)
-	return g.add(inst, err)
+	id := g.add(inst, err)
+	if id != 0 && g.view != nil {
+		if root := g.rootOf(id); root.Valid() && root.Indeterminate() {
+			g.view.tickers = append(g.view.tickers, id)
+		}
+	}
+	return id
 }
 
 func (g *gallery) progressBar(parent *wenyi.Element, progress float64, opts ...fluent.ProgressBarOption) *wenyi.Element {
@@ -1289,7 +1298,7 @@ func (g *gallery) spinnerInstance(parent *wenyi.Element, opts ...fluent.SpinnerO
 	inst, err := g.rtc.Spinner(parent, 0, opts...)
 	id := g.add(inst, err)
 	if id != 0 && g.view != nil {
-		g.view.spinners = append(g.view.spinners, id)
+		g.view.tickers = append(g.view.tickers, id)
 	}
 	return id
 }

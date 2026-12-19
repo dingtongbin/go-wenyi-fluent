@@ -201,8 +201,9 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		_ = btn.SetTextStyle(nativeTS)
 		_ = btn.SetHoverStyle(btnStyle)
 		_ = btn.SetPressedStyle(btnStyle)
-		_ = btn.SetStateStyle(wenyi.StateFocus,
-			btnStyle.BorderWidth(recipe.FocusRingWidth).BorderColor(recipe.States.Focus.Border))
+		_ = btn.SetStateStyle(wenyi.StateFocus, btnStyle.BorderColor(recipe.States.Focus.Border))
+		attachWinUIFocusRing(btn, recipe.States.Focus.Border, p.StrokeFocus1,
+			recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth))
 		var labelEl, iconEl *wenyi.Element
 		if composed {
 			content := wenyi.NewRow(btn, wenyi.NewStyle().

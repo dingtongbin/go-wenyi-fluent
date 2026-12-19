@@ -1230,6 +1230,37 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	}
 }
 
+func TestGalleryIndeterminateProgressAnimatesOnAdvance(t *testing.T) {
+	g, win := newGalleryTestEnv(t, options{section: "progress"})
+	if g.view.indeterminateBar == 0 {
+		t.Fatalf("progress page indeterminate bar missing")
+	}
+	barRect, err := g.rootOf(g.view.indeterminateBar).Layout()
+	if err != nil || barRect.W <= 40 {
+		t.Fatalf("indeterminate bar layout = %+v err=%v", barRect, err)
+	}
+	sampleX := int(barRect.X) + 5
+	sampleY := int(barRect.Y) + 2
+	before := capturePixel(t, win, sampleX, sampleY)
+	if !colorNear(before, g.kit.Palette().CompoundBrandBackground, 4) {
+		t.Fatalf("indeterminate segment start pixel = %+v, want brand fill", before)
+	}
+	g.rtc.ResetStats()
+	for i := 0; i < 9; i++ { // 0.15s -> 12.5% of the 1.2s cycle (~26px travel)
+		g.advance(1.0 / 60.0)
+	}
+	if stats := g.rtc.Stats(); stats.Ticks == 0 {
+		t.Fatalf("advance did not tick the indeterminate progress bar")
+	}
+	if err := win.Commit(true); err != nil {
+		t.Fatalf("Commit after ticks: %v", err)
+	}
+	after := capturePixel(t, win, sampleX, sampleY)
+	if !colorNear(after, g.kit.Palette().Background6, 4) {
+		t.Fatalf("indeterminate segment did not move: pixel %d = %+v, want track %+v", sampleX, after, g.kit.Palette().Background6)
+	}
+}
+
 func TestGalleryStatusPatternTimerAndSpinner(t *testing.T) {
 	opts := options{headless: true, width: 1200, height: 840, tab: 2}
 	app := newGalleryTestApp(t, opts.width, opts.height)

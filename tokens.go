@@ -223,15 +223,17 @@ const (
 	cardPaddingMedium float32 = 12
 	cardPaddingLarge  float32 = 16
 
-	// DialogSurface, useDialogSurfaceStyles.styles.ts.
+	// DialogSurface geometry (WinUI 3 ContentDialog: 24px padding, 548px max
+	// width, 1px border, OverlayCornerRadius 8; see ContentDialog_themeresources.xaml).
 	dialogPadding     float32 = 24
-	dialogMaxWidth    float32 = 600
+	dialogMaxWidth    float32 = 548
 	dialogBorderWidth float32 = 1
 
-	// Tooltip, useTooltipStyles.styles.ts.
-	tooltipPaddingTop    float32 = 4
-	tooltipPaddingRight  float32 = 11
-	tooltipPaddingBottom float32 = 6
-	tooltipPaddingLeft   float32 = 11
-	tooltipMaxWidth      float32 = 240
+	// Tooltip geometry (WinUI 3 ToolTip_themeresources.xaml: 9/6/9/8 padding,
+	// 320px max width, 1px flyout border, 4px radius).
+	tooltipPaddingTop    float32 = 6
+	tooltipPaddingRight  float32 = 9
+	tooltipPaddingBottom float32 = 8
+	tooltipPaddingLeft   float32 = 9
+	tooltipMaxWidth      float32 = 320
 )

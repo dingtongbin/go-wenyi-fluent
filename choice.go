@@ -62,15 +62,20 @@ type SwitchOption interface{ applySwitch(*SwitchProps) }
 // focus ring width is reserved as a transparent border in every state so focus
 // never shifts layout; padding is derived from the Design ChoiceRecipe so the
 // visible indicator starts at the shared inset and centers vertically.
-func choiceHostStyle(recipe ChoiceRecipe, focusRing, contentGap float32) wenyi.Style {
-	padV := (recipe.Height - 2*focusRing - recipe.Indicator) / 2
+func choiceHostInsets(recipe ChoiceRecipe) (padV, padH float32) {
+	padV = (recipe.Height - 2*recipe.FocusRingWidth - recipe.Indicator) / 2
 	if padV < 0 {
 		padV = 0
 	}
-	padH := recipe.Inset - focusRing
+	padH = recipe.Inset - recipe.FocusRingWidth
 	if padH < 0 {
 		padH = 0
 	}
+	return padV, padH
+}
+
+func choiceHostStyle(recipe ChoiceRecipe, focusRing, contentGap float32) wenyi.Style {
+	padV, padH := choiceHostInsets(recipe)
 	return wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
@@ -122,6 +127,9 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 		_ = el.SetIndeterminate(true)
 	}
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
+	padV, padH := choiceHostInsets(recipe)
+	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, recipe.Radius,
+		-(recipe.FocusRingWidth + padH), -(recipe.FocusRingWidth + padV))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
@@ -236,6 +244,9 @@ func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtime
 	ts := roleStyle(recipe.Role, p.Foreground3, fonts)
 	el := wenyi.NewRadio(parent, props.Label, props.Checked, props.Group, base, ts)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
+	padV, padH := choiceHostInsets(recipe)
+	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, recipe.Radius,
+		-(recipe.FocusRingWidth + padH), -(recipe.FocusRingWidth + padV))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
@@ -339,6 +350,8 @@ func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runti
 	ts := roleStyle(recipe.Role, p.Foreground1, fonts)
 	el := wenyi.NewToggle(parent, props.Label, props.Checked, base, ts)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
+	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, recipe.Radius,
+		-(focusRing + padH), -(focusRing + padV))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}

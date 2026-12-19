@@ -151,6 +151,16 @@ func colorNear(a, b wenyi.Color, tol int) bool {
 	return d(a.R, b.R) <= tol && d(a.G, b.G) <= tol && d(a.B, b.B) <= tol && d(a.A, b.A) <= tol
 }
 
+// blendOver composites a source-over color onto an opaque background and
+// returns the opaque captured pixel value.
+func blendOver(fg, bg wenyi.Color) wenyi.Color {
+	a := float64(fg.A) / 255.0
+	mix := func(f, b uint8) uint8 {
+		return uint8(math.Round(float64(f)*a + float64(b)*(1-a)))
+	}
+	return wenyi.RGBA(mix(fg.R, bg.R), mix(fg.G, bg.G), mix(fg.B, bg.B), 255)
+}
+
 // findColor searches a rectangle in the captured image for a pixel within tol
 // of want and returns its coordinates.
 func (b *bmpImage) findColor(rect wenyi.Rect, want wenyi.Color, tol int) (int, int, bool) {

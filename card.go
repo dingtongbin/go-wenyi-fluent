@@ -199,8 +199,12 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 			_ = el.SetHoverStyle(hover)
 			_ = el.SetPressedStyle(hover)
 		}
-		focus := makeStyle(baseLook).BorderWidth(k.design.Metrics.FocusRingWidth).BorderColor(p.StrokeFocus2)
-		_ = el.SetStateStyle(wenyi.StateFocus, focus)
+		// The WinUI 3 double focus ring is painted by the overlay below; the
+		// native focus state keeps the resting border width so focus never
+		// shifts card content.
+		_ = el.SetStateStyle(wenyi.StateFocus, makeStyle(baseLook))
+		attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1,
+			radius, -(borderWidth + padL), -(borderWidth + padT))
 		if props.OnClick != nil {
 			cb := props.OnClick
 			pressed := false

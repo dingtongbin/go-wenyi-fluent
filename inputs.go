@@ -143,6 +143,7 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 	_ = el.SetTextStyle(ts)
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
+	_ = el.SetPressedStyle(base.BorderColor(colors.Pressed.Border))
 	underline := k.design.Metrics.Input.FocusUnderline
 	_ = el.SetStateStyle(wenyi.StateFocus,
 		base.BorderWidthTRBL(recipe.BorderWidth, recipe.BorderWidth, underline, recipe.BorderWidth).
@@ -242,6 +243,7 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 	_ = el.SetTextStyle(ts)
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
+	_ = el.SetPressedStyle(base.BorderColor(states.Pressed.Border))
 	_ = el.SetStateStyle(wenyi.StateFocus,
 		base.BorderWidthTRBL(metrics.BorderWidth, metrics.BorderWidth, metrics.FocusUnderline, metrics.BorderWidth).
 			BorderColor(focusColor))

@@ -24,27 +24,67 @@ type InfoBarProps struct {
 // InfoBarOption configures k.InfoBar.
 type InfoBarOption interface{ applyInfoBar(*InfoBarProps) }
 
-// infoBarTone resolves the WinUI 3 InfoBar tinted surface, border, semantic
-// icon color and Fluent System Icon name for a tone.
-func infoBarTone(p Palette, tone InfoBarTone) (bg, border, iconColor wenyi.Color, icon IconName) {
-	switch tone {
-	case InfoBarSuccess:
-		return p.StatusSuccessBackground1, p.StatusSuccessBorder1, p.StatusSuccessForeground1, IconCompleted
-	case InfoBarWarning:
-		return p.StatusWarningBackground1, p.StatusWarningBorder1, p.StatusWarningForeground1, IconWarning
-	case InfoBarDanger:
-		return p.StatusDangerBackground1, p.StatusDangerBorder1, p.StatusDangerForeground1, IconError
-	default:
-		return p.BrandBackground2, p.BrandStroke2, p.BrandForeground1, IconInfo
-	}
+// infoBarLook is the resolved WinUI 3 InfoBar brush and glyph set for one
+// severity tone.
+type infoBarLook struct {
+	background  wenyi.Color
+	border      wenyi.Color
+	iconColor   wenyi.Color
+	iconInverse wenyi.Color
+	circleIcon  string
+	innerIcon   string
+	fallback    string
 }
 
-// InfoBar builds a WinUI 3 InfoBar: a tinted status surface with a 1px tone
-// border, a 20px semantic icon from the Segoe Fluent Icons gear (info circle,
-// completed check, warning triangle or error badge), a Body1Strong title, a
-// Body1 message and an optional subtle dismiss IconButton. Layout uses a
-// single top-aligned row so wrapped messages grow the surface height while the
-// icon stays centered on the title line box.
+// infoBarTone resolves the WinUI 3 InfoBar resource colors and Segoe Fluent
+// Icons severity glyphs for a tone. The WinUI 3 template layers a filled
+// F136 circle in the severity color with the small F13F/F13E/F13C/F13D inner
+// glyph in TextFillColorInverse. SystemFillColorAttentionBrush is the
+// user-configurable system accent; the explicit palette brand accent is used
+// instead so the kit has no ambient system state.
+func infoBarTone(p Palette, tone InfoBarTone) infoBarLook {
+	res := p.WinUI()
+	infoAccent := p.BrandBackground
+	if p.Dark {
+		infoAccent = p.CompoundBrandBackground
+	}
+	look := infoBarLook{
+		background:  res.AttentionBackground,
+		border:      res.CardStroke,
+		iconColor:   infoAccent,
+		iconInverse: res.TextInverse,
+		circleIcon:  IconCircleSolid,
+		innerIcon:   IconInfoSolid,
+		fallback:    IconInfo,
+	}
+	switch tone {
+	case InfoBarSuccess:
+		look.background = res.SuccessBackground
+		look.iconColor = res.SuccessIcon
+		look.innerIcon = IconCompletedSolid
+		look.fallback = IconCompleted
+	case InfoBarWarning:
+		look.background = res.CautionBackground
+		look.iconColor = res.CautionIcon
+		look.innerIcon = IconWarningSolid
+		look.fallback = IconWarning
+	case InfoBarDanger:
+		look.background = res.CriticalBackground
+		look.iconColor = res.CriticalIcon
+		look.innerIcon = IconErrorSolid
+		look.fallback = IconError
+	}
+	return look
+}
+
+// InfoBar builds a Windows 11 WinUI 3 InfoBar: a tinted severity surface from
+// the WinUI 3 resource dictionary with a 1px card stroke, 48px minimum height,
+// a 16px layered severity icon (filled circle plus inner glyph, falling back to
+// the deterministic outline icon when no icon font is available), a Body1Strong
+// title and Body1 message in primary ink, and an optional subtle dismiss
+// IconButton. Layout uses a stretched root column so wrapped messages grow the
+// surface height while the icon and dismiss action stay aligned to the title
+// line.
 func (k *Kit) InfoBar(parent *wenyi.Element, title, message string, opts ...InfoBarOption) *wenyi.Element {
 	props := InfoBarProps{Title: title, Message: message}
 	for _, opt := range opts {
@@ -63,8 +103,9 @@ func (k *Kit) InfoBar(parent *wenyi.Element, title, message string, opts ...Info
 
 func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	res := p.WinUI()
 	metrics := k.design.Metrics.InfoBar
-	bg, border, iconColor, iconName := infoBarTone(p, props.Tone)
+	look := infoBarTone(p, props.Tone)
 	padT, padR, padB, padL := metrics.PaddingV, metrics.PaddingH, metrics.PaddingV, metrics.PaddingH
 	if props.paddingSet {
 		padT, padR, padB, padL = props.paddingBox.top, props.paddingBox.right, props.paddingBox.bottom, props.paddingBox.left
@@ -75,9 +116,9 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
 		MinHeight(metrics.MinHeight).
-		Background(bg).
+		Background(look.background).
 		BorderWidth(metrics.BorderWidth).
-		BorderColor(border).
+		BorderColor(look.border).
 		Radius(metrics.Radius).
 		Overflow(wenyi.OverflowHidden).
 		FlexShrink(0)
@@ -113,40 +154,55 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 	if props.Title != "" {
 		_ = wenyi.NewText(texts, props.Title,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
-			roleStyle(Body1Strong, p.Foreground1, fonts))
+			roleStyle(Body1Strong, res.TextPrimary, fonts))
 	}
 	if props.Message != "" {
 		_ = wenyi.NewText(texts, props.Message,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
-			roleStyle(Body1, p.Foreground2, fonts))
+			roleStyle(Body1, res.TextPrimary, fonts))
 	}
 
-	resolved := k.resolveIcon(iconName, fonts)
-	iconTS := wenyi.NewTextStyle().
-		Font(resolved.Font).
-		Size(metrics.IconSize).
-		LineHeight(metrics.IconSize).
-		Color(iconColor).
-		Align(wenyi.TextAlignCenter)
-	_ = wenyi.NewText(root, resolved.Text, wenyi.NewStyle().
+	titleLine := Typography(Body1).LineHeight
+	iconTop := padT + (titleLine-metrics.IconSize)/2
+	iconStyle := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
-		Absolute().Left(padL).Top(padT).
-		Width(metrics.IconSize).
-		Height(metrics.IconSize).
-		ZIndex(1), iconTS)
+		Absolute().Left(padL).Top(iconTop).
+		Width(metrics.IconSize).Height(metrics.IconSize)
+	iconGlyphStyle := func(font wenyi.Font, color wenyi.Color) wenyi.TextStyle {
+		return wenyi.NewTextStyle().
+			Font(font).Size(metrics.IconSize).LineHeight(metrics.IconSize).
+			Color(color).Align(wenyi.TextAlignCenter)
+	}
+	if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA {
+		// WinUI 3 template: F136 filled circle in the severity color with the
+		// small inverse inner glyph drawn on top in the same 16px box.
+		circle := k.resolveIcon(look.circleIcon, fonts)
+		inner := k.resolveIcon(look.innerIcon, fonts)
+		_ = wenyi.NewText(root, circle.Text, iconStyle.ZIndex(1), iconGlyphStyle(circle.Font, look.iconColor))
+		_ = wenyi.NewText(root, inner.Text, iconStyle.ZIndex(2), iconGlyphStyle(inner.Font, look.iconInverse))
+	} else {
+		fallback := k.resolveIcon(look.fallback, fonts)
+		_ = wenyi.NewText(root, fallback.Text, iconStyle.ZIndex(1), iconGlyphStyle(fallback.Font, look.iconColor))
+	}
 
 	if props.Dismissible {
+		dismissTop := padT + (titleLine-metrics.DismissSize)/2
+		if dismissTop < 0 {
+			dismissTop = 0
+		}
 		holder := wenyi.NewContainer(root, wenyi.NewStyle().
 			Display(wenyi.DisplayColumn).
-			Absolute().Right(padR).Top(padT-(metrics.DismissSize-metrics.IconSize)/2).
+			Absolute().Right(padR-4).Top(dismissTop).
 			Width(metrics.DismissSize).Height(metrics.DismissSize).
 			ZIndex(1))
-		k.IconButton(holder, IconDismiss, ButtonSubtle, SizeSmall, OnClick(func(*wenyi.Element) {
-			_ = root.SetVisible(false)
-			if props.OnDismiss != nil {
-				props.OnDismiss(root)
-			}
-		}))
+		k.IconButton(holder, IconDismiss, ButtonSubtle, SizeSmall,
+			Width(metrics.DismissSize), Height(metrics.DismissSize),
+			OnClick(func(*wenyi.Element) {
+				_ = root.SetVisible(false)
+				if props.OnDismiss != nil {
+					props.OnDismiss(root)
+				}
+			}))
 	}
 	name := props.Title
 	if name == "" {

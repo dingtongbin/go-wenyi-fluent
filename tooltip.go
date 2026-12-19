@@ -40,6 +40,7 @@ func (k *Kit) Tooltip(parent *wenyi.Element, text string, opts ...TooltipOption)
 
 func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	res := p.WinUI()
 	metrics := k.design.Metrics.Tooltip
 	maxWidth := props.MaxWidth
 	if maxWidth <= 0 {
@@ -58,12 +59,14 @@ func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *run
 	if props.elevationSet {
 		level = props.Elevation
 	}
+	// WinUI 3 ToolTip chrome: 4px radius, 9/6/9/8 padding, 320px max width,
+	// 1px SurfaceStrokeColorFlyout border and shadow8 elevation.
 	style := wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		PaddingTRBL(metrics.PaddingTop, metrics.PaddingRight, metrics.PaddingBottom, metrics.PaddingLeft).
 		Background(bg).
 		BorderWidth(metrics.BorderWidth).
-		BorderColor(clearStroke).
+		BorderColor(res.SurfaceStrokeFlyout).
 		Radius(metrics.Radius).
 		MaxWidth(maxWidth)
 	style = p.applyShadow(style, level)
