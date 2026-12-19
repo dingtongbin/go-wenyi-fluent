@@ -33,6 +33,7 @@ type options struct {
 	tree      string
 	dialog    bool
 	tab       int
+	section   string
 }
 
 func main() {
@@ -67,10 +68,16 @@ func parseFlags() options {
 	flag.StringVar(&opts.capture, "capture", "", "output BMP path (headless mode)")
 	flag.StringVar(&opts.tree, "tree", "", "output tree/geometry JSON path")
 	flag.BoolVar(&opts.dialog, "dialog", false, "open the ContentDialog on startup")
-	flag.IntVar(&opts.tab, "tab", 0, "initial tab index (0 Overview, 1 Controls, 2 Feedback)")
+	flag.IntVar(&opts.tab, "tab", 0, "legacy section alias: 0 Overview, 1 Form pattern, 2 Sync & status")
+	flag.StringVar(&opts.section, "section", "", "initial section id or index (overrides --tab); see gallery navigation")
 	flag.Parse()
 	if opts.tab < 0 || opts.tab > 2 {
 		opts.tab = 0
+	}
+	if opts.section != "" {
+		if _, ok := resolveSectionArg(opts.section); !ok {
+			fatalf("unknown section %q (want an id or index 0..%d)", opts.section, len(sectionCatalog)-1)
+		}
 	}
 	switch strings.ToLower(paletteName) {
 	case "dark":
@@ -131,7 +138,7 @@ func run(opts options) error {
 		return err
 	}
 	win, err := app.NewWindow(wenyi.WindowOptions{
-		Title:     "Fluent 2 Gallery · wenyi",
+		Title:     windowTitle,
 		Width:     opts.width,
 		Height:    opts.height,
 		Show:      !opts.headless,
