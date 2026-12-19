@@ -426,9 +426,10 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   Radio, Switch and Slider use a kit-composed WinUI 3 double ring (2px outer
   `colorStrokeFocus2` + 1px inner `colorStrokeFocus1`) toggled by native focus
   events, without shifting layout. The public focus event does not separate
-  keyboard from pointer focus, and inputs keep their 2px bottom brand/invalid
-  focus underline with hover/pressed uniform border tokens (per-side border
-  colors are not expressible in `wy_style`).
+  keyboard from pointer focus, and inputs paint only their 2px bottom
+  brand/invalid focus underline as a paint-only overlay while keeping uniform
+  1px rest/hover/pressed/disabled/invalid borders (per-side border colors are
+  not expressible in `wy_style`).
 - Native Button labels are created with fixed dark ink; the kit pushes Fluent
   text styles after creation. Icon+label Buttons/Tabs compose icon-font and
   label-font children inside the native Button and compensate the core's
@@ -437,10 +438,12 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   browser-gray fallback, and a 1px border is always explicit.
 - Inputs with `Invalid()` paint a Canvas error indicator (red disc with
   on-brand exclamation) inside the right edge and reserve the right padding;
-  TextArea does the same at the top-right. Uniform border colors and 1px/2px
-  border-width focus rings replace Fluent's per-side bottom border accents;
-  inputs use the 2px bottom brand/invalid focus underline plus hover/pressed
-  border tokens. Single-layer shadows apply the official key layer.
+  TextArea does the same at the top-right. Inputs keep uniform state border
+  colors on top/left/right and paint the bottom stroke (1px rest/hover/pressed/
+  disabled/invalid, 2px brand/invalid while focused) with a paint-only absolute
+  container inset by the corner radius; the host reserves the bottom border in
+  padding so the overlay stays inside the clipped padding box. Single-layer
+  shadows apply the official key layer.
 - InfoBar uses the WinUI 3 severity resource colors, 48px minimum height and
   16px layered filled severity glyphs with a deterministic outline fallback;
   WinUI 3's informational icon normally uses the user's system accent color,

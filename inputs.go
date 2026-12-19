@@ -97,6 +97,115 @@ func addValidationIcon(parent *wenyi.Element, p Palette, top, right float32) {
 	})
 }
 
+// inputFocusUnderline paints the Fluent 2px bottom focus accent as a
+// paint-only overlay while keeping the host's resting 1px border. wy_style has
+// a single border color for all four sides, so focusing the host border would
+// tint top/left/right too. The host reserves its bottom border inside the
+// bottom padding (bottom border width 0), because the core clips input and
+// text-area children to the padding box; the overlay then draws the 1px
+// resting/hover/pressed/disabled/invalid bottom stroke and expands to the 2px
+// brand or invalid accent while focused. Absolute offsets resolve against the
+// host content box; extending left, right and bottom into that inset places
+// the stroke on the field's bottom edge, inset by the corner radius, and keeps
+// it outside the editor content box so input hit testing never targets it.
+type inputFocusUnderline struct {
+	el         *wenyi.Element
+	bar        *wenyi.Element
+	restColor  wenyi.Color
+	hoverColor wenyi.Color
+	pressColor wenyi.Color
+	focusColor wenyi.Color
+	disColor   wenyi.Color
+	stroke     float32
+	underline  float32
+	radius     float32
+	border     float32
+	padLeft    float32
+	padRight   float32
+	padBottom  float32
+	lastColor  wenyi.Color
+	lastHeight float32
+}
+
+func attachInputFocusUnderline(
+	el *wenyi.Element,
+	restColor, hoverColor, pressColor, focusColor, disColor wenyi.Color,
+	stroke, underline, radius, border, padLeft, padRight, padBottom float32,
+) {
+	if el == nil || !el.Valid() {
+		return
+	}
+	bar := wenyi.NewContainer(el, wenyi.NewStyle())
+	if bar == nil || !bar.Valid() {
+		return
+	}
+	u := &inputFocusUnderline{
+		el:         el,
+		bar:        bar,
+		restColor:  restColor,
+		hoverColor: hoverColor,
+		pressColor: pressColor,
+		focusColor: focusColor,
+		disColor:   disColor,
+		stroke:     stroke,
+		underline:  underline,
+		radius:     radius,
+		border:     border,
+		padLeft:    padLeft,
+		padRight:   padRight,
+		padBottom:  padBottom,
+	}
+	_, _ = el.OnHoverChange(func(bool) { u.sync() })
+	_, _ = el.OnPressedChange(func(bool) { u.sync() })
+	_, _ = el.OnFocusChange(func(bool) { u.sync() })
+	_, _ = el.OnEnabledChange(func(bool) { u.sync() })
+	u.sync()
+}
+
+// sync reconciles the bottom stroke with the component's logical state. A
+// focused enabled field always expands to the 2px accent regardless of hover
+// or press; unfocused fields keep the uniform state border color at 1px.
+func (u *inputFocusUnderline) sync() {
+	if u == nil || u.el == nil || !u.el.Valid() || u.bar == nil || !u.bar.Valid() {
+		return
+	}
+	info, err := u.el.Info()
+	if err != nil {
+		return
+	}
+	state := info.State
+	color := u.restColor
+	height := u.stroke
+	switch {
+	case state&wenyi.ComponentStateEnabled == 0:
+		color = u.disColor
+	case state&wenyi.ComponentStateFocused != 0:
+		color = u.focusColor
+		height = u.underline
+	case state&wenyi.ComponentStatePressed != 0:
+		color = u.pressColor
+	case state&wenyi.ComponentStateHovered != 0:
+		color = u.hoverColor
+	}
+	if color == u.lastColor && height == u.lastHeight {
+		return
+	}
+	style := wenyi.NewStyle().
+		Display(wenyi.DisplayBlock).
+		Absolute().
+		Left(u.radius - u.border - u.padLeft).
+		Right(u.radius - u.border - u.padRight).
+		Bottom(-(u.border + u.padBottom)).
+		Height(height).
+		Background(color).
+		ZIndex(1)
+	if err := u.bar.SetStyle(style); err != nil {
+		return
+	}
+	u.lastColor = color
+	u.lastHeight = height
+}
+
 func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
 	size := normalizeSize(props.Size)
@@ -113,14 +222,16 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 		padRight += 20
 	}
 
+	// Keep the bottom 1px border inside the padding so the paint-only bottom
+	// stroke overlay can paint it within the Input padding-box clip.
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		Height(recipe.Height).
-		PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom, recipe.PaddingLeft).
+		PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom+recipe.BorderWidth, recipe.PaddingLeft).
 		MinWidth(recipe.MinWidth).
 		Background(colors.Rest.Background).
-		BorderWidth(recipe.BorderWidth).
+		BorderWidthTRBL(recipe.BorderWidth, recipe.BorderWidth, 0, recipe.BorderWidth).
 		BorderColor(borderColor).
 		Radius(recipe.Radius).
 		FlexShrink(0)
@@ -144,10 +255,6 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
 	_ = el.SetPressedStyle(base.BorderColor(colors.Pressed.Border))
-	underline := k.design.Metrics.Input.FocusUnderline
-	_ = el.SetStateStyle(wenyi.StateFocus,
-		base.BorderWidthTRBL(recipe.BorderWidth, recipe.BorderWidth, underline, recipe.BorderWidth).
-			BorderColor(focusColor))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
@@ -162,6 +269,10 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 			_ = el.SetTextStyle(roleStyle(recipe.Role, colors.Disabled.Foreground, fonts))
 		}
 	})
+	attachInputFocusUnderline(el, borderColor, hoverColor, colors.Pressed.Border,
+		focusColor, colors.Disabled.Border, recipe.BorderWidth,
+		k.design.Metrics.Input.FocusUnderline, recipe.Radius, recipe.BorderWidth,
+		recipe.PaddingLeft, padRight, recipe.PaddingBottom)
 	if props.Invalid {
 		top := (recipe.Height - 16) / 2
 		if top < 0 {
@@ -211,14 +322,16 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 	if props.Invalid {
 		padRight += 20
 	}
+	// Keep the bottom 1px border inside the padding so the paint-only bottom
+	// stroke overlay can paint it within the TextArea padding-box clip.
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
 		MinHeight(height).
 		MaxHeight(maxHeight).
-		PaddingTRBL(spec.PaddingV, padRight, spec.PaddingV, spec.PaddingH).
+		PaddingTRBL(spec.PaddingV, padRight, spec.PaddingV+metrics.BorderWidth, spec.PaddingH).
 		MinWidth(metrics.MinWidth).
 		Background(states.Rest.Background).
-		BorderWidth(metrics.BorderWidth).
+		BorderWidthTRBL(metrics.BorderWidth, metrics.BorderWidth, 0, metrics.BorderWidth).
 		BorderColor(borderColor).
 		Radius(spec.Radius).
 		FlexShrink(0)
@@ -244,9 +357,6 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
 	_ = el.SetPressedStyle(base.BorderColor(states.Pressed.Border))
-	_ = el.SetStateStyle(wenyi.StateFocus,
-		base.BorderWidthTRBL(metrics.BorderWidth, metrics.BorderWidth, metrics.FocusUnderline, metrics.BorderWidth).
-			BorderColor(focusColor))
 	_ = el.SetDisabledStyle(base.Background(states.Disabled.Background).BorderColor(states.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
@@ -261,6 +371,10 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 			_ = el.SetTextStyle(roleStyle(spec.Role, states.Disabled.Foreground, fonts))
 		}
 	})
+	attachInputFocusUnderline(el, borderColor, hoverColor, states.Pressed.Border,
+		focusColor, states.Disabled.Border, metrics.BorderWidth,
+		metrics.FocusUnderline, spec.Radius, metrics.BorderWidth,
+		spec.PaddingH, padRight, spec.PaddingV)
 	if props.Invalid {
 		addValidationIcon(el, k.design.Palette, 10, -(padRight + metrics.BorderWidth - 8))
 	}

@@ -339,10 +339,7 @@ func TestInputTextCenterAndFocusUnderline(t *testing.T) {
 	commit(t, win)
 	br := layoutOf(t, box)
 	img := capture(t, win)
-	px := img.at(int(br.X+br.W/2), int(br.Y+br.H-1))
-	if !colorNear(px, p.CompoundBrandStroke, 8) {
-		t.Errorf("focused textbox bottom underline pixel = %+v, want brand focus underline %+v", px, p.CompoundBrandStroke)
-	}
+	assertInputEdges(t, "focused textbox", img, br, p.Stroke1, p.CompoundBrandStroke, p.Background1, true)
 	tree = readTree(t, win)
 	if node := tree.findTextNode("Ada Lovelace"); node == nil {
 		t.Errorf("focused textbox text node missing")
@@ -357,10 +354,7 @@ func TestInputTextCenterAndFocusUnderline(t *testing.T) {
 	commit(t, win)
 	ir := layoutOf(t, invalid)
 	img = capture(t, win)
-	px = img.at(int(ir.X+ir.W/2), int(ir.Y+ir.H-1))
-	if !colorNear(px, p.PaletteRedBorder2, 8) {
-		t.Errorf("invalid focused textbox bottom underline pixel = %+v, want %+v", px, p.PaletteRedBorder2)
-	}
+	assertInputEdges(t, "focused invalid textbox", img, ir, p.PaletteRedBorder2, p.PaletteRedBorder2, p.Background1, true)
 }
 
 func TestTabsLabelIconAndUnderlineCentering(t *testing.T) {

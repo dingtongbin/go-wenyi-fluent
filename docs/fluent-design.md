@@ -288,7 +288,7 @@ Design metrics.
 | --- | --- | --- |
 | `Text` | native `Text` | Role font size/line height/weight from `Typography`, Foreground1 default, wrap and align options; vertical-container text uses width:100% so painting wraps |
 | `Button`, `IconButton` | native `Button` | Shared `ButtonRecipe`: heights 24/32/40, min widths 64/96/96, paddings 3/8, 5/12, 8/16, radius 4, 1px border, roles Caption1 / Body1Strong / Subtitle2, icon sizes 16/20/24, icon gaps 4/6/6; primary/secondary/subtle/outline/transparent state recipes; icon+label content composes an icon-font glyph and label node inside the native Button and compensates the core 6px internal gap; focus keeps the resting border width and adds the WinUI 3 2px+1px double focus ring overlay |
-| `TextBox`, `TextArea` | native `Input`, `TextArea` | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; outline border, hover, pressed, disabled, invalid and 2px bottom brand/invalid focus underline; `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights |
+| `TextBox`, `TextArea` | native `Input`, `TextArea` + bottom-stroke overlay | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; uniform 1px outline border in rest/hover/pressed/disabled/invalid tokens and a paint-only bottom stroke overlay (1px state border, 2px bottom brand/invalid focus underline); `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights |
 | `Checkbox`, `Radio` | native `Checkbox`, `Radio` + Canvas overlay | Shared 24/32/40px control rows, 16/20/24px indicators starting 8px from the edge, 8px visual gap; Checkbox radius 2 with a 14px (medium) icon-font check or minus glyph when an icon font loads (vector fallback otherwise); Radio ring + 0.625 scale brand dot; label colors Foreground3→Foreground2→Foreground1, disabled ForegroundDisabled; 2px transparent focus border reserved in layout plus the WinUI 3 double focus ring overlay |
 | `Switch` | native `Toggle` + Canvas overlay | Shared 24/32/40px rows; 40×20 medium (18px thumb), 32×16 small (14px thumb), 48×24 large (22px thumb) tracks, 1px inset, 8px label gap; compound brand checked track, hover/pressed/disabled tokens; Canvas mask covers the core 34×18 intrinsic track including offset; WinUI 3 double focus ring overlay |
 | `Slider` | native `Range` + Canvas overlay | Shared 24/32/40px heights, 2/4/4px rails and 16/20/24px thumbs with 5/6/7px brand cores + white ring + 1px stroke for explicit widths (default 240px from metrics); rail progress ends exactly at the thumb center; 2px transparent focus border plus WinUI 3 double focus ring overlay |
@@ -375,18 +375,26 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    TextBox/TextArea outline states therefore use a uniform
    `colorNeutralStroke1` border (the official bottom
    `colorNeutralStrokeAccessible` hover/pressed accent is not separately
-   paintable; hover and pressed use the corresponding uniform stroke tokens)
-   and focus uses a 2px bottom border (`BorderWidthTRBL(1,1,2,1)`) in
-   `colorCompoundBrandStroke` while keeping 1px side borders brand-colored.
-   The `Invalid()` validation disc is a paint-only Canvas overlay, while the
-   focus underline stays on the native Input. The WinUI 3 outer/inset double
-   focus visual is composed in the kit as a hidden overlay of two nested
-   absolute containers (2px outer `colorStrokeFocus2` plus 1px inner
-   `colorStrokeFocus1`) toggled by `OnFocusChange` for Buttons, IconButtons,
-   Tabs, interactive Cards, Checkbox, Radio, Switch and Slider; the native focus
-   state keeps the resting border width so focus never shifts layout. Limits:
-   the public focus event does not distinguish keyboard focus from pointer focus
-   (no `:focus-visible` equivalent), the overlay resizes from `Layout()` when
+   paintable; hover and pressed use the corresponding uniform stroke tokens).
+   To avoid tinting all four sides on focus, the host keeps top/left/right at
+   1px with the state border color (rest/hover/pressed/disabled/invalid) and
+   reserves its bottom 1px border inside the bottom padding (bottom border
+   width 0, padding increased by 1px so the content box and text centering do
+   not move). A paint-only absolute container overlay, inset by the corner
+   radius and anchored to the field's bottom edge, paints the bottom stroke:
+   1px in the state border color when unfocused and 2px in
+   `colorCompoundBrandStroke` (or `colorPaletteRedBorder2` when invalid) while
+   focused, independent of hover or press. The core clips Input/TextArea
+   children to the padding box, which is why the bottom border lives inside
+   that box. The `Invalid()` validation disc is also a paint-only Canvas
+   overlay. The WinUI 3 outer/inset double focus visual is composed in the kit
+   as a hidden overlay of two nested absolute containers (2px outer
+   `colorStrokeFocus2` plus 1px inner `colorStrokeFocus1`) toggled by
+   `OnFocusChange` for Buttons, IconButtons, Tabs, interactive Cards,
+   Checkbox, Radio, Switch and Slider; the native focus state keeps the
+   resting border width so focus never shifts layout. Limits: the public focus
+   event does not distinguish keyboard focus from pointer focus (no
+   `:focus-visible` equivalent), the ring overlay resizes from `Layout()` when
    focus arrives and refreshes on hover/press while focused rather than on a
    synchronous resize event, and `Style.Shadow` still supports one outer shadow
    layer (elevations apply the official key layer while `ShadowSpec` exposes
@@ -506,15 +514,17 @@ deterministic symbol fallbacks, Design normalization/isolation and recipe state
 colors from both palettes.
 
 The external tests (`kit_test.go`, `registry_test.go`, `components_test.go`,
-`design_test.go`, `inputs_validation_test.go`, `runtime_test.go`,
-`polish_test.go`) and the gallery integration tests
+`design_test.go`, `inputs_validation_test.go`, `input_focus_test.go`,
+`runtime_test.go`, `polish_test.go`) and the gallery integration tests
 (`examples/fluent-gallery/gallery_test.go`) exercise `wenyi.App` with headless
 software rendering: kit installation, recorded Segoe UI Variable / Segoe UI and
 icon-font variants, missing-font fallback, duplicate rejection and rollback,
 per-App isolation, palette/design isolation and derived kits, registry
 value/pointer/nil options and rejections, mixed composition with a second tiny
 kit, icon+label Button group centering and disabled ink, Input/TextArea text
-centering and 2px focus underlines, invalid TextBox/TextArea validation discs,
+centering and 2px bottom-only focus underlines with 1px rest/hover/disabled/
+invalid side edges in light/dark palettes, invalid TextBox/TextArea validation
+discs,
 Tabs icon/label/underline centering and selected ink, shared medium-row
 height/center equality, Canvas overlay pixel colors in light/dark palettes,
 slider/progress/spinner updates, tabs lazy switching, dialog scrim open/close,
