@@ -12,7 +12,7 @@ Simplified Chinese catalogs, and a responsive shell.
 | Region | Implementation |
 | --- | --- |
 | Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to the locale-aware status selector), `Reset`, `New item`, the `Dark mode` / `Light mode` palette action and the `中 / EN` language toggle. Anchored tooltips explain each action. Below 1000px the brand tag is hidden and the status column narrows to 150px so every action stays inside the window in both locales. |
-| Left navigation pane | 240px pane with `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (13 sections). Every item is a native runtime Button (`Subtle` unselected, `Secondary` selected) with a leading Fluent icon and a 3px compound-brand selection indicator. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
+| Left navigation pane | 240px `Background1` chrome pane with a `Stroke2` trailing divider and `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (13 sections). Every item is one 36px full-width row: an integrated 3×16px compound-brand indicator at the leading edge, a selected `SubtleBackgroundSelected` pill fill (transparent when unselected, with a faint hover fill), and a `Subtle` runtime Button whose icon and label are left-aligned via `AlignStart()` with identical icon/label indents across all rows. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
 | Content viewport | A raw `wenyi.ScrollArea` (`gallery.content.scroll`) fills the remaining space. Core scrollbar defaults are left untouched. Its content column uses 32px horizontal padding, 24px top padding, 44px bottom padding and a 20px vertical section rhythm. |
 | Page header | Consistent eyebrow (`Caption1Strong`, brand foreground), page title (`Title2`) and one-sentence description (`Body1`, secondary foreground). |
 | Responsive grid | Equal-width columns with a 16px gutter computed from the actual shell width. Breakpoints: `< 1000px` → 1 column, `1000–1179px` → 2 columns, `≥ 1180px` → 3 columns. A resize settles for two frames before rebuilding; within a breakpoint flex widths are pixel-exact to avoid percentage-width intrinsic-measurement drift. |
@@ -244,9 +244,10 @@ Additional gallery test files cover config and i18n:
 - The keyed badge row is a single horizontal runtime Row; a very large number
   of created items can exceed the available width. Reset restores the
   configured initial item count (default six); the store admits up to 32.
-- Navigation item labels are centered inside full-width Buttons because the
-  kit's Button recipe centers icon+label content; selection uses the
-  Secondary appearance plus the compound-brand indicator bar.
+- Navigation rows use the kit's `AlignStart()` Button option to left-align
+  icon+label content inside the full-width row; selection is one integrated
+  neutral pill fill plus the leading compound-brand indicator bar instead of
+  an outlined Secondary button.
 - Config and i18n are Go-side services layered on the public wenyi
   application runtime; they add no core C ABI symbols and are not part of the
   wenyi core contract. See `../../go-wenyi/config/doc.go` and

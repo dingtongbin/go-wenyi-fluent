@@ -131,6 +131,7 @@ func encodeButtonProps(p ButtonProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAF64(RuntimePropHeight, float64(p.Height)),
 		rtABool(RuntimePropGrow, p.Grow),
 		rtABool(RuntimePropDisabled, p.Disabled),
+		rtABool(RuntimePropAlignStart, p.AlignStart),
 	}, RuntimeHandlers{OnClick: p.OnClick}
 }
 
@@ -778,6 +779,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Height:     rtPropF32(rc, ctx.Instance, RuntimePropHeight),
 			Grow:       rtPropBool(rc, ctx.Instance, RuntimePropGrow),
 			Disabled:   rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
+			AlignStart: rtPropBool(rc, ctx.Instance, RuntimePropAlignStart),
 		}
 		if props.Appearance == "" {
 			props.Appearance = ButtonSecondary
@@ -790,6 +792,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtF64Field(RuntimePropWidth, "width"), rtF64Field(RuntimePropMinWidth, "min_width"),
 		rtF64Field(RuntimePropMaxWidth, "max_width"), rtF64Field(RuntimePropHeight, "height"),
 		rtBoolField(RuntimePropGrow, "grow"), rtBoolField(RuntimePropDisabled, "disabled"),
+		rtBoolField(RuntimePropAlignStart, "align_start"),
 	}, nil, nil)
 	buttonSpec.component = RuntimeButton
 

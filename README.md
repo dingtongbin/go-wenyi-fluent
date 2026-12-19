@@ -333,7 +333,8 @@ interfaces):
   `OnSurface(color)`, `Background(color)`, `Border(width, color)`,
   `Radius(px)`, `AlignItems(align)`, `JustifyContent(justify)`.
 - Button: `ButtonPrimary`, `ButtonSecondary`, `ButtonSubtle`,
-  `ButtonOutline`, `ButtonTransparent`, `OnClick(func(*wenyi.Element))`.
+  `ButtonOutline`, `ButtonTransparent`, `AlignStart()` (left-align composed
+  icon+label content for navigation/list rows), `OnClick(func(*wenyi.Element))`.
 - Text: text roles (`Body1`, `Body1Strong`, `Body2`, `Caption1`, …,
   `Title1`–`Title3`, `LargeTitle`, `Display`), `TextColor(color)`,
   `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`.

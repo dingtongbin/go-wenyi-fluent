@@ -172,10 +172,12 @@ func (g *gallery) buildAppBar(parent *wenyi.Element) *wenyi.Element {
 
 func (g *gallery) buildSidebar(parent *wenyi.Element, section int) *wenyi.Element {
 	p := g.kit.Palette()
+	// The pane uses the same chrome surface as the app bar so navigation and
+	// command surfaces read as one shell; content sits on Background2.
 	pane := g.newRawColumn(parent, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
 		Width(sidebarWidth).FlexShrink(0).Gap(0).
-		Background(p.Background2).
+		Background(p.Background1).
 		BorderWidthTRBL(0, fluent.StrokeThin, 0, 0).
 		BorderColor(p.Stroke2))
 	if pane.Valid() {
@@ -196,7 +198,7 @@ func (g *gallery) buildSidebar(parent *wenyi.Element, section int) *wenyi.Elemen
 	nav := g.newRawColumn(scroll, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
 		WidthPercent(100).FlexShrink(0).
-		PaddingTRBL(14, 14, 18, 12).Gap(14))
+		PaddingTRBL(10, 6, 16, 6).Gap(12))
 
 	var groupCol *wenyi.Element
 	for i := range sectionCatalog {
@@ -206,7 +208,7 @@ func (g *gallery) buildSidebar(parent *wenyi.Element, section int) *wenyi.Elemen
 				WidthPercent(100).FlexShrink(0).Gap(2))
 			header := g.newRawColumn(groupCol, wenyi.NewStyle().
 				Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignStretch).
-				PaddingTRBL(6, 0, 4, 8).FlexShrink(0))
+				PaddingTRBL(8, 0, 2, 12).FlexShrink(0))
 			g.text(header, g.loc.sectionGroup(i), fluent.Caption1Strong, fluent.TextColor(p.Foreground3), fluent.Wrap(false))
 		}
 		g.navItem(groupCol, sectionCatalog[i], i, i == section)
@@ -216,26 +218,34 @@ func (g *gallery) buildSidebar(parent *wenyi.Element, section int) *wenyi.Elemen
 
 func (g *gallery) navItem(parent *wenyi.Element, meta sectionCopy, index int, selected bool) *wenyi.Element {
 	p := g.kit.Palette()
+	// WinUI 3 NavigationView item: one full-width 36px row with a selected
+	// neutral fill, a 3px accent pill inside the leading edge and left-aligned
+	// icon/label content. Unselected items remain transparent (not outlined
+	// buttons); hover/pressed fills come from the shared ButtonSubtle recipe.
+	rowFill := wenyi.RGBA(0, 0, 0, 0)
+	indicatorColor := wenyi.RGBA(0, 0, 0, 0)
+	if selected {
+		rowFill = p.SubtleBackgroundSelected
+		indicatorColor = p.CompoundBrandBackground
+	}
 	row := g.newRawRow(parent, wenyi.NewStyle().
 		Display(wenyi.DisplayRow).AlignItems(wenyi.AlignCenter).
-		WidthPercent(100).Height(36).Gap(0).FlexShrink(0))
+		JustifyContent(wenyi.JustifyStart).
+		WidthPercent(100).Height(36).Gap(0).FlexShrink(0).
+		Radius(fluent.RadiusMedium).Background(rowFill))
 	if row.Valid() {
 		_ = row.SetDebugName("nav.item." + meta.ID)
 	}
-	accentColor := wenyi.RGBA(0, 0, 0, 0)
-	if selected {
-		accentColor = p.CompoundBrandBackground
-	}
-	g.newRawColumn(row, wenyi.NewStyle().
+	indicator := g.newRawColumn(row, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).AlignItems(wenyi.AlignCenter).JustifyContent(wenyi.JustifyCenter).
-		Width(3).Height(20).Radius(2).Background(accentColor).FlexShrink(0))
-	appearance := fluent.ButtonSubtle
-	if selected {
-		appearance = fluent.ButtonSecondary
+		Width(3).Height(16).Radius(1.5).Background(indicatorColor).FlexShrink(0))
+	if indicator.Valid() {
+		_ = indicator.SetDebugName("nav.indicator." + meta.ID)
 	}
 	idx := index
-	btn := g.buttonInstance(row, g.loc.sectionNav(index), appearance,
+	btn := g.buttonInstance(row, g.loc.sectionNav(index), fluent.ButtonSubtle,
 		fluent.Icon(meta.Icon),
+		fluent.AlignStart(),
 		fluent.Grow(),
 		fluent.Height(36),
 		fluent.OnClick(func(*wenyi.Element) { g.requestSection(idx) }),

@@ -118,6 +118,7 @@ const (
 	RuntimePropExtent        uint64 = 58
 	RuntimePropInset         uint64 = 59
 	RuntimePropSelectedTab   uint64 = 60
+	RuntimePropAlignStart    uint64 = 61
 )
 
 // Component-local state keys declared by runtime definitions.

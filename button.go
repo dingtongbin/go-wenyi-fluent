@@ -25,6 +25,9 @@ type ButtonProps struct {
 	Height     float32
 	Grow       bool
 	Disabled   bool
+	// AlignStart left-aligns composed icon/label content for navigation rows.
+	// The default keeps the WinUI 3 centered action-button alignment.
+	AlignStart bool
 	OnClick    func(*wenyi.Element)
 }
 
@@ -117,10 +120,14 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		}
 	}
 
+	justify := wenyi.JustifyCenter
+	if props.AlignStart {
+		justify = wenyi.JustifyStart
+	}
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
-		JustifyContent(wenyi.JustifyCenter).
+		JustifyContent(justify).
 		Height(height).
 		MinWidth(minWidth).
 		PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, padLeft).
@@ -162,12 +169,19 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 
 	var contentIcon, contentLabel *wenyi.Element
 	if composed {
-		content := wenyi.NewRow(el, wenyi.NewStyle().
+		contentStyle := wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
-			JustifyContent(wenyi.JustifyCenter).
+			JustifyContent(justify).
 			Gap(recipe.IconGap).
-			FlexShrink(0))
+			FlexShrink(0)
+		if props.AlignStart {
+			// Native Button centers its content slot in every state; a
+			// growing, leading-justified content row fills that slot so the
+			// icon and label align to the recipe's leading padding.
+			contentStyle = contentStyle.FlexGrow(1)
+		}
+		content := wenyi.NewRow(el, contentStyle)
 		contentIcon = wenyi.NewText(content, resolved.Text,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 			iconStyle(initialColor))

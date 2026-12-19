@@ -189,7 +189,10 @@ type Design struct {
 - Icons are real glyph nodes with the loaded icon font. Icon+label Buttons and
   Tabs compose a centered icon-font node and label-font node inside the native
   control (compensating the core's fixed 6px internal Button gap in the leading
-  padding); IconButtons use the icon-font label directly; Badges/InfoBars use
+  padding). `AlignStart()` switches composed icon+label content to a growing
+  leading-justified row for navigation/list rows while keeping the same recipe
+  padding and centered vertical metrics; IconButtons use the icon-font label
+  directly; Badges/InfoBars use
   separate icon and text nodes. Checkbox check/mixed marks use the icon font
   glyph when loaded and fall back to deterministic vector marks otherwise.
 - Core scrollbars are not restyled; they remain on wenyi's unified defaults.

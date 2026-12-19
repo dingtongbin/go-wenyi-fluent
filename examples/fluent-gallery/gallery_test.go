@@ -369,6 +369,102 @@ func TestGalleryCatalogFlagsAndRuntimeDefinitions(t *testing.T) {
 	}
 }
 
+func TestSidebarNavigationLayoutAndSelection(t *testing.T) {
+	g, win := newGalleryTestEnv(t, options{})
+	tree := commitTree(t, win)
+	p := g.primary.Palette()
+	sidebar := mustRect(t, tree, "gallery.sidebar")
+	near(t, "sidebar X", sidebar.X, 0)
+	near(t, "sidebar W", sidebar.W, 240)
+	near(t, "sidebar Y", sidebar.Y, 48)
+	if got := capturePixel(t, win, 4, 300); !colorNear(got, p.Background1, 2) {
+		t.Fatalf("sidebar chrome surface = %+v, want Background1 %+v", got, p.Background1)
+	}
+	bgColor := func(node map[string]any) wenyi.Color {
+		style, _ := node["style"].(map[string]any)
+		raw, _ := style["background"].([]any)
+		if len(raw) != 4 {
+			return wenyi.Color{}
+		}
+		return wenyi.RGBA(uint8(raw[0].(float64)), uint8(raw[1].(float64)),
+			uint8(raw[2].(float64)), uint8(raw[3].(float64)))
+	}
+	findDebug := func(name string) map[string]any {
+		for _, node := range tree.Nodes {
+			if node["debug_name"] == name {
+				return node
+			}
+		}
+		return nil
+	}
+	findText := func(text string) map[string]any {
+		for _, node := range tree.Nodes {
+			if node["kind"] == "text" && node["text"] == text {
+				return node
+			}
+		}
+		return nil
+	}
+	var itemX, itemW, btnX, btnW, labelOffset float64
+	for i, sec := range sectionCatalog {
+		item := mustRect(t, tree, "nav.item."+sec.ID)
+		btn := mustRect(t, tree, "nav."+sec.ID)
+		ind := mustRect(t, tree, "nav.indicator."+sec.ID)
+		if i == 0 {
+			itemX, itemW, btnX, btnW = item.X, item.W, btn.X, btn.W
+		} else {
+			near(t, sec.ID+" item X", item.X, itemX)
+			near(t, sec.ID+" item W", item.W, itemW)
+			near(t, sec.ID+" button X", btn.X, btnX)
+			near(t, sec.ID+" button W", btn.W, btnW)
+		}
+		near(t, sec.ID+" item height", item.H, 36)
+		near(t, sec.ID+" button height", btn.H, 36)
+		near(t, sec.ID+" indicator X", ind.X, item.X)
+		near(t, sec.ID+" indicator W", ind.W, 3)
+		near(t, sec.ID+" indicator H", ind.H, 16)
+		near(t, sec.ID+" indicator center Y", ind.Y+ind.H/2, item.Y+item.H/2)
+		near(t, sec.ID+" button fills row after indicator", btn.X, item.X+3)
+		near(t, sec.ID+" button right edge", btn.X+btn.W, item.X+item.W)
+		labelNode := findText(g.loc.sectionNav(i))
+		if labelNode == nil {
+			t.Fatalf("nav label %q missing", g.loc.sectionNav(i))
+		}
+		label, ok := nodeRect(labelNode)
+		if !ok {
+			t.Fatalf("%s nav label has invalid layout", sec.ID)
+		}
+		off := float64(label.X - btn.X)
+		if i == 0 {
+			labelOffset = off
+		} else if math.Abs(off-labelOffset) > 0.8 {
+			t.Errorf("%s label offset = %v, want consistent %v", sec.ID, off, labelOffset)
+		}
+		if off > btn.W*0.5 {
+			t.Errorf("%s label starts at %v, not left-aligned in %v button", sec.ID, off, btn.W)
+		}
+		itemNode := findDebug("nav.item." + sec.ID)
+		indNode := findDebug("nav.indicator." + sec.ID)
+		if itemNode == nil || indNode == nil {
+			t.Fatalf("%s nav item/indicator nodes missing", sec.ID)
+		}
+		itemBG := bgColor(itemNode)
+		indBG := bgColor(indNode)
+		if i == 0 {
+			if itemBG != p.SubtleBackgroundSelected {
+				t.Errorf("selected nav fill = %+v, want %+v", itemBG, p.SubtleBackgroundSelected)
+			}
+			if indBG != p.CompoundBrandBackground {
+				t.Errorf("selected indicator = %+v, want %+v", indBG, p.CompoundBrandBackground)
+			}
+		} else {
+			if itemBG.A != 0 || indBG.A != 0 {
+				t.Errorf("unselected %s nav fill/indicator must be transparent: fill=%+v indicator=%+v", sec.ID, itemBG, indBG)
+			}
+		}
+	}
+}
+
 func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 	g, win := newGalleryTestEnv(t, options{section: "overview"})
 	assertBindingCount(t, g)
@@ -1070,9 +1166,11 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	if treeHasText(tree, g.loc.paletteActionLabel(false)) {
 		t.Fatalf("dark rebuild still shows old palette action label")
 	}
-	pixel := capturePixel(t, win, 4, 836)
+	// The sidebar is chrome (Background1) while the content canvas keeps
+	// Background2; sample the content gutter after the palette toggle.
+	pixel := capturePixel(t, win, 260, 836)
 	if !colorNear(pixel, g.alternate.Palette().Background2, 2) {
-		t.Fatalf("dark page background pixel = %+v, want %+v", pixel, g.alternate.Palette().Background2)
+		t.Fatalf("dark content background pixel = %+v, want %+v", pixel, g.alternate.Palette().Background2)
 	}
 
 	// Navigate in the dark palette and verify token-dependent content.
@@ -1098,9 +1196,9 @@ func TestGalleryTabsPaletteSwitchAndProgressInteractions(t *testing.T) {
 	}
 	assertBindingCount(t, g)
 	commitTree(t, win)
-	pixel = capturePixel(t, win, 4, 836)
+	pixel = capturePixel(t, win, 260, 836)
 	if !colorNear(pixel, g.primary.Palette().Background2, 2) {
-		t.Fatalf("light page background pixel = %+v, want %+v", pixel, g.primary.Palette().Background2)
+		t.Fatalf("light content background pixel = %+v, want %+v", pixel, g.primary.Palette().Background2)
 	}
 	if !treeHasText(commitTree(t, win), hexColor(g.primary.Palette().BrandBackground)) {
 		t.Fatalf("light foundations missing light brand hex")

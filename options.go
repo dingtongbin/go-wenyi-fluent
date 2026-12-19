@@ -204,6 +204,16 @@ func (o disabledOption) applySlider(p *SliderProps)     { p.Disabled = true }
 // Disabled marks the control disabled.
 func Disabled() disabledOption { return disabledOption{} }
 
+type alignStartOption struct{}
+
+func (o alignStartOption) applyButton(p *ButtonProps) { p.AlignStart = true }
+
+// AlignStart left-aligns a Button's composed icon and label content inside
+// the button instead of optically centering it. Leading padding and state
+// colors still come from the shared Button recipe; this is intended for
+// full-width navigation rows and list-style actions.
+func AlignStart() alignStartOption { return alignStartOption{} }
+
 type clickOption struct{ fn func(*wenyi.Element) }
 
 func (o clickOption) applyButton(p *ButtonProps)   { p.OnClick = o.fn }

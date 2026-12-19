@@ -442,6 +442,51 @@ func TestTabsLabelIconAndUnderlineCentering(t *testing.T) {
 	}
 }
 
+func TestButtonAlignStartLeftAlignsComposedContent(t *testing.T) {
+	app := newTestApp(t, 520, 260)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 520, 260)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(16), fluent.Gap(12), fluent.AlignItems(wenyi.AlignStart))
+	left := kit.Button(col, "Aligned item", fluent.ButtonSubtle,
+		fluent.Icon(fluent.IconAdd), fluent.AlignStart(), fluent.Width(280))
+	centered := kit.Button(col, "Centered item", fluent.ButtonSubtle,
+		fluent.Icon(fluent.IconEdit), fluent.Width(280))
+	commit(t, win)
+	if err := col.Err(); err != nil {
+		t.Fatalf("layout errors: %v", err)
+	}
+	tree := readTree(t, win)
+	leftGlyph := tree.findTextNode(expectedIconText(kit, fluent.IconAdd, kit.ResolvedIconText(fluent.IconAdd)))
+	leftLabel := tree.findTextNode("Aligned item")
+	centerGlyph := tree.findTextNode(expectedIconText(kit, fluent.IconEdit, kit.ResolvedIconText(fluent.IconEdit)))
+	centerLabel := tree.findTextNode("Centered item")
+	if leftGlyph == nil || leftLabel == nil || centerGlyph == nil || centerLabel == nil {
+		t.Fatalf("composed button nodes missing from tree")
+	}
+	lr := layoutOf(t, left)
+	leftContent := unionRect(nodeRect(leftGlyph), nodeRect(leftLabel))
+	if off := float64(leftContent.X - lr.X); off < 8 || off > 24 {
+		t.Errorf("AlignStart content leading offset = %v, want recipe padding 8..24", off)
+	}
+	leftLabelRect := nodeRect(leftLabel)
+	if leftLabelRect.X >= lr.X+lr.W/2 {
+		t.Errorf("AlignStart label X = %v is not in the left half of %v-wide button", leftLabelRect.X, lr.W)
+	}
+	if !near(float64(leftContent.Y+leftContent.H/2), float64(lr.Y+lr.H/2), 0.75) {
+		t.Errorf("AlignStart content center Y = %v, button center Y = %v", leftContent.Y+leftContent.H/2, lr.Y+lr.H/2)
+	}
+	cr := layoutOf(t, centered)
+	centerContent := unionRect(nodeRect(centerGlyph), nodeRect(centerLabel))
+	if !near(float64(centerContent.X+centerContent.W/2), float64(cr.X+cr.W/2), 0.75) {
+		t.Errorf("default button content center X = %v, button center X = %v", centerContent.X+centerContent.W/2, cr.X+cr.W/2)
+	}
+}
+
 func TestResolvedIconTextDeterministicFallback(t *testing.T) {
 	kit := fluent.New()
 	cases := map[string]string{
