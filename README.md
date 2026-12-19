@@ -363,7 +363,8 @@ interfaces):
 - Slider: `Min(v)`, `Max(v)`, `Step(v)`, `OnValueChange(func(float64))`.
 - ProgressBar: `Indeterminate()`, `Vertical()`, `ProgressThicknessMedium` /
   `ProgressThicknessLarge`, `ProgressBrand` / `ProgressError` /
-  `ProgressWarning` / `ProgressSuccess`, `OnValueChange(func(float64))`.
+  `ProgressWarning` / `ProgressSuccess`, `OnSurface(color)`,
+  `OnValueChange(func(float64))`.
 - Spinner: `SpinnerExtraTiny` (16), `SpinnerTiny` (20), `SpinnerExtraSmall`
   (24), `SpinnerSmall` (28), `SpinnerMedium` (32), `SpinnerLarge` (36),
   `SpinnerExtraLarge` (40), `SpinnerHuge` (44), `Inverted()`.
@@ -405,10 +406,11 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
 
 - Native Checkbox, Radio, Toggle, Range, ProgressBar fill and Spinner dots use
   fixed neutral core colors; the kit paints Fluent accents with paint-only
-  Canvas overlays (checkbox/radio/switch/slider/spinner) or absolute child
-  containers (progress fill), keeping native hit testing, focus, keyboard and
-  accessibility on the parent control. `OnSurface(color)` declares the opaque
-  backdrop behind overlay-painted controls (`Background1` by default).
+  Canvas overlays (checkbox/radio/switch/slider/spinner) or child layers
+  (progress surface bleed, rounded track and fill), keeping native hit testing,
+  focus, keyboard and accessibility on the parent control.
+  `OnSurface(color)` declares the opaque backdrop behind overlay-painted
+  controls (`Background1` by default), including the ProgressBar surface bleed.
 - Checkbox/Radio/Switch rows use the shared 24/32/40px control ramp with 16/20/24
   indicators, 40×20 medium and 32×16 small switches. The WinUI 3 check/mixed
   glyphs come from the loaded icon font; when no icon font is available they

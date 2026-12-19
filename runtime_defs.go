@@ -241,6 +241,7 @@ func encodeProgressBarProps(p ProgressBarProps) ([]wenyi.AppValue, RuntimeHandle
 		rtAF64(RuntimePropHeight, float64(p.Height)),
 		rtAF64(RuntimePropMinHeight, float64(p.MinHeight)),
 		rtABool(RuntimePropGrow, p.Grow),
+		rtAColor(RuntimePropSurface, p.Surface),
 	}, RuntimeHandlers{OnValueChange: p.OnValueChange}
 }
 
@@ -999,6 +1000,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Height:        rtPropF32(rc, ctx.Instance, RuntimePropHeight),
 			MinHeight:     rtPropF32(rc, ctx.Instance, RuntimePropMinHeight),
 			Grow:          rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Surface:       rtPropColor(rc, ctx.Instance, RuntimePropSurface),
 		}
 		props.OnValueChange = func(v float64) { rc.dispatchValueChange(ctx.Instance, v) }
 		el, tick := k.buildProgressBarTicked(parent, props)
@@ -1012,6 +1014,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropThickness, "thickness"), rtF64Field(RuntimePropWidth, "width"),
 		rtF64Field(RuntimePropMinWidth, "min_width"), rtF64Field(RuntimePropHeight, "height"),
 		rtF64Field(RuntimePropMinHeight, "min_height"), rtBoolField(RuntimePropGrow, "grow"),
+		rtColorField(RuntimePropSurface, "surface"),
 	}, nil, nil)
 	progressSpec.component = RuntimeProgressBar
 

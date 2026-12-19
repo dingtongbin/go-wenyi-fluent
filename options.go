@@ -240,16 +240,17 @@ func Icon(glyph string) iconOption { return iconOption(glyph) }
 
 type surfaceOption wenyi.Color
 
-func (o surfaceOption) applyCheckbox(p *CheckboxProps) { p.Surface = wenyi.Color(o) }
-func (o surfaceOption) applyRadio(p *RadioProps)       { p.Surface = wenyi.Color(o) }
-func (o surfaceOption) applySwitch(p *SwitchProps)     { p.Surface = wenyi.Color(o) }
-func (o surfaceOption) applySlider(p *SliderProps)     { p.Surface = wenyi.Color(o) }
-func (o surfaceOption) applySpinner(p *SpinnerProps)   { p.Surface = wenyi.Color(o) }
+func (o surfaceOption) applyCheckbox(p *CheckboxProps)       { p.Surface = wenyi.Color(o) }
+func (o surfaceOption) applyRadio(p *RadioProps)             { p.Surface = wenyi.Color(o) }
+func (o surfaceOption) applySwitch(p *SwitchProps)           { p.Surface = wenyi.Color(o) }
+func (o surfaceOption) applySlider(p *SliderProps)           { p.Surface = wenyi.Color(o) }
+func (o surfaceOption) applyProgressBar(p *ProgressBarProps) { p.Surface = wenyi.Color(o) }
+func (o surfaceOption) applySpinner(p *SpinnerProps)         { p.Surface = wenyi.Color(o) }
 
-// OnSurface informs overlay-painted controls (checkbox, radio, switch, slider)
-// of the opaque background color behind them so the overlay can mask the
-// neutral intrinsic core visuals. It defaults to the palette's
-// colorNeutralBackground1.
+// OnSurface informs overlay-painted controls (checkbox, radio, switch, slider,
+// progress bar, spinner) of the opaque background color behind them so the
+// overlay can mask the neutral intrinsic core visuals. It defaults to the
+// palette's colorNeutralBackground1.
 func OnSurface(c wenyi.Color) surfaceOption { return surfaceOption(c) }
 
 type backgroundOption wenyi.Color
