@@ -136,6 +136,8 @@ default `en` copy (the `zh-Hans` catalog provides a complete translation).
 --renderer auto|software|gpu
 --gpu-driver d3d12|vulkan   Windows visible GPU default is D3D12
 --width N --height N --scale F
+                       Logical size and content scale; visible HighDPI windows
+                       use the monitor display scale for physical pixels
 --frames N             Headless frames to render
 --seconds N            Visible run auto-exit
 --capture file.bmp     Headless capture path

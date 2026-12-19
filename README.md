@@ -608,7 +608,11 @@ input exits with status 2 and an error message.
 
 Visible interactive mode (default without `--headless`): opens a native window
 titled `Fluent 2 Gallery · wenyi` (localized per active locale) using the auto
-renderer; use `--renderer software` or `--renderer gpu` to force one.
+renderer; use `--renderer software` or `--renderer gpu` to force one. For a
+visible HighDPI window the core window contract uses the monitor's real
+display scale for physical pixels and logical layout; `--scale` is intended
+for deterministic headless captures or explicit content-scale overrides, not
+to force a 1x upscaled desktop window.
 Interactions include switching sections from the sidebar, editing
 profile/fields (live preview title updates from a store selector), storage
 slider (updates the Sync & status pattern percentage/progress), profile
