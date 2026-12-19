@@ -119,6 +119,101 @@ func TestChoiceControlsDoubleFocusRing(t *testing.T) {
 	}
 }
 
+func TestFocusRingOnlyForKeyboardOrProgrammaticFocus(t *testing.T) {
+	click := func(t *testing.T, win *wenyi.Window, r wenyi.Rect) {
+		t.Helper()
+		cx, cy := r.X+r.W/2, r.Y+r.H/2
+		if err := win.InjectPointer(wenyi.PointerMove, cx, cy, 0); err != nil {
+			t.Fatalf("pointer move: %v", err)
+		}
+		if err := win.InjectPointer(wenyi.PointerDown, cx, cy, 1); err != nil {
+			t.Fatalf("pointer down: %v", err)
+		}
+		if err := win.InjectPointer(wenyi.PointerUp, cx, cy, 1); err != nil {
+			t.Fatalf("pointer up: %v", err)
+		}
+	}
+	assertNoRing := func(t *testing.T, img *bmpImage, p fluent.Palette, r wenyi.Rect) {
+		t.Helper()
+		y := int(r.Y + r.H/2)
+		x := int(r.X)
+		for dx := 0; dx <= 2; dx++ {
+			got := img.at(x+dx, y)
+			if colorNear(got, p.StrokeFocus2, 2) || colorNear(got, p.StrokeFocus1, 2) {
+				t.Errorf("pointer focus drew ring at edge x+%d = %+v", dx, got)
+			}
+		}
+	}
+
+	for _, tc := range []struct {
+		name string
+		p    fluent.Palette
+	}{
+		{"light", fluent.LightPalette()},
+		{"dark", fluent.DarkPalette()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := newTestApp(t, 520, 420)
+			kit := fluent.New(fluent.WithPalette(tc.p))
+			if err := app.Use(kit); err != nil {
+				t.Fatal(err)
+			}
+			p := kit.Palette()
+			win := newTestWindow(t, app, 520, 420)
+			root := resetRoot(t, win, p.Background2)
+			col := kit.Column(root, fluent.Padding(20), fluent.Gap(12), fluent.AlignItems(wenyi.AlignStart))
+			primary := kit.Button(col, "Primary", fluent.ButtonPrimary)
+			secondary := kit.Button(col, "Secondary", fluent.ButtonSecondary)
+			checkbox := kit.Checkbox(col, "Check", true)
+			commit(t, win)
+
+			// Mouse clicks focus the control but must not paint the keyboard ring.
+			click(t, win, layoutOf(t, primary))
+			commit(t, win)
+			if !primary.Focused() || primary.FocusVisible() {
+				t.Fatalf("click focus = focused:%v visible:%v, want true/false", primary.Focused(), primary.FocusVisible())
+			}
+			assertNoRing(t, capture(t, win), p, layoutOf(t, primary))
+
+			// Keyboard navigation keeps the official double focus ring.
+			if err := win.InjectKey(wenyi.KeyDown, wenyi.KeyTab, 0); err != nil {
+				t.Fatalf("Tab: %v", err)
+			}
+			commit(t, win)
+			if !secondary.Focused() || !secondary.FocusVisible() {
+				t.Fatalf("Tab focus = focused:%v visible:%v, want true/true", secondary.Focused(), secondary.FocusVisible())
+			}
+			img := capture(t, win)
+			sr := layoutOf(t, secondary)
+			ys := int(sr.Y + sr.H/2)
+			xs := int(sr.X)
+			if got := img.at(xs, ys); !colorNear(got, p.StrokeFocus2, 2) {
+				t.Errorf("keyboard secondary outer ring = %+v, want StrokeFocus2", got)
+			}
+			if got := img.at(xs+2, ys); !colorNear(got, p.StrokeFocus1, 2) {
+				t.Errorf("keyboard secondary inner ring = %+v, want StrokeFocus1", got)
+			}
+
+			// Clicking the keyboard-focused button drops back to pointer modality
+			// and removes the ring even though logical focus stays on it.
+			click(t, win, sr)
+			commit(t, win)
+			if !secondary.Focused() || secondary.FocusVisible() {
+				t.Fatalf("click on visible focus = focused:%v visible:%v, want true/false", secondary.Focused(), secondary.FocusVisible())
+			}
+			assertNoRing(t, capture(t, win), p, sr)
+
+			// Choice controls follow the same modality rule.
+			click(t, win, layoutOf(t, checkbox))
+			commit(t, win)
+			if !checkbox.Focused() || checkbox.FocusVisible() {
+				t.Fatalf("checkbox click focus = focused:%v visible:%v, want true/false", checkbox.Focused(), checkbox.FocusVisible())
+			}
+			assertNoRing(t, capture(t, win), p, layoutOf(t, checkbox))
+		})
+	}
+}
+
 func TestInfoBarWinUISeverityResources(t *testing.T) {
 	tones := []struct {
 		name string

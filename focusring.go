@@ -26,7 +26,6 @@ type winUIFocusRing struct {
 	radius   float32
 	originX  float32
 	originY  float32
-	focused  bool
 	visible  bool
 }
 
@@ -63,22 +62,19 @@ func attachWinUIFocusRing(el *wenyi.Element, outer, inner wenyi.Color, radius, o
 		BorderColor(inner).
 		Radius(innerRadius).
 		ZIndex(focusRingZIndex+1))
-	_, _ = el.OnFocusChange(func(focused bool) { ring.setFocused(focused) })
+	_, _ = el.OnFocusChange(func(bool) { ring.sync() })
 	// Refresh the overlay extents after layout-affecting interactions while
 	// focused (for example a Grow button whose parent resized).
 	_, _ = el.OnHoverChange(func(bool) {
-		if ring.focused {
+		if ring.visible {
 			ring.refresh()
 		}
 	})
-	_, _ = el.OnPressedChange(func(pressed bool) {
-		if ring.focused && !pressed {
-			ring.refresh()
-		}
-	})
-	if el.Focused() {
-		ring.setFocused(true)
-	}
+	// Pointer activation switches core focus modality to focus-visible=false
+	// before the pressed event fires, so re-evaluate on both edges to hide a
+	// keyboard ring on click and preserve it for keyboard activation.
+	_, _ = el.OnPressedChange(func(bool) { ring.sync() })
+	ring.sync()
 	return ring
 }
 
@@ -93,32 +89,45 @@ func (r *winUIFocusRing) outerStyle(width, height float32) wenyi.Style {
 		ZIndex(focusRingZIndex)
 }
 
-func (r *winUIFocusRing) setFocused(focused bool) {
-	if r == nil {
+// sync reconciles the overlay with the core's logical-focus and
+// focus-visible state. Mouse clicks logically focus controls but must not
+// paint the keyboard focus ring; keyboard/programmatic focus sets both bits.
+func (r *winUIFocusRing) sync() {
+	if r == nil || r.el == nil || !r.el.Valid() || r.outer == nil || !r.outer.Valid() {
 		return
 	}
-	r.focused = focused
-	if !focused {
-		if r.visible {
-			_ = r.outer.SetVisible(false)
-			r.visible = false
-		}
+	info, err := r.el.Info()
+	if err != nil || info.State&wenyi.ComponentStateFocused == 0 ||
+		info.State&wenyi.ComponentStateFocusVisible == 0 {
+		r.hide()
 		return
 	}
 	r.refresh()
 }
 
+func (r *winUIFocusRing) hide() {
+	if r == nil || !r.visible {
+		return
+	}
+	_ = r.outer.SetVisible(false)
+	r.visible = false
+}
+
 func (r *winUIFocusRing) refresh() {
-	if r == nil || !r.focused || r.el == nil || !r.el.Valid() || r.outer == nil || !r.outer.Valid() {
+	if r == nil || r.el == nil || !r.el.Valid() || r.outer == nil || !r.outer.Valid() {
 		return
 	}
 	rect, err := r.el.Layout()
 	if err != nil || rect.W <= 0 || rect.H <= 0 {
+		r.hide()
 		return
 	}
 	if err := r.outer.SetStyle(r.outerStyle(rect.W, rect.H)); err != nil {
+		r.hide()
 		return
 	}
-	_ = r.outer.SetVisible(true)
+	if err := r.outer.SetVisible(true); err != nil {
+		return
+	}
 	r.visible = true
 }
