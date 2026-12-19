@@ -147,6 +147,9 @@ type Kit struct {
 
 	mu        sync.RWMutex
 	lastFonts *runtimeFonts
+
+	runtimeMu    sync.Mutex
+	runtimeByApp map[*wenyi.App]*RuntimeComponents
 }
 
 // New constructs a Fluent kit. Defaults: namespace "fluent", the official
