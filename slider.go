@@ -97,11 +97,15 @@ func (k *Kit) buildSlider(parent *wenyi.Element, props SliderProps, fonts *runti
 
 	cw := width - 2*focusRing
 	ch := sz.Height - 2*focusRing
+	maskW := cw + 2*focusRing
+	maskH := ch + 2*focusRing
 	var canvas *wenyi.Canvas
 	if overlayOK && cw > 0 && ch > 0 {
+		// Cover the full host border box so the native track and thumb stay at
+		// least one logical pixel inside the opaque surface mask.
 		canvas, _ = wenyi.NewCanvas(el, wenyi.NewStyle().
-			Absolute().Left(0).Top(0).
-			Width(cw).Height(ch).
+			Absolute().Left(-focusRing).Top(-focusRing).
+			Width(maskW).Height(maskH).
 			ZIndex(1))
 	}
 	st := overlayState{enabled: !props.Disabled}
@@ -121,10 +125,10 @@ func (k *Kit) buildSlider(parent *wenyi.Element, props SliderProps, fonts *runti
 		}
 		frac := float32(f)
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
-			overlayFillRect(d, 0, 0, cw, ch, 0, surface)
-			cy := ch * 0.5
+			overlayFillRect(d, 0, 0, maskW, maskH, 0, surface)
+			cy := focusRing + ch*0.5
 			thumbRadius := sz.Thumb * 0.5
-			railX := thumbRadius
+			railX := focusRing + thumbRadius
 			railW := cw - sz.Thumb
 			if railW < 0 {
 				railW = 0

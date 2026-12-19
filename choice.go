@@ -134,9 +134,10 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 		_ = el.SetEnabled(false)
 	}
 
+	maskSize := indicator + 2*overlayMaskBleed
 	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
-		Absolute().Left(0).Top(0).
-		Width(indicator).Height(indicator).
+		Absolute().Left(-overlayMaskBleed).Top(-overlayMaskBleed).
+		Width(maskSize).Height(maskSize).
 		ZIndex(1))
 
 	// Real icon-font mark layer: a centered Text node above the Canvas face.
@@ -173,20 +174,20 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 		var face, border, markColor wenyi.Color
 		var drawBorder bool
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
-			overlayFillRect(d, 0, 0, indicator, indicator, 0, surface)
+			overlayFillRect(d, 0, 0, maskSize, maskSize, 0, surface)
 			face, border, markColor, drawBorder = checkboxColors(p, checked, mixed, st.hover, st.pressed, st.enabled)
 			if !checked && !mixed {
 				face = surface
 			}
-			overlayFillRect(d, 0, 0, indicator, indicator, RadiusSmall, face)
+			overlayFillRect(d, overlayMaskBleed, overlayMaskBleed, indicator, indicator, RadiusSmall, face)
 			if drawBorder {
-				overlayStrokeRect(d, 0.5, 0.5, indicator-1, indicator-1, RadiusSmall, 1, border)
+				overlayStrokeRect(d, overlayMaskBleed+0.5, overlayMaskBleed+0.5, indicator-1, indicator-1, RadiusSmall, 1, border)
 			}
 			if !useGlyphs {
 				if checked {
-					drawCheckMark(d, indicator, markColor)
+					drawCheckMarkAt(d, overlayMaskBleed, overlayMaskBleed, indicator, markColor)
 				} else if mixed {
-					drawMixedDash(d, indicator, markColor)
+					drawMixedDashAt(d, overlayMaskBleed, overlayMaskBleed, indicator, markColor)
 				}
 			}
 		})
@@ -251,9 +252,10 @@ func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtime
 		_ = el.SetEnabled(false)
 	}
 
+	maskSize := indicator + 2*overlayMaskBleed
 	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
-		Absolute().Left(0).Top(0).
-		Width(indicator).Height(indicator).
+		Absolute().Left(-overlayMaskBleed).Top(-overlayMaskBleed).
+		Width(maskSize).Height(maskSize).
 		ZIndex(1))
 	st := overlayState{enabled: !props.Disabled}
 	redraw := func() {
@@ -264,10 +266,11 @@ func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtime
 			return
 		}
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
-			c := indicator * 0.5
-			overlayFillCircle(d, c, c, c, surface)
+			radius := indicator * 0.5
+			c := overlayMaskBleed + radius
+			overlayFillCircle(d, c, c, radius+overlayMaskBleed, surface)
 			ring, dot := radioColors(p, checked, st.hover, st.pressed, st.enabled)
-			overlayStrokeCircle(d, c, c, c-0.5, 1, ring)
+			overlayStrokeCircle(d, c, c, radius-0.5, 1, ring)
 			if checked {
 				// Fluent 2 checked radio dot is 0.625 x the indicator diameter.
 				inner := indicator * 0.3125
@@ -356,9 +359,11 @@ func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runti
 		_ = el.SetEnabled(false)
 	}
 
+	maskW := canvasW + 2*overlayMaskBleed
+	maskH := canvasH + 2*overlayMaskBleed
 	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
-		Absolute().Left(0).Top(canvasTop).
-		Width(canvasW).Height(canvasH).
+		Absolute().Left(-overlayMaskBleed).Top(canvasTop-overlayMaskBleed).
+		Width(maskW).Height(maskH).
 		ZIndex(1))
 	st := overlayState{enabled: !props.Disabled}
 	redraw := func() {
@@ -372,22 +377,24 @@ func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runti
 		}
 		checked := el.Checked()
 		_ = canvas.Update(func(d *wenyi.CanvasDraw) {
-			overlayFillRect(d, 0, 0, canvasW, canvasH, 0, surface)
+			overlayFillRect(d, 0, 0, maskW, maskH, 0, surface)
 			bg, border, thumb, drawBorder := switchColors(p, checked, st.hover, st.pressed, st.enabled)
 			r := recipe.TrackHeight * 0.5
 			if bg.A == 0 {
 				bg = surface
 			}
-			overlayFillRect(d, trackX, trackY, recipe.TrackWidth, recipe.TrackHeight, r, bg)
+			tx := overlayMaskBleed + trackX
+			ty := overlayMaskBleed + trackY
+			overlayFillRect(d, tx, ty, recipe.TrackWidth, recipe.TrackHeight, r, bg)
 			if drawBorder {
-				overlayStrokeRect(d, trackX+0.5, trackY+0.5, recipe.TrackWidth-1, recipe.TrackHeight-1, r-0.5, 1, border)
+				overlayStrokeRect(d, tx+0.5, ty+0.5, recipe.TrackWidth-1, recipe.TrackHeight-1, r-0.5, 1, border)
 			}
 			thumbRadius := recipe.ThumbSize * 0.5
-			thumbX := trackX + 1 + thumbRadius
+			thumbX := tx + 1 + thumbRadius
 			if checked {
-				thumbX = trackX + recipe.TrackWidth - 1 - thumbRadius
+				thumbX = tx + recipe.TrackWidth - 1 - thumbRadius
 			}
-			overlayFillCircle(d, thumbX, trackY+recipe.TrackHeight*0.5, thumbRadius, thumb)
+			overlayFillCircle(d, thumbX, ty+recipe.TrackHeight*0.5, thumbRadius, thumb)
 		})
 	}
 	subscribeOverlayInput(el, &st, redraw, props.OnChange)
