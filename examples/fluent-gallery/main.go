@@ -532,7 +532,7 @@ func (g *gallery) buildTokensCard(parent *wenyi.Element) *wenyi.Element {
 	if file := g.kit.LoadedIconFont(); file != "" {
 		iconText = file
 	}
-	g.kit.Text(card, "Radii 2 / 4 / 6 / 8 / 12 · Strokes 1–4px · Segoe UI Variable / Segoe UI · "+iconText, fluent.Caption1, fluent.TextColor(p.Foreground3))
+	g.kit.Text(card, "Radii 2–12 · Strokes 1–4px · "+iconText, fluent.Caption1, fluent.TextColor(p.Foreground3))
 	return card
 }
 
@@ -671,7 +671,7 @@ func (g *gallery) buildPreviewCard(parent *wenyi.Element) *wenyi.Element {
 	_ = g.kit.Row(head, fluent.Grow())
 	g.kit.Badge(head, "Fluent 2", fluent.BadgeTint, fluent.BadgeBrand)
 	g.previewTitle = g.kit.Text(card, "Hello, Ada Lovelace!", fluent.Subtitle1, fluent.TextColor(p.Foreground1))
-	g.previewBody = g.kit.Text(card, "Edit the profile form and this preview updates immediately.", fluent.Body1, fluent.TextColor(p.Foreground2))
+	g.previewBody = g.kit.Text(card, "Edit the profile form and this preview updates live.", fluent.Body1, fluent.TextColor(p.Foreground2))
 	_ = g.kit.Divider(card)
 	footer := g.kit.Row(card, fluent.Gap(fluent.SpacingS), fluent.AlignItems(wenyi.AlignCenter))
 	g.kit.Button(footer, "Continue", fluent.ButtonPrimary, fluent.SizeSmall, fluent.OnClick(func(*wenyi.Element) {
