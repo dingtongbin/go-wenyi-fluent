@@ -59,6 +59,27 @@ func assertInputEdges(t *testing.T, label string, img *bmpImage, r wenyi.Rect, b
 				t.Errorf("%s bottom accent row -%d = %+v, want %+v", label, i+1, got, accent)
 			}
 		}
+		// The host focus style must carry the accent all the way to the bottom
+		// corners, and the 2px underline must span between the rounded corner
+		// insets on both bottom rows so it joins the side borders.
+		for _, corner := range []struct {
+			name string
+			x, y int
+		}{
+			{"bottom-left border", x0, y1},
+			{"bottom-right border", x1, y1},
+		} {
+			if got := img.at(corner.x, corner.y); !colorNear(got, accent, 6) {
+				t.Errorf("%s %s = %+v, want focus accent %+v", label, corner.name, got, accent)
+			}
+		}
+		for _, x := range []int{x0 + 4, x1 - 4} {
+			for _, y := range []int{y1, y1 - 1} {
+				if got := img.at(x, y); !colorNear(got, accent, 6) {
+					t.Errorf("%s bottom accent at (%d,%d) = %+v, want %+v", label, x, y, got, accent)
+				}
+			}
+		}
 		if got := img.at(sx, y1-2); !colorNear(got, background, 6) {
 			t.Errorf("%s third row from bottom = %+v, want background %+v", label, got, background)
 		}
@@ -81,13 +102,13 @@ func TestInputFocusUnderlineEdgesLightAndDark(t *testing.T) {
 		{"dark", fluent.DarkPalette()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			app := newTestApp(t, 560, 600)
+			app := newTestApp(t, 560, 680)
 			kit := fluent.New(fluent.WithPalette(tc.p))
 			if err := app.Use(kit); err != nil {
 				t.Fatal(err)
 			}
 			p := kit.Palette()
-			win := newTestWindow(t, app, 560, 600)
+			win := newTestWindow(t, app, 560, 680)
 			root := resetRoot(t, win, p.Background2)
 			col := kit.Column(root, fluent.Padding(16), fluent.Gap(10), fluent.AlignItems(wenyi.AlignStart))
 			box := kit.TextBox(col, "valid value", fluent.Width(240))
@@ -98,6 +119,9 @@ func TestInputFocusUnderlineEdgesLightAndDark(t *testing.T) {
 			invalidArea := kit.TextArea(col, "bad notes", fluent.Invalid(), fluent.Width(280))
 			readOnly := kit.TextBox(col, "read only", fluent.ReadOnly(), fluent.Width(240))
 			disabledBox := kit.TextBox(col, "locked", fluent.Disabled(), fluent.Width(240))
+			secure := kit.TextBox(col, "s3cr3t", fluent.Password(), fluent.Width(240))
+			readOnlyArea := kit.TextArea(col, "read only notes", fluent.ReadOnly(), fluent.Width(280), fluent.Height(70))
+			disabledArea := kit.TextArea(col, "locked notes", fluent.Disabled(), fluent.Width(280), fluent.Height(60))
 			commit(t, win)
 			if err := col.Err(); err != nil {
 				t.Fatalf("layout errors: %v", err)
@@ -113,7 +137,10 @@ func TestInputFocusUnderlineEdgesLightAndDark(t *testing.T) {
 			assertInputEdges(t, "rest textarea", img, layoutOf(t, area), p.Stroke1, p.CompoundBrandStroke, p.Background1, false)
 			assertInputEdges(t, "rest invalid textarea", img, layoutOf(t, invalidArea), p.PaletteRedBorder2, p.PaletteRedBorder2, p.Background1, false)
 			assertInputEdges(t, "rest readonly textbox", img, layoutOf(t, readOnly), p.Stroke1, p.CompoundBrandStroke, p.Background1, false)
+			assertInputEdges(t, "rest secure textbox", img, layoutOf(t, secure), p.Stroke1, p.CompoundBrandStroke, p.Background1, false)
+			assertInputEdges(t, "rest readonly textarea", img, layoutOf(t, readOnlyArea), p.Stroke1, p.CompoundBrandStroke, p.Background1, false)
 			assertInputEdges(t, "disabled textbox", img, layoutOf(t, disabledBox), p.StrokeDisabled, p.CompoundBrandStroke, p.Background2, false)
+			assertInputEdges(t, "disabled textarea", img, layoutOf(t, disabledArea), p.StrokeDisabled, p.CompoundBrandStroke, p.Background2, false)
 
 			// Keyboard focus reaches the first input and shows the bottom-only
 			// accent without changing layout.
@@ -163,6 +190,14 @@ func TestInputFocusUnderlineEdgesLightAndDark(t *testing.T) {
 			if !readOnly.ReadOnly() {
 				t.Errorf("focused readonly textbox lost read-only state")
 			}
+			focusAndCheck("focused secure textbox", secure, p.Stroke1, p.CompoundBrandStroke, p.Background1)
+			if !secure.Secure() {
+				t.Errorf("focused secure textbox lost secure state")
+			}
+			focusAndCheck("focused readonly textarea", readOnlyArea, p.Stroke1, p.CompoundBrandStroke, p.Background1)
+			if !readOnlyArea.ReadOnly() {
+				t.Errorf("focused readonly textarea lost read-only state")
+			}
 
 			// Pointer focus paints the bottom accent while the pointer still
 			// hovers the field, then keeps it after hover leaves.
@@ -185,7 +220,7 @@ func TestInputFocusUnderlineEdgesLightAndDark(t *testing.T) {
 				t.Fatalf("pointer click did not focus textbox")
 			}
 			assertInputEdges(t, "pointer focused hovered textbox", capture(t, win), boxRect, p.Stroke1Hover, p.CompoundBrandStroke, p.Background1, true)
-			if err := win.InjectPointer(wenyi.PointerMove, 4, 590, 0); err != nil {
+			if err := win.InjectPointer(wenyi.PointerMove, 4, 670, 0); err != nil {
 				t.Fatalf("pointer leave move: %v", err)
 			}
 			commit(t, win)
@@ -203,7 +238,7 @@ func TestInputFocusUnderlineEdgesLightAndDark(t *testing.T) {
 			}
 			assertInputEdges(t, "pointer focused invalid textbox", capture(t, win), layoutOf(t, invalidBox),
 				p.PaletteRedBorder2, p.PaletteRedBorder2, p.Background1, true)
-			if err := win.InjectPointer(wenyi.PointerMove, 4, 590, 0); err != nil {
+			if err := win.InjectPointer(wenyi.PointerMove, 4, 670, 0); err != nil {
 				t.Fatalf("pointer leave move: %v", err)
 			}
 			commit(t, win)

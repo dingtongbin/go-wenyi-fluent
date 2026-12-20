@@ -68,7 +68,7 @@ community documents, documentation, examples and the public package directory.
 | `microsoft/fluentui` `packages/tokens/src` (`global/*`, `alias/*`, `themes/web/*`, `utils/shadows.ts`) via the resolved `webLightTheme` / `webDarkTheme` reference | 187 palette color tokens in `Palette`; official radii `0/2/4/6/8/12/16/24/32/40` + circular; spacing `2/4/6/8/10/12/16/20/24/32`; strokes `1/2/3/4px`; font sizes and line heights; 17 typography roles; `shadow2`–`shadow64` |
 | `microsoft/microsoft-ui-xaml` WinUI 3 resource dictionaries (`Common_themeresources_any.xaml`, `ContentDialog_themeresources.xaml`, `ToolTip_themeresources.xaml`, `InfoBar_themeresources.xaml` + `InfoBar.xaml`) at commit `1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9` | `Palette.WinUI()` explicit light/dark resource colors (text fills, layers, card fills/strokes, solid backgrounds, control fills/strokes, focus strokes, InfoBar severity backgrounds/icons verified in `pkg/fluent/testdata/winui3_resources_ref.json`); WinUI 3 InfoBar 48px min-height/chrome with 16px layered `F136` + `F13F`/`F13E`/`F13C`/`F13D` icons; ContentDialog `SolidBackgroundFillColorBase` + `LayerFillColorAlt` content layer + equal-width Primary-left/Secondary-right command space (max width 548); Tooltip 320px max width, 9/6/9/8 padding and `SurfaceStrokeColorFlyout` border; 2px outer + 1px inner double focus ring composition |
 | `packages/react-components/react-button` `useButtonStyles.styles.ts` | Button heights 24/32/40, min-widths 64/96/96, paddings, radius 4, icon sizes 16/20/24, icon gaps 4/6/6, primary/secondary/subtle/outline/transparent state colors, disabled styles |
-| `react-input`, `react-textarea` | Input heights 24/32/40, padding 8/12/18; TextArea min heights 40/52/64, max 200/260/320, padding 4/8, 6/12, 8/14; outline, invalid and 2px bottom focus underline |
+| `react-input`, `react-textarea` | Input heights 24/32/40, padding 8/12/18; TextArea min heights 40/52/64, max 200/260/320, padding 4/8, 6/12, 8/14; outline, invalid, focused accent outline and 2px bottom focus underline |
 | `react-checkbox`, `react-radio`, `react-switch`, `react-slider` | Shared 24/32/40 control rows; WinUI 3 16/20/24 check/radio indicators; 40×20 medium and 32×16 small switches with 18/14px inset thumbs; 4/2px slider rails with 20/16/24px ringed thumbs; rail progress ends exactly at the thumb center |
 | `react-progress`, `react-spinner`, `react-badge` | 2/4px progress bars with brand/error/warning/success tones; 16–44px spinner arcs with 2/3/4px strokes; badge sizes 16/20/24/32 and filled/ghost/outline/tint looks |
 | `react-card`, `react-dialog`, `react-tabs`, `react-divider`, `react-field`, `react-tooltip` | Card 8/12/16 padding and 2/4/6 radii, appearance surfaces and shadow4→shadow8 hover; Dialog 480/548 width, 24px padding, radius 8, shadow64, Subtitle1 title, Body1 message (WinUI 3 content layer + equal-width command space); Tabs underline indicators with selected semibold labels; Divider colors/inset; Field label/hint/error; Tooltip radius 4, Caption1, WinUI 3 320px max width / 9/6/9/8 padding / flyout border |
@@ -511,10 +511,11 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   Radio, Switch and Slider use a kit-composed WinUI 3 double ring (2px outer
   `colorStrokeFocus2` + 1px inner `colorStrokeFocus1`) toggled by native focus
   events, without shifting layout. The public focus event does not separate
-  keyboard from pointer focus, and inputs paint only their 2px bottom
-  brand/invalid focus underline as a paint-only overlay while keeping uniform
-  1px rest/hover/pressed/disabled/invalid borders (per-side border colors are
-  not expressible in `wy_style`).
+  keyboard from pointer focus. Inputs paint the host top/left/right outline
+  with the brand/invalid focus accent (`SetFocusStyle`) and add a paint-only
+  2px bottom focus underline, so the underline visibly joins the side borders;
+  unfocused rest/hover/pressed/disabled/invalid states keep uniform 1px state
+  borders (per-side border colors are not expressible in `wy_style`).
 - Native Button labels are created with fixed dark ink; the kit pushes Fluent
   text styles after creation. Icon+label Buttons/Tabs compose icon-font and
   label-font children inside the native Button and compensate the core's
@@ -523,12 +524,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   browser-gray fallback, and a 1px border is always explicit.
 - Inputs with `Invalid()` paint a Canvas error indicator (red disc with
   on-brand exclamation) inside the right edge and reserve the right padding;
-  TextArea does the same at the top-right. Inputs keep uniform state border
-  colors on top/left/right and paint the bottom stroke (1px rest/hover/pressed/
-  disabled/invalid, 2px brand/invalid while focused) with a paint-only absolute
-  container inset by the corner radius; the host reserves the bottom border in
-  padding so the overlay stays inside the clipped padding box. Single-layer
-  shadows apply the official key layer.
+  TextArea does the same at the top-right. Unfocused inputs keep uniform state
+  border colors on top/left/right and paint the 1px bottom stroke (rest/hover/
+  pressed/disabled/invalid) with a paint-only absolute container inset by the
+  corner radius; focused inputs apply the brand/invalid focus accent to the
+  host outline via the native focus style and expand the same bottom overlay to
+  2px so the underline joins the focus-colored side and top outline. The host
+  reserves the bottom border in padding so the overlay stays inside the clipped
+  padding box. Single-layer shadows apply the official key layer.
 - InfoBar uses the WinUI 3 severity resource colors, 48px minimum height and
   16px layered filled severity glyphs with a deterministic outline fallback;
   WinUI 3's informational icon normally uses the user's system accent color,
@@ -784,9 +787,11 @@ The test suite runs headless with the software renderer and covers:
 - icon-font loading (`SegoeIcons.ttf` / `segmdl2.ttf` / `seguisym.ttf`),
   Segoe UI Variable preference with static fallback, missing-font fallback;
 - structural alignment and centering: icon+label Button group centering and
-  disabled ink, Input/TextArea text vertical centering and 2px focus underline,
-  Tabs icon/label/underline centering and selected semibold ink, medium row
-  height/center equality;
+  disabled ink, Input/TextArea text vertical centering with focused accent
+  outline and 2px bottom focus underline (normal, small, large, invalid,
+  read-only, secure and disabled fields in light/dark), Tabs icon/label/
+  underline centering and selected semibold ink, medium row height/center
+  equality;
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
