@@ -15,7 +15,7 @@ func componentNames() []string {
 		"checkbox", "radio", "switch", "toggle",
 		"slider", "progressbar", "spinner", "badge", "divider",
 		"card", "surface", "row", "column", "field",
-		"infobar", "tabs", "dialog", "tooltip", "listview", "term",
+		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
 	}
 }
 
@@ -237,6 +237,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildTerm(parent, props, fonts), nil
+		}),
+		mk("contextmenu", "context menu", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ContextMenuProps](ns, "contextmenu", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildContextMenu(parent, props, fonts).Element(), nil
 		}),
 	}
 }

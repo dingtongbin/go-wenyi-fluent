@@ -44,15 +44,16 @@ type FileListItem struct {
 }
 
 type fileListOptions struct {
-	items      []FileListItem
-	rowHeight  float32
-	width      float32
-	height     float32
-	tree       bool
-	onSelect   func(index int)
-	onActivate func(index int)
-	onToggle   func(index int)
-	debugName  string
+	items         []FileListItem
+	rowHeight     float32
+	width         float32
+	height        float32
+	tree          bool
+	onSelect      func(index int)
+	onActivate    func(index int)
+	onToggle      func(index int)
+	onContextMenu func(index int, x, y float32)
+	debugName     string
 }
 
 // FileListOption configures Kit.FileListView.
@@ -102,32 +103,41 @@ func FileListOnToggle(fn func(index int)) FileListOption {
 	return fileListOptionFunc(func(o *fileListOptions) { o.onToggle = fn })
 }
 
+// FileListOnContextMenu registers the right-button pointer-down callback on a
+// row. The row is selected before the callback runs; x and y are the pointer's
+// scene-space logical coordinates, ready to pass to ContextMenu.OpenAt. Table
+// and tree modes share the same row lookup and selection behavior.
+func FileListOnContextMenu(fn func(index int, x, y float32)) FileListOption {
+	return fileListOptionFunc(func(o *fileListOptions) { o.onContextMenu = fn })
+}
+
 // FileListView is a fast Canvas-backed Fluent file list/table/tree. It draws
 // only the visible row window, so replacing tens of thousands of rows takes
 // one SetItems call regardless of item count. It is a high-level component
 // built exclusively on the public go-wenyi Canvas/Element API.
 type FileListView struct {
-	kit         *Kit
-	fonts       *runtimeFonts
-	p           Palette
-	el          *wenyi.Element
-	canvas      *wenyi.Canvas
-	folderIcon  *wenyi.Texture
-	fileIcon    *wenyi.Texture
-	items       []FileListItem
-	rowHeight   float32
-	headerSize  float32
-	tree        bool
-	selected    int
-	hover       int
-	offset      float64
-	dragging    bool
-	dragGrab    float32
-	lastClick   int
-	lastClickAt time.Time
-	onSelect    func(int)
-	onActivate  func(int)
-	onToggle    func(int)
+	kit           *Kit
+	fonts         *runtimeFonts
+	p             Palette
+	el            *wenyi.Element
+	canvas        *wenyi.Canvas
+	folderIcon    *wenyi.Texture
+	fileIcon      *wenyi.Texture
+	items         []FileListItem
+	rowHeight     float32
+	headerSize    float32
+	tree          bool
+	selected      int
+	hover         int
+	offset        float64
+	dragging      bool
+	dragGrab      float32
+	lastClick     int
+	lastClickAt   time.Time
+	onSelect      func(int)
+	onActivate    func(int)
+	onToggle      func(int)
+	onContextMenu func(int, float32, float32)
 }
 
 // FileListView builds a Fluent file table (or folder tree when FileListTree is
@@ -165,20 +175,21 @@ func (k *Kit) FileListView(parent *wenyi.Element, opts ...FileListOption) *FileL
 	_ = host.SetFocusable(true)
 	_ = host.SetStateStyle(wenyi.StateFocus, hostStyle.BorderColor(p.BrandStroke1))
 	view := &FileListView{
-		kit:        k,
-		fonts:      k.fontsFor(parent),
-		p:          p,
-		el:         host,
-		items:      append([]FileListItem(nil), config.items...),
-		rowHeight:  config.rowHeight,
-		headerSize: 32,
-		tree:       config.tree,
-		selected:   -1,
-		hover:      -1,
-		lastClick:  -1,
-		onSelect:   config.onSelect,
-		onActivate: config.onActivate,
-		onToggle:   config.onToggle,
+		kit:           k,
+		fonts:         k.fontsFor(parent),
+		p:             p,
+		el:            host,
+		items:         append([]FileListItem(nil), config.items...),
+		rowHeight:     config.rowHeight,
+		headerSize:    32,
+		tree:          config.tree,
+		selected:      -1,
+		hover:         -1,
+		lastClick:     -1,
+		onSelect:      config.onSelect,
+		onActivate:    config.onActivate,
+		onToggle:      config.onToggle,
+		onContextMenu: config.onContextMenu,
 	}
 	if view.tree {
 		view.headerSize = 0
@@ -653,8 +664,28 @@ func (v *FileListView) localPoint(ev wenyi.Event) (float32, float32, float32, fl
 }
 
 func (v *FileListView) onPointerDown(ev wenyi.Event) {
+	if ev.Phase == wenyi.EventPhaseCapture {
+		// Host subscriptions receive capture and bubble phases; act once on the
+		// target/bubble pass so right-click callbacks and activation are single.
+		return
+	}
 	x, y, width, height := v.localPoint(ev)
 	_ = v.el.Focus()
+	if ev.Button == wenyi.PointerButtonRight {
+		index := v.rowAt(x, y)
+		if index < 0 {
+			return
+		}
+		v.selected = index
+		v.Refresh()
+		if v.onSelect != nil {
+			v.onSelect(index)
+		}
+		if v.onContextMenu != nil {
+			v.onContextMenu(index, ev.PointerX, ev.PointerY)
+		}
+		return
+	}
 	// Scrollbar interaction.
 	maxOffset := v.maxOffsetFor(height)
 	if maxOffset > 0.5 && x >= width-14 {

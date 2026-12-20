@@ -121,6 +121,8 @@ const (
 	RuntimePropAlignStart    uint64 = 61
 	// RuntimePropDebugName overrides a component root's debug name.
 	RuntimePropDebugName uint64 = 62
+	// RuntimePropSelectable opts Text into read-only selection/copy mode.
+	RuntimePropSelectable uint64 = 63
 )
 
 // Component-local state keys declared by runtime definitions.
