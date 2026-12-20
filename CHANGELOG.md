@@ -19,6 +19,9 @@ All notable user-visible changes are documented here.
   rounded ContentDialog corner coverage.
 - Uniform 1px badge border slot across Filled/Tint/Outline/Ghost appearances so
   identical labels keep identical outer dimensions and matrix columns align.
+- Secure password input: `TextBoxProps.Secure` and `Password()` option map to
+  the public `go-wenyi` Input secure flag (`Element.SetSecure`) so password
+  prompts mask input natively.
 - Fluent `ListView` component (`Kit.ListView` / `fluent.listview`) over the
   public native List: `ListViewMetrics`/`ListViewRecipe` (28/32/36px row
   densities centered on WinUI 3 compact 32px, Body1 `Foreground1` row text,

@@ -173,6 +173,7 @@ func TestTextBoxAndTextArea(t *testing.T) {
 	invalid := kit.TextBox(col, "http://bad", fluent.Invalid(), fluent.Width(240))
 	disabled := kit.TextBox(col, "locked", fluent.Disabled(), fluent.Width(240))
 	readOnly := kit.TextBox(col, "read only", fluent.ReadOnly(), fluent.Width(240))
+	password := kit.TextBox(col, "secret", fluent.Password(), fluent.Width(240))
 	area := kit.TextArea(col, "", fluent.Placeholder("Notes"), fluent.Width(280), fluent.Height(90))
 	areaDefault := kit.TextArea(col, "multi\nline", fluent.Width(280))
 
@@ -195,6 +196,12 @@ func TestTextBoxAndTextArea(t *testing.T) {
 	}
 	if !readOnly.ReadOnly() {
 		t.Errorf("read-only textbox does not report read-only")
+	}
+	if !password.Secure() {
+		t.Errorf("password textbox does not report secure")
+	}
+	if box.Secure() {
+		t.Errorf("plain textbox unexpectedly reports secure")
 	}
 	if box.Text() != "hello" || box.Placeholder() != "Name" {
 		t.Errorf("textbox value/placeholder = %q/%q", box.Text(), box.Placeholder())
