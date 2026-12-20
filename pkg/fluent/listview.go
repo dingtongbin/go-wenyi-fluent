@@ -36,6 +36,8 @@ type ListViewProps struct {
 	BorderColor wenyi.Color
 	Radius      float32
 	OnSelect    func(int64)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // ListViewOption configures k.ListView.
@@ -61,6 +63,7 @@ func (k *Kit) ListView(parent *wenyi.Element, opts ...ListViewOption) *wenyi.Ele
 }
 
 func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *runtimeFonts) *wenyi.Element {
+	debugRoot := componentDebugName(k, "listview", props.DebugName)
 	recipe := k.design.ListViewRecipe(props.Size)
 	itemHeight := recipe.ItemHeight
 	if props.ItemHeight > 0 {
@@ -120,6 +123,7 @@ func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *r
 
 	ts := roleStyle(recipe.Role, recipe.Foreground, fonts)
 	el := wenyi.NewList(parent, height, itemHeight, base, ts)
+	setElementDebugName(el, debugRoot)
 	for _, item := range props.Items {
 		if err := el.AppendItem(item); err != nil {
 			break

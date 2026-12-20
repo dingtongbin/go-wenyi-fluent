@@ -16,6 +16,8 @@ type SpinnerProps struct {
 	Inverted bool
 	Surface  wenyi.Color
 	sizeName Size
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // SpinnerOption configures k.Spinner. SpinnerSize constants and SizeSmall,
@@ -39,6 +41,7 @@ func (k *Kit) Spinner(parent *wenyi.Element, opts ...SpinnerOption) *wenyi.Eleme
 
 func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "spinner", props.DebugName)
 	metrics := k.design.Metrics.Spinner
 	size := props.Size
 	if size <= 0 {
@@ -63,6 +66,7 @@ func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Ele
 		Padding(0).
 		FlexShrink(0)
 	el := wenyi.NewSpinner(parent, size, base)
+	setElementDebugName(el, debugRoot)
 
 	trackColor := p.BrandStroke2Contrast
 	arcColor := p.BrandStroke1
@@ -87,10 +91,10 @@ func (k *Kit) buildSpinner(parent *wenyi.Element, props SpinnerProps) *wenyi.Ele
 	}
 
 	maskSize := size + 2*overlayMaskBleed
-	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
+	canvas := newNamedCanvas(el, wenyi.NewStyle().
 		Absolute().Left(-overlayMaskBleed).Top(-overlayMaskBleed).
 		Width(maskSize).Height(maskSize).
-		ZIndex(1))
+		ZIndex(1), debugChildName(debugRoot, "overlay"))
 	phase := float64(0)
 	sweep := float32(metrics.SweepDegrees * math.Pi / 180)
 	redraw := func() {

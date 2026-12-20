@@ -136,6 +136,8 @@ type TextProps struct {
 	Align   wenyi.TextAlign
 	Width   float32
 	Grow    bool
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // TextOption configures k.Text. Typography role constants (Body1, Title3, ...)
@@ -166,6 +168,7 @@ func (k *Kit) Text(parent *wenyi.Element, text string, opts ...TextOption) *weny
 
 func (k *Kit) buildText(parent *wenyi.Element, props TextProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "text", props.DebugName)
 	role := props.Role
 	if _, ok := roleSpecs[role]; !ok {
 		role = Body1
@@ -197,5 +200,7 @@ func (k *Kit) buildText(parent *wenyi.Element, props TextProps, fonts *runtimeFo
 		style = style.FlexGrow(1)
 		style = style.FlexShrink(1)
 	}
-	return wenyi.NewText(parent, props.Text, style, ts)
+	el := wenyi.NewText(parent, props.Text, style, ts)
+	setElementDebugName(el, debugRoot)
+	return el
 }

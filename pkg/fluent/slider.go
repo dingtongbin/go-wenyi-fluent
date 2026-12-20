@@ -18,6 +18,8 @@ type SliderProps struct {
 	Disabled      bool
 	Surface       wenyi.Color
 	OnValueChange func(float64)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // SliderOption configures k.Slider.
@@ -43,6 +45,7 @@ func (k *Kit) Slider(parent *wenyi.Element, value float64, opts ...SliderOption)
 
 func (k *Kit) buildSlider(parent *wenyi.Element, props SliderProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "slider", props.DebugName)
 	size := normalizeSize(props.Size)
 	metrics := k.design.Metrics.Slider
 	sz := metrics.For(size)
@@ -88,8 +91,9 @@ func (k *Kit) buildSlider(parent *wenyi.Element, props SliderProps, fonts *runti
 		}
 	}
 	el := wenyi.NewRange(parent, props.Value, minV, maxV, step, base)
+	setElementDebugName(el, debugRoot)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
-	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, metrics.Radius, -focusRing, -focusRing)
+	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, metrics.Radius, -focusRing, -focusRing, debugRoot)
 	_ = el.SetDisabledStyle(base)
 	if props.Disabled {
 		_ = el.SetEnabled(false)
@@ -103,10 +107,10 @@ func (k *Kit) buildSlider(parent *wenyi.Element, props SliderProps, fonts *runti
 	if overlayOK && cw > 0 && ch > 0 {
 		// Cover the full host border box so the native track and thumb stay at
 		// least one logical pixel inside the opaque surface mask.
-		canvas, _ = wenyi.NewCanvas(el, wenyi.NewStyle().
+		canvas = newNamedCanvas(el, wenyi.NewStyle().
 			Absolute().Left(-focusRing).Top(-focusRing).
 			Width(maskW).Height(maskH).
-			ZIndex(1))
+			ZIndex(1), debugChildName(debugRoot, "overlay"))
 	}
 	st := overlayState{enabled: !props.Disabled}
 	redraw := func() {

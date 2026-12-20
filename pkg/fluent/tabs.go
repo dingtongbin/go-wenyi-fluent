@@ -2,7 +2,11 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
+import (
+	"fmt"
+
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
+)
 
 // TabItem describes one tab: its label, optional leading icon name/glyph and a
 // content builder invoked once with the tab's content panel column.
@@ -22,6 +26,8 @@ type TabsProps struct {
 	Grow     bool
 	OnSelect func(int)
 	OnReady  func(*TabsController)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // TabsOption configures k.Tabs.
@@ -108,6 +114,7 @@ func (k *Kit) Tabs(parent *wenyi.Element, items []TabItem, opts ...TabsOption) *
 
 func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "tabs", props.DebugName)
 	size := normalizeSize(props.Size)
 	metrics := k.design.Metrics.Tabs
 	spec := metrics.For(size)
@@ -128,11 +135,13 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		rootStyle = rootStyle.FlexGrow(1).FlexShrink(1)
 	}
 	root := wenyi.NewColumn(parent, rootStyle)
+	setElementDebugName(root, debugRoot)
 	strip := wenyi.NewRow(root, wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignStart).
 		Gap(metrics.StripGap).
 		FlexShrink(0))
+	setElementDebugName(strip, debugChildName(debugRoot, "strip"))
 
 	count := len(props.Tabs)
 	selected := props.Selected
@@ -143,10 +152,12 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 
 	for i := range props.Tabs {
 		item := props.Tabs[i]
+		tabRoot := debugChildName(debugRoot, fmt.Sprintf("tab[%d]", i))
 		tabCol := wenyi.NewColumn(strip, wenyi.NewStyle().
 			Display(wenyi.DisplayColumn).
 			AlignItems(wenyi.AlignStretch).
 			FlexShrink(0))
+		setElementDebugName(tabCol, tabRoot)
 		label := item.Label
 		resolved := resolvedIcon{}
 		hasIcon := item.Icon != ""
@@ -198,12 +209,14 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			nativeTS = iconStyle(initialRole, initialColor)
 		}
 		btn := wenyi.NewButton(tabCol, nativeLabel, btnStyle, nativeTS)
+		btnRoot := debugChildName(tabRoot, "button")
+		setElementDebugName(btn, btnRoot)
 		_ = btn.SetTextStyle(nativeTS)
 		_ = btn.SetHoverStyle(btnStyle)
 		_ = btn.SetPressedStyle(btnStyle)
 		_ = btn.SetStateStyle(wenyi.StateFocus, btnStyle.BorderColor(recipe.States.Focus.Border))
 		attachWinUIFocusRing(btn, recipe.States.Focus.Border, p.StrokeFocus1,
-			recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth))
+			recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth), btnRoot)
 		var labelEl, iconEl *wenyi.Element
 		if composed {
 			content := wenyi.NewRow(btn, wenyi.NewStyle().
@@ -212,12 +225,15 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 				JustifyContent(wenyi.JustifyCenter).
 				Gap(spec.IconGap).
 				FlexShrink(0))
+			setElementDebugName(content, debugChildName(tabRoot, "content"))
 			iconEl = wenyi.NewText(content, resolved.Text,
 				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 				iconStyle(initialRole, initialColor))
+			setElementDebugName(iconEl, debugChildName(tabRoot, "icon"))
 			labelEl = wenyi.NewText(content, label,
 				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 				ts)
+			setElementDebugName(labelEl, debugChildName(tabRoot, "label"))
 		}
 		underline := wenyi.NewContainer(tabCol, wenyi.NewStyle().
 			Display(wenyi.DisplayBlock).
@@ -226,6 +242,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			Background(clearStroke).
 			Radius(RadiusCircular).
 			FlexShrink(0))
+		setElementDebugName(underline, debugChildName(tabRoot, "underline"))
 		b := &tabBinding{
 			button: btn, underline: underline, labelEl: labelEl, iconEl: iconEl,
 			icon: item.Icon, nativeIcon: hasIcon && !composed, label: label,
@@ -291,6 +308,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			Gap(SpacingM).
 			FlexShrink(0)
 		panel := wenyi.NewColumn(root, panelStyle)
+		setElementDebugName(panel, debugChildName(debugRoot, fmt.Sprintf("panel[%d]", index)))
 		if index >= 0 && index < len(bindings) && bindings[index].content != nil {
 			bindings[index].content(panel)
 		}

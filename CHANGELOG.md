@@ -48,3 +48,13 @@ All notable user-visible changes are documented here.
   headless captures, tree dumps and deterministic light/dark/DPI tests.
 - Public package, tests and fixtures organized under `pkg/fluent`; imports
   follow the `go-wenyi` public package at `github.com/dingtongbin/go-wenyi/pkg/wenyi`.
+- Deterministic diagnostic tree debug names for Fluent component roots and
+  kit-composed children (`fluent.<component>`, `fluent.button.label`,
+  `fluent.textbox.underline`, `fluent.checkbox.overlay`, `fluent.tabs.tab[0]`,
+  `fluent.dialog.scrim`, `fluent.filelist.canvas`, ...) through the shared
+  `DebugName(name)` option and additive `Props.DebugName` fields, including
+  registry props and `RuntimePropDebugName` for all 23 runtime definitions.
+  Composed `Canvas` overlays and the FileListView Canvas sit in named wrapper
+  containers because the public `go-wenyi` Canvas type has no debug-name
+  setter; geometry, painting and behavior are unchanged. Naming scheme
+  documented in `docs/fluent-design.md` §6.

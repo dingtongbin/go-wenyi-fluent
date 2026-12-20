@@ -13,6 +13,8 @@ type DividerProps struct {
 	Inset      bool
 	Appearance DividerAppearance
 	Thickness  float32
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // DividerOption configures k.Divider.
@@ -35,6 +37,7 @@ func (k *Kit) Divider(parent *wenyi.Element, opts ...DividerOption) *wenyi.Eleme
 
 func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "divider", props.DebugName)
 	metrics := k.design.Metrics.Divider
 	color := p.Stroke2
 	switch props.Appearance {
@@ -50,7 +53,9 @@ func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Ele
 		thickness = metrics.Thickness
 	}
 	if !props.Inset {
-		return wenyi.NewDivider(parent, props.Vertical, thickness, color, wenyi.NewStyle().FlexShrink(0))
+		el := wenyi.NewDivider(parent, props.Vertical, thickness, color, wenyi.NewStyle().FlexShrink(0))
+		setElementDebugName(el, debugRoot)
+		return el
 	}
 	if props.Vertical {
 		wrapStyle := wenyi.NewStyle().
@@ -60,7 +65,10 @@ func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Ele
 			AlignSelf(wenyi.AlignStretch).
 			FlexShrink(0)
 		wrap := wenyi.NewColumn(parent, wrapStyle)
-		return wenyi.NewDivider(wrap, true, thickness, color, wenyi.NewStyle().FlexShrink(0))
+		setElementDebugName(wrap, debugChildName(debugRoot, "host"))
+		el := wenyi.NewDivider(wrap, true, thickness, color, wenyi.NewStyle().FlexShrink(0))
+		setElementDebugName(el, debugRoot)
+		return el
 	}
 	wrapStyle := wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
@@ -69,5 +77,8 @@ func (k *Kit) buildDivider(parent *wenyi.Element, props DividerProps) *wenyi.Ele
 		PaddingTRBL(0, metrics.Inset, 0, metrics.Inset).
 		FlexShrink(0)
 	wrap := wenyi.NewColumn(parent, wrapStyle)
-	return wenyi.NewDivider(wrap, false, thickness, color, wenyi.NewStyle().FlexShrink(0))
+	setElementDebugName(wrap, debugChildName(debugRoot, "host"))
+	el := wenyi.NewDivider(wrap, false, thickness, color, wenyi.NewStyle().FlexShrink(0))
+	setElementDebugName(el, debugRoot)
+	return el
 }

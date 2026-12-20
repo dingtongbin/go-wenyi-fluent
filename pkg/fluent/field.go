@@ -16,6 +16,8 @@ type FieldProps struct {
 	Grow     bool
 	Gap      float32
 	Control  func(slot *wenyi.Element)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // FieldOption configures k.Field.
@@ -47,6 +49,7 @@ func (k *Kit) Field(parent *wenyi.Element, label string, control func(slot *weny
 
 func (k *Kit) buildField(parent *wenyi.Element, props FieldProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "field", props.DebugName)
 	metrics := k.design.Metrics.Field
 	style := wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
@@ -60,16 +63,18 @@ func (k *Kit) buildField(parent *wenyi.Element, props FieldProps, fonts *runtime
 		style = style.Width(props.Width)
 	}
 	root := wenyi.NewColumn(parent, style)
+	setElementDebugName(root, debugRoot)
 	if props.Label != "" {
 		labelText := props.Label
 		if props.Required {
 			labelText += metrics.RequiredMarker
 		}
-		_ = wenyi.NewText(root, labelText,
+		label := wenyi.NewText(root, labelText,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).
 				PaddingTRBL(metrics.LabelPadV, 0, metrics.LabelPadV, 0).
 				MarginTRBL(0, 0, metrics.LabelMarginB, 0).FlexShrink(0),
 			roleStyle(Body1Strong, p.Foreground1, fonts))
+		setElementDebugName(label, debugChildName(debugRoot, "label"))
 	}
 	message := props.Error
 	msgColor := p.PaletteRedForeground1
@@ -83,13 +88,15 @@ func (k *Kit) buildField(parent *wenyi.Element, props FieldProps, fonts *runtime
 			AlignItems(wenyi.AlignStretch).
 			FlexShrink(0).
 			Gap(metrics.SlotGap))
+		setElementDebugName(slot, debugChildName(debugRoot, "slot"))
 		props.Control(slot)
 	}
 	if message != "" {
-		_ = wenyi.NewText(root, message,
+		msg := wenyi.NewText(root, message,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).
 				MarginTRBL(metrics.HintMarginT, 0, 0, 0).FlexShrink(0),
 			roleStyle(Caption1, msgColor, fonts))
+		setElementDebugName(msg, debugChildName(debugRoot, "message"))
 	}
 	return root
 }

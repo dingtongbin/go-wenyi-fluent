@@ -117,6 +117,7 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 			if err != nil {
 				return nil, err
 			}
+			props.debugComponent = "toggle"
 			return k.buildSwitch(parent, props, fonts), nil
 		}),
 		mk("slider", "slider", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
@@ -179,14 +180,14 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 			if err != nil {
 				return nil, err
 			}
-			return wenyi.NewRow(parent, stackStyle(props, true)), nil
+			return k.buildRow(parent, props), nil
 		}),
 		mk("column", "flex column", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
 			props, err := decodeProps[StackProps](ns, "column", options)
 			if err != nil {
 				return nil, err
 			}
-			return wenyi.NewColumn(parent, stackStyle(props, false)), nil
+			return k.buildColumn(parent, props), nil
 		}),
 		mk("field", "labeled field", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
 			props, err := decodeProps[FieldProps](ns, "field", options)

@@ -15,6 +15,8 @@ type TooltipProps struct {
 	Elevation    int
 	elevationSet bool
 	Background   wenyi.Color
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // TooltipOption configures k.Tooltip.
@@ -40,6 +42,7 @@ func (k *Kit) Tooltip(parent *wenyi.Element, text string, opts ...TooltipOption)
 
 func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "tooltip", props.DebugName)
 	res := p.WinUI()
 	metrics := k.design.Metrics.Tooltip
 	maxWidth := props.MaxWidth
@@ -72,6 +75,7 @@ func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *run
 	style = p.applyShadow(style, level)
 	ts := roleStyle(Caption1, fg, fonts)
 	el := wenyi.NewTooltip(parent, props.Text, style, ts)
+	setElementDebugName(el, debugRoot)
 	// Native Tooltip labels are created with fixed light ink; push the Fluent
 	// tooltip text style (palette foreground, Caption1, loaded font).
 	_ = el.SetTextStyle(ts)

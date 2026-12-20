@@ -30,6 +30,8 @@ type CardProps struct {
 	Radius       float32
 	BorderWidth  float32
 	BorderColor  wenyi.Color
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // CardOption configures k.Card.
@@ -51,6 +53,7 @@ func (k *Kit) Card(parent *wenyi.Element, opts ...CardOption) *wenyi.Element {
 
 func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "card", props.DebugName)
 	metrics := k.design.Metrics.Card
 	size := normalizeSize(props.Size)
 	spec := metrics.For(size)
@@ -165,6 +168,7 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 
 	base := makeStyle(baseLook)
 	el := wenyi.NewContainer(parent, base)
+	setElementDebugName(el, debugRoot)
 	if props.Interactive {
 		hoverLook := baseLook
 		pressedLook := baseLook
@@ -204,7 +208,7 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 		// shifts card content.
 		_ = el.SetStateStyle(wenyi.StateFocus, makeStyle(baseLook))
 		attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1,
-			radius, -(borderWidth + padL), -(borderWidth + padT))
+			radius, -(borderWidth + padL), -(borderWidth + padT), debugRoot)
 		if props.OnClick != nil {
 			cb := props.OnClick
 			pressed := false
@@ -248,6 +252,8 @@ type SurfaceProps struct {
 	Elevation    int
 	elevationSet bool
 	radiusSet    bool
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // SurfaceOption configures k.Surface.
@@ -267,6 +273,7 @@ func (k *Kit) Surface(parent *wenyi.Element, opts ...SurfaceOption) *wenyi.Eleme
 
 func (k *Kit) buildSurface(parent *wenyi.Element, props SurfaceProps) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "surface", props.DebugName)
 	metrics := k.design.Metrics.Card
 	bg := p.Background1
 	if props.Background.A != 0 {
@@ -327,5 +334,7 @@ func (k *Kit) buildSurface(parent *wenyi.Element, props SurfaceProps) *wenyi.Ele
 	if props.Grow {
 		s = s.FlexGrow(1).FlexShrink(1)
 	}
-	return wenyi.NewContainer(parent, s)
+	el := wenyi.NewContainer(parent, s)
+	setElementDebugName(el, debugRoot)
+	return el
 }

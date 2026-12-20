@@ -52,6 +52,7 @@ type fileListOptions struct {
 	onSelect   func(index int)
 	onActivate func(index int)
 	onToggle   func(index int)
+	debugName  string
 }
 
 // FileListOption configures Kit.FileListView.
@@ -159,6 +160,8 @@ func (k *Kit) FileListView(parent *wenyi.Element, opts ...FileListOption) *FileL
 		hostStyle = hostStyle.Height(config.height)
 	}
 	host := wenyi.NewContainer(parent, hostStyle)
+	debugRoot := componentDebugName(k, "filelist", config.debugName)
+	setElementDebugName(host, debugRoot)
 	_ = host.SetFocusable(true)
 	_ = host.SetStateStyle(wenyi.StateFocus, hostStyle.BorderColor(p.BrandStroke1))
 	view := &FileListView{
@@ -180,11 +183,11 @@ func (k *Kit) FileListView(parent *wenyi.Element, opts ...FileListOption) *FileL
 	if view.tree {
 		view.headerSize = 0
 	}
-	canvas, err := wenyi.NewCanvas(host, wenyi.NewStyle().
+	canvas := newNamedCanvas(host, wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
 		WidthPercent(100).
-		HeightPercent(100))
-	if err == nil {
+		HeightPercent(100), debugChildName(debugRoot, "canvas"))
+	if canvas != nil {
 		view.canvas = canvas
 	}
 	_, _ = host.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerDown, view.onPointerDown)

@@ -24,6 +24,8 @@ type ProgressBarProps struct {
 	Grow          bool
 	Surface       wenyi.Color
 	OnValueChange func(float64)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // ProgressBarOption configures k.ProgressBar.
@@ -75,6 +77,7 @@ func (k *Kit) buildProgressBar(parent *wenyi.Element, props ProgressBarProps) *w
 
 func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarProps) (*wenyi.Element, func(float64)) {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "progressbar", props.DebugName)
 	metrics := k.design.Metrics.Progress
 	thickness := metrics.ThicknessMedium
 	if props.Thickness == ProgressThicknessLarge {
@@ -129,6 +132,7 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 		base = base.FlexGrow(1).FlexShrink(1)
 	}
 	el := wenyi.NewProgressBar(parent, clamp01(props.Progress), props.Vertical, base)
+	setElementDebugName(el, debugRoot)
 
 	// Layer 1: opaque surface bleed covering the native neutral track/fill
 	// (including its anti-aliased edges) with the declared backdrop color.
@@ -138,7 +142,8 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 		Right(-overlayMaskBleed).Bottom(-overlayMaskBleed).
 		Background(surface).
 		ZIndex(1)
-	_ = wenyi.NewContainer(el, bleedStyle)
+	bleed := wenyi.NewContainer(el, bleedStyle)
+	setElementDebugName(bleed, debugChildName(debugRoot, "bleed"))
 	// Layer 2: opaque rounded Fluent track above the surface bleed.
 	trackStyle := wenyi.NewStyle().
 		Absolute().Left(0).Top(0).
@@ -146,7 +151,8 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 		Background(p.Background6).
 		Radius(metrics.Radius).
 		ZIndex(2)
-	_ = wenyi.NewContainer(el, trackStyle)
+	track := wenyi.NewContainer(el, trackStyle)
+	setElementDebugName(track, debugChildName(debugRoot, "track"))
 
 	if props.Indeterminate {
 		// Layer 3: brand indeterminate segment above the opaque track. The
@@ -168,6 +174,7 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 			segBase = segBase.WidthPercent(fraction * 100).HeightPercent(100)
 		}
 		seg := wenyi.NewContainer(el, segBase)
+		setElementDebugName(seg, debugChildName(debugRoot, "segment"))
 		_ = el.SetIndeterminate(true)
 		phase := float64(0)
 		tick := func(seconds float64) {
@@ -213,6 +220,7 @@ func (k *Kit) buildProgressBarTicked(parent *wenyi.Element, props ProgressBarPro
 	} else {
 		fill = wenyi.NewContainer(el, fillBase.WidthPercent(float32(clamp01(props.Progress)*100)).HeightPercent(100))
 	}
+	setElementDebugName(fill, debugChildName(debugRoot, "fill"))
 	_, _ = el.OnValueChange(func(v float64) {
 		pct := float32(clamp01(v) * 100)
 		if props.Vertical {

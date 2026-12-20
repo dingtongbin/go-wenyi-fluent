@@ -19,6 +19,8 @@ type DialogProps struct {
 	Body         func(body *wenyi.Element)
 	OnConfirm    func(*wenyi.Element)
 	OnCancel     func(*wenyi.Element)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // DialogOption configures k.ContentDialog.
@@ -58,6 +60,7 @@ func (k *Kit) ContentDialog(parent *wenyi.Element, title, message string, opts .
 
 func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "dialog", props.DebugName)
 	res := p.WinUI()
 	metrics := k.design.Metrics.Dialog
 	width := props.Width
@@ -77,6 +80,7 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		Background(p.BackgroundOverlay).
 		ZIndex(38)
 	scrim := wenyi.NewContainer(parent, scrimStyle)
+	setElementDebugName(scrim, debugChildName(debugRoot, "scrim"))
 	if scrim.Valid() {
 		_ = scrim.SetVisible(false)
 	}
@@ -99,6 +103,7 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		Overflow(wenyi.OverflowHidden)
 	modalStyle = p.applyShadow(modalStyle, metrics.Elevation)
 	el := wenyi.NewModal(parent, "", "", modalStyle, roleStyle(Body1, res.TextPrimary, fonts))
+	setElementDebugName(el, debugRoot)
 
 	// Top content layer: LayerFillColorAlt over the dialog base with a 1px
 	// bottom separator (CardStrokeColorDefault) like the WinUI 3 template.
@@ -112,15 +117,18 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		BorderWidthTRBL(0, 0, metrics.BorderWidth, 0).
 		BorderColor(res.CardStroke).
 		FlexShrink(0))
+	setElementDebugName(content, debugChildName(debugRoot, "content"))
 	if props.Title != "" {
-		_ = wenyi.NewText(content, props.Title,
+		title := wenyi.NewText(content, props.Title,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
 			roleStyle(metrics.TitleRole, res.TextPrimary, fonts))
+		setElementDebugName(title, debugChildName(debugRoot, "title"))
 	}
 	if props.Message != "" {
-		_ = wenyi.NewText(content, props.Message,
+		message := wenyi.NewText(content, props.Message,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
 			roleStyle(metrics.MessageRole, res.TextPrimary, fonts))
+		setElementDebugName(message, debugChildName(debugRoot, "message"))
 	}
 	if props.Body != nil {
 		body := wenyi.NewColumn(content, wenyi.NewStyle().
@@ -128,6 +136,7 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 			AlignItems(wenyi.AlignStretch).
 			FlexShrink(0).
 			Gap(SpacingS))
+		setElementDebugName(body, debugChildName(debugRoot, "body"))
 		props.Body(body)
 	}
 	if !props.HideCancel || !props.HideConfirm {
@@ -139,6 +148,7 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 			Gap(metrics.ActionsGap).
 			Background(res.SolidBackgroundBase).
 			FlexShrink(0))
+		setElementDebugName(actions, debugChildName(debugRoot, "actions"))
 		// WinUI 3 ContentDialog command space: equal-width stretched buttons,
 		// Primary on the left and Secondary/Close on the right. The outer
 		// dialog width is explicit, so each button gets the exact column width
@@ -157,24 +167,28 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 			if label == "" {
 				label = "OK"
 			}
-			k.Button(actions, label, ButtonPrimary, Width(buttonWidth), OnClick(func(*wenyi.Element) {
-				_ = el.SetOpen(false)
-				if props.OnConfirm != nil {
-					props.OnConfirm(el)
-				}
-			}))
+			k.Button(actions, label, ButtonPrimary, Width(buttonWidth),
+				DebugName(debugChildName(debugRoot, "confirm")),
+				OnClick(func(*wenyi.Element) {
+					_ = el.SetOpen(false)
+					if props.OnConfirm != nil {
+						props.OnConfirm(el)
+					}
+				}))
 		}
 		if !props.HideCancel {
 			label := props.CancelLabel
 			if label == "" {
 				label = "Cancel"
 			}
-			k.Button(actions, label, ButtonSecondary, Width(buttonWidth), OnClick(func(*wenyi.Element) {
-				_ = el.SetOpen(false)
-				if props.OnCancel != nil {
-					props.OnCancel(el)
-				}
-			}))
+			k.Button(actions, label, ButtonSecondary, Width(buttonWidth),
+				DebugName(debugChildName(debugRoot, "cancel")),
+				OnClick(func(*wenyi.Element) {
+					_ = el.SetOpen(false)
+					if props.OnCancel != nil {
+						props.OnCancel(el)
+					}
+				}))
 		}
 	}
 
