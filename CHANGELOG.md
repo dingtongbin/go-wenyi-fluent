@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- FileListView and interactive Card ignore capture-phase duplicate deliveries
+  of raw pointer, wheel and key events (issue #17): each physical event is
+  handled once on the target/bubble pass, so a single click records one press
+  and no longer satisfies double-click activation, wheel deltas scroll once,
+  and pointer toggle/context-menu/keyboard/card activation callbacks fire once.
 - Selectable Text, ContextMenu and file-list right-click support (wenyi issue
   #29 / go-wenyi issue #38): `TextSelectable(bool)` / `TextProps.Selectable`
   forwards `WY_PROP_SELECTABLE` (focusable read-only drag selection, Ctrl+A/C

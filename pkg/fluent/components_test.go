@@ -1517,6 +1517,66 @@ func TestCardsSurfacesStacksAndTypography(t *testing.T) {
 	_ = roleText
 }
 
+func TestInteractiveCardActivatesOncePerEvent(t *testing.T) {
+	app := newTestApp(t, 520, 340)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 520, 340)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(16))
+	clicks := 0
+	card := kit.Card(col, fluent.CardFilled, fluent.Interactive(), fluent.Width(260),
+		fluent.OnClick(func(*wenyi.Element) { clicks++ }))
+	_ = kit.Text(card, "Interactive card", fluent.Body1)
+	focusChild := wenyi.NewContainer(card, wenyi.NewStyle().Width(120).Height(20))
+	if err := focusChild.SetFocusable(true); err != nil {
+		t.Fatalf("focusable child: %v", err)
+	}
+	commit(t, win)
+	rect := layoutOf(t, card)
+
+	// Clicking card content targets a child node; the card callback runs once.
+	cx, cy := rect.X+20, rect.Y+20
+	injectPointerEvent(t, win, wenyi.PointerMove, cx, cy, 0)
+	injectPointerEvent(t, win, wenyi.PointerDown, cx, cy, wenyi.PointerButtonLeft)
+	injectPointerEvent(t, win, wenyi.PointerUp, cx, cy, wenyi.PointerButtonLeft)
+	commit(t, win)
+	if clicks != 1 {
+		t.Fatalf("card click calls = %d, want 1", clicks)
+	}
+
+	// Enter and Space activate a focused card once each.
+	if err := card.Focus(); err != nil {
+		t.Fatalf("focus card: %v", err)
+	}
+	commit(t, win)
+	injectKey(t, win, 13, 0)
+	commit(t, win)
+	if clicks != 2 {
+		t.Fatalf("card Enter calls = %d, want 2", clicks)
+	}
+	injectKey(t, win, 32, 0)
+	commit(t, win)
+	if clicks != 3 {
+		t.Fatalf("card Space calls = %d, want 3", clicks)
+	}
+
+	// A key event targeting a focused descendant bubbles to the card once, not
+	// once in capture and again in bubble.
+	if err := focusChild.Focus(); err != nil {
+		t.Fatalf("focus card child: %v", err)
+	}
+	commit(t, win)
+	injectKey(t, win, 13, 0)
+	commit(t, win)
+	if clicks != 4 {
+		t.Fatalf("card bubbled Enter calls = %d, want 4", clicks)
+	}
+}
+
 func TestHeadlessRunFramesAndCapture(t *testing.T) {
 	app := newTestApp(t, 400, 260)
 	kit := fluent.New()

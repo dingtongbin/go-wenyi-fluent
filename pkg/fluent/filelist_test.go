@@ -37,13 +37,14 @@ func TestFileListViewColumnsSelectionActivationAndBulk(t *testing.T) {
 	root := resetRoot(t, win, p.Background2)
 	col := kit.Column(root, fluent.Padding(16), fluent.Gap(12))
 
-	selected, activated := -2, -2
+	selected, selectedCalls := -2, 0
+	activated, activations := -2, 0
 	view := kit.FileListView(col,
 		fluent.FileListItems(testFileItems()),
 		fluent.FileListWidth(760),
 		fluent.FileListHeight(320),
-		fluent.FileListOnSelect(func(i int) { selected = i }),
-		fluent.FileListOnActivate(func(i int) { activated = i }),
+		fluent.FileListOnSelect(func(i int) { selected = i; selectedCalls++ }),
+		fluent.FileListOnActivate(func(i int) { activated = i; activations++ }),
 	)
 	commit(t, win)
 	if view.Element().Err() != nil {
@@ -58,34 +59,32 @@ func TestFileListViewColumnsSelectionActivationAndBulk(t *testing.T) {
 	}
 	_ = capture(t, win)
 
-	// Pointer select row 1 and double click to activate.
-	click := func(index int, twice bool) {
+	// One physical click selects row 1 and must not activate it. A second click
+	// on the same row within the double-click interval activates it once.
+	click := func(index int) {
 		t.Helper()
 		x := rect.X + 120
 		y := rect.Y + 32 + float32(index)*32 + 16
-		for n := 0; n < 1; n++ {
-			if twice {
-				n = 0
-			}
-			_ = win.InjectPointer(wenyi.PointerMove, x, y, 0)
-			_ = win.InjectPointer(wenyi.PointerDown, x, y, 1)
-			_ = win.InjectPointer(wenyi.PointerUp, x, y, 1)
-			if !twice {
-				break
-			}
-			_ = win.InjectPointer(wenyi.PointerDown, x, y, 1)
-			_ = win.InjectPointer(wenyi.PointerUp, x, y, 1)
-			break
-		}
+		injectPointerEvent(t, win, wenyi.PointerMove, x, y, 0)
+		injectPointerEvent(t, win, wenyi.PointerDown, x, y, wenyi.PointerButtonLeft)
+		injectPointerEvent(t, win, wenyi.PointerUp, x, y, wenyi.PointerButtonLeft)
 		commit(t, win)
 	}
-	click(1, false)
-	if selected != 1 || view.SelectedIndex() != 1 {
-		t.Fatalf("click select=%d selectedIndex=%d", selected, view.SelectedIndex())
+	click(1)
+	if selected != 1 || view.SelectedIndex() != 1 || selectedCalls != 1 {
+		t.Fatalf("single click select=%d selectedIndex=%d calls=%d, want 1/1/1",
+			selected, view.SelectedIndex(), selectedCalls)
 	}
-	click(1, true)
-	if activated != 1 {
-		t.Fatalf("double click activated=%d want 1", activated)
+	if activations != 0 || activated != -2 {
+		t.Fatalf("single click activated=%d activations=%d, want none", activated, activations)
+	}
+	click(1)
+	if selected != 1 || view.SelectedIndex() != 1 || selectedCalls != 2 {
+		t.Fatalf("second click select=%d selectedIndex=%d calls=%d, want 1/1/2",
+			selected, view.SelectedIndex(), selectedCalls)
+	}
+	if activations != 1 || activated != 1 {
+		t.Fatalf("second click activated=%d activations=%d, want 1/1", activated, activations)
 	}
 
 	// Bulk 10k rows is one Go call and one visible-window repaint.
@@ -252,7 +251,8 @@ func TestFileListViewTreeModeToggleAndSelection(t *testing.T) {
 	win := newTestWindow(t, app, 520, 520)
 	root := resetRoot(t, win, p.Background2)
 	col := kit.Column(root, fluent.Padding(16))
-	toggled, selected := -1, -1
+	toggled, toggleCalls := -1, 0
+	selected, selectCalls := -1, 0
 	view := kit.FileListView(col,
 		fluent.FileListTree(true),
 		fluent.FileListWidth(300),
@@ -262,8 +262,8 @@ func TestFileListViewTreeModeToggleAndSelection(t *testing.T) {
 			{Name: "docs", Kind: fluent.FileItemFolder, IsDir: true, Depth: 1, Expandable: true},
 			{Name: "src", Kind: fluent.FileItemFolder, IsDir: true, Depth: 2},
 		}),
-		fluent.FileListOnToggle(func(i int) { toggled = i }),
-		fluent.FileListOnSelect(func(i int) { selected = i }),
+		fluent.FileListOnToggle(func(i int) { toggled = i; toggleCalls++ }),
+		fluent.FileListOnSelect(func(i int) { selected = i; selectCalls++ }),
 	)
 	commit(t, win)
 	rect := layoutOf(t, view.Element())
@@ -273,14 +273,181 @@ func TestFileListViewTreeModeToggleAndSelection(t *testing.T) {
 	_ = win.InjectPointer(wenyi.PointerDown, x, y, 1)
 	_ = win.InjectPointer(wenyi.PointerUp, x, y, 1)
 	commit(t, win)
-	if toggled != 0 {
-		t.Fatalf("toggle callback = %d, want 0", toggled)
+	if toggled != 0 || toggleCalls != 1 {
+		t.Fatalf("toggle callback = %d calls=%d, want 0/1", toggled, toggleCalls)
 	}
 	// Select second row body.
-	_ = win.InjectPointer(wenyi.PointerDown, rect.X+120, rect.Y+32+16, 1)
-	_ = win.InjectPointer(wenyi.PointerUp, rect.X+120, rect.Y+32+16, 1)
+	injectPointerEvent(t, win, wenyi.PointerDown, rect.X+120, rect.Y+32+16, wenyi.PointerButtonLeft)
+	injectPointerEvent(t, win, wenyi.PointerUp, rect.X+120, rect.Y+32+16, wenyi.PointerButtonLeft)
+	commit(t, win)
+	if selected != 1 || view.SelectedIndex() != 1 || selectCalls != 1 {
+		t.Fatalf("tree selection=%d selectedIndex=%d calls=%d, want 1/1/1", selected, view.SelectedIndex(), selectCalls)
+	}
+}
+
+func TestFileListViewWheelScrollsOncePerEvent(t *testing.T) {
+	app := newTestApp(t, 620, 360)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 620, 360)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(16))
+	view := kit.FileListView(col,
+		fluent.FileListItems(testFileItems()),
+		fluent.FileListWidth(420),
+		fluent.FileListHeight(200),
+	)
+	commit(t, win)
+	view.Select(3)
+	commit(t, win)
+	rect := layoutOf(t, view.Element())
+
+	checkSelectedRow := func(label string, offset float64) {
+		t.Helper()
+		img := capture(t, win)
+		// Row 3's selected fill starts at 32 (header) + 3*32 + 2 - offset.
+		top := 32 + 3*32 + 2 - offset
+		x := int(rect.X) + 8
+		insideY := int(rect.Y) + int(top+14)
+		aboveY := int(rect.Y) + int(top-12)
+		if got := img.at(x, insideY); !colorNear(got, p.BrandBackground2, 2) {
+			t.Fatalf("%s: selected fill at offset %.0f = %+v, want %+v", label, offset, got, p.BrandBackground2)
+		}
+		if got := img.at(x, aboveY); !colorNear(got, p.Background1, 2) {
+			t.Fatalf("%s: row background at offset %.0f = %+v, want %+v", label, offset, got, p.Background1)
+		}
+	}
+	checkSelectedRow("initial", 0)
+
+	if err := win.InjectWheel(rect.X+rect.W/2, rect.Y+80, 0, 24, 0); err != nil {
+		t.Fatalf("InjectWheel: %v", err)
+	}
+	commit(t, win)
+	// One physical wheel event must apply its delta once; a duplicated
+	// capture/bubble delivery would shift the row twice (offset 48).
+	checkSelectedRow("after one wheel event", 24)
+	if view.SelectedIndex() != 3 {
+		t.Fatalf("wheel changed selection to %d, want 3", view.SelectedIndex())
+	}
+}
+
+func TestFileListViewPointerHoverAndScrollbarDrag(t *testing.T) {
+	app := newTestApp(t, 620, 360)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 620, 360)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(16))
+	view := kit.FileListView(col,
+		fluent.FileListItems(testFileItems()),
+		fluent.FileListWidth(420),
+		fluent.FileListHeight(200),
+	)
+	commit(t, win)
+	rect := layoutOf(t, view.Element())
+
+	// Hover row 1 through a single physical pointer move, then move to the
+	// header to clear it.
+	hoverY := int(rect.Y) + 32 + 32 + 16
+	injectPointerEvent(t, win, wenyi.PointerMove, rect.X+120, rect.Y+32+32+16, 0)
+	commit(t, win)
+	img := capture(t, win)
+	if got := img.at(int(rect.X)+8, hoverY); !colorNear(got, p.SubtleBackgroundHover, 2) {
+		t.Fatalf("hover fill = %+v, want %+v", got, p.SubtleBackgroundHover)
+	}
+	injectPointerEvent(t, win, wenyi.PointerMove, rect.X+120, rect.Y+12, 0)
+	commit(t, win)
+	img = capture(t, win)
+	if got := img.at(int(rect.X)+8, hoverY); !colorNear(got, p.Background1, 2) {
+		t.Fatalf("cleared hover fill = %+v, want %+v", got, p.Background1)
+	}
+	// Hover row 1 again, then leave the host to clear it through PointerLeave.
+	injectPointerEvent(t, win, wenyi.PointerMove, rect.X+120, rect.Y+32+32+16, 0)
+	commit(t, win)
+	injectPointerEvent(t, win, wenyi.PointerMove, 600, 340, 0)
+	commit(t, win)
+	img = capture(t, win)
+	if got := img.at(int(rect.X)+8, hoverY); !colorNear(got, p.Background1, 2) {
+		t.Fatalf("pointer leave hover fill = %+v, want %+v", got, p.Background1)
+	}
+
+	// The scrollbar thumb moves from the top of the track to the bottom once
+	// per physical drag event.
+	thumbX := rect.X + 412
+	thumbTopY := int(rect.Y) + 50
+	thumbBottomY := int(rect.Y) + 170
+	img = capture(t, win)
+	if got := img.at(int(thumbX), thumbTopY); !colorNear(got, p.Stroke2, 2) {
+		t.Fatalf("initial thumb top = %+v, want %+v", got, p.Stroke2)
+	}
+	if got := img.at(int(thumbX), thumbBottomY); !colorNear(got, p.Background1, 2) {
+		t.Fatalf("initial track bottom = %+v, want %+v", got, p.Background1)
+	}
+	injectPointerEvent(t, win, wenyi.PointerMove, thumbX, rect.Y+60, 0)
+	injectPointerEvent(t, win, wenyi.PointerDown, thumbX, rect.Y+60, wenyi.PointerButtonLeft)
+	injectPointerEvent(t, win, wenyi.PointerMove, thumbX, rect.Y+170, wenyi.PointerButtonLeft)
+	injectPointerEvent(t, win, wenyi.PointerUp, thumbX, rect.Y+170, wenyi.PointerButtonLeft)
+	commit(t, win)
+	img = capture(t, win)
+	if got := img.at(int(thumbX), thumbTopY); !colorNear(got, p.Background1, 2) {
+		t.Fatalf("dragged thumb top = %+v, want %+v", got, p.Background1)
+	}
+	if got := img.at(int(thumbX), thumbBottomY); !colorNear(got, p.Stroke2, 2) {
+		t.Fatalf("dragged thumb bottom = %+v, want %+v", got, p.Stroke2)
+	}
+	// Pointer up ends the drag: moving the pointer back to the top leaves the
+	// scrolled thumb in place.
+	injectPointerEvent(t, win, wenyi.PointerMove, thumbX, rect.Y+60, 0)
+	commit(t, win)
+	img = capture(t, win)
+	if got := img.at(int(thumbX), thumbBottomY); !colorNear(got, p.Stroke2, 2) {
+		t.Fatalf("thumb after drag release = %+v, want %+v", got, p.Stroke2)
+	}
+}
+
+func TestFileListViewKeyboardNavigationAndActivationOnce(t *testing.T) {
+	app := newTestApp(t, 620, 360)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 620, 360)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(16))
+	selected, activations := -2, 0
+	view := kit.FileListView(col,
+		fluent.FileListItems(testFileItems()),
+		fluent.FileListWidth(420),
+		fluent.FileListHeight(200),
+		fluent.FileListOnSelect(func(i int) { selected = i }),
+		fluent.FileListOnActivate(func(i int) { activations++ }),
+	)
+	commit(t, win)
+	if err := view.Element().Focus(); err != nil {
+		t.Fatalf("focus file list: %v", err)
+	}
+	commit(t, win)
+	// One Down moves from no selection to row 0 only once.
+	injectKey(t, win, 40, 0)
+	commit(t, win)
+	if selected != 0 || view.SelectedIndex() != 0 {
+		t.Fatalf("first Down selected=%d viewSelected=%d, want 0/0", selected, view.SelectedIndex())
+	}
+	injectKey(t, win, 40, 0)
 	commit(t, win)
 	if selected != 1 || view.SelectedIndex() != 1 {
-		t.Fatalf("tree selection=%d selectedIndex=%d want 1", selected, view.SelectedIndex())
+		t.Fatalf("second Down selected=%d viewSelected=%d, want 1/1", selected, view.SelectedIndex())
+	}
+	injectKey(t, win, 13, 0)
+	commit(t, win)
+	if activations != 1 {
+		t.Fatalf("Enter activations=%d, want 1", activations)
 	}
 }
