@@ -171,6 +171,29 @@ func TestRuntimePropsUpdatePoliciesAndHandlers(t *testing.T) {
 		t.Fatalf("handlers not retained across rebuild")
 	}
 
+	// Runtime ButtonProps.AlignStart left-aligns a plain label through the same
+	// buildButton path as the direct API.
+	aligned, err := rc.Button(root, 100, "Aligned runtime", fluent.ButtonSubtle,
+		fluent.AlignStart(), fluent.Width(160))
+	if err != nil {
+		t.Fatalf("runtime aligned Button: %v", err)
+	}
+	if err := win.Commit(true); err != nil {
+		t.Fatalf("Commit aligned: %v", err)
+	}
+	alignedRoot, ok := rc.Root(aligned)
+	if !ok || !alignedRoot.Valid() {
+		t.Fatalf("runtime aligned Button root is not live")
+	}
+	alignedRect := layoutOf(t, alignedRoot)
+	alignedNode := readTree(t, win).findTextNode("Aligned runtime")
+	if alignedNode == nil {
+		t.Fatalf("runtime aligned button label missing")
+	}
+	if wantX := float64(alignedRect.X + 1 + 12); !near(float64(nodeRect(alignedNode).X), wantX, 0.75) {
+		t.Errorf("runtime aligned label X = %v, want %v", nodeRect(alignedNode).X, wantX)
+	}
+
 	// Text rebuilds with multiple props in one SetProps call.
 	textInst, err := rc.Text(root, 2, "Alpha", fluent.Body1)
 	if err != nil {
