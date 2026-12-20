@@ -15,7 +15,7 @@ func componentNames() []string {
 		"checkbox", "radio", "switch", "toggle",
 		"slider", "progressbar", "spinner", "badge", "divider",
 		"card", "surface", "row", "column", "field",
-		"infobar", "tabs", "dialog", "tooltip", "listview",
+		"infobar", "tabs", "dialog", "tooltip", "listview", "term",
 	}
 }
 
@@ -230,6 +230,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildListView(parent, props, fonts), nil
+		}),
+		mk("term", "terminal", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TermProps](ns, "term", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildTerm(parent, props, fonts), nil
 		}),
 	}
 }

@@ -177,8 +177,8 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 23 namespaced component
-  definitions through `app.RegisterComponent`; fails before registering
+  UI and icon fonts into that App and registers the 24 namespaced scene-factory
+  component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
 - `WithPalette(p Palette) *Kit` — derived Kit with a different explicit
@@ -264,7 +264,10 @@ Core scrollbars are never restyled by the kit.
   `tooltip`. Builders receive `ComponentBuildContext`, compose native base
   components with the Kit's recipes/icons/fonts, and expose stable prop keys
   (`RuntimePropText`, `RuntimePropLabel`, `RuntimePropValue`,
-  `RuntimePropChecked`, `RuntimePropProgress`, `RuntimePropOpen`, …).
+  `RuntimePropChecked`, `RuntimePropProgress`, `RuntimePropOpen`, …). The 23
+  definitions above are the runtime-definition table; `Kit.Term` and the
+  registered scene factory `fluent.term` are available alongside them without
+  changing the runtime definition table.
 - **Update policies.** Structural definitions (`text`, `button`, `iconbutton`,
   `badge`, `divider`, `card`, `surface`, `row`, `column`, `field`, `infobar`,
   `tabs`, `tooltip`) use `ComponentUpdateRebuild`: a batch `SetProps` rebuilds
@@ -355,6 +358,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Tabs(parent, items, opts...)` | `fluent.tabs` | `TabsProps` |
 | `k.ContentDialog(parent, title, message, opts...)` | `fluent.dialog` | `DialogProps` |
 | `k.Tooltip(parent, text, opts...)` | `fluent.tooltip` | `TooltipProps` |
+| `k.Term(parent, opts...)` | `fluent.term` | `TermProps` |
 
 Key options (all explicit value types implementing the relevant option
 interfaces):
@@ -418,6 +422,29 @@ interfaces):
   Open/close via the returned element's `SetOpen(bool)` / `Show()` / `Hide()`.
 - Tooltip: `Anchor(element)`, `TooltipDelay(ms)`, `Inverted()`,
   `MaxWidth(px)`, `Elevation(level)`.
+- Term (`wenyi` type 27): `TermCols(cols)`, `TermRows(rows)`,
+  `TermCellWidth(px)`, `TermCellHeight(px)`, `TermFont(font)`,
+  `TermFontSize(px)`, `TermScrollbackLimit(limit)`, `TermAutoFit(enabled)`,
+  `TermReflow(enabled)`, `TermShowScrollbar(visible)`,
+  `TermOSC52Clipboard(enabled)`, `TermSelectionMode(mode)`, explicit local
+  colors `TermBackground(color)`/`Background(color)`, `TermForeground(color)`,
+  `TermCursorColor(color)`, `TermCursorTextColor(color)`,
+  `TermSelectionColor(color)`, `TermSearchColor(color)`, `TermLinkColor(color)`,
+  `TermLinkHoverColor(color)`, `TermLinkHoverBackground(color)`,
+  `TermScrollbarThumbColor(color)`, `TermPaletteColor(index, color)`, and
+  callbacks `OnTermOutput(func(string))`,
+  `OnTermTitleChanged(func(string))`, `OnTermBell(func(int64))`,
+  `OnTermClipboard(func(text string, mask int64))`,
+  `OnTermResize(func(cols, rows int))`, `OnTermLinkActivated(func(uri string))`,
+  `OnTermSearchChanged(func(active int64))`. Shared `Width`, `Height`,
+  `MinWidth`, `MinHeight`, `Grow`, `Padding`, `Background` and `DebugName`
+  options apply as well. `Kit.Term` returns the native `*wenyi.Element`, so all
+  public Term convenience methods (`Write`, `SendText`, `Paste`, `Resize`,
+  `Fit`, `SetCellSize`, scrolling, selection, search, palette, `RowText`,
+  `CellAt`, `TermMetrics`, `Selection`, `Links`, `AccessibilityLines/Cells`,
+  etc.) are directly available. All colors are explicit local component values:
+  zero color fields keep native terminal defaults, and no Kit palette or theme
+  is applied automatically.
 
 Every Fluent component root and kit-composed child carries a deterministic,
 language-independent `debug_name` in `Window.DumpTree()` output: roots default
@@ -517,6 +544,18 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   and one-call bulk `SetItems` for large archives. `FileItemKind` is retained
   for source compatibility; icon selection never parses filenames or
   extensions, and `FileItemFile` names the neutral non-folder kind.
+- `Kit.Term` wraps the public native Term component (type 27) built on
+  libvterm inside wenyi; the library owns parsing, rendering, scrollback,
+  selection, search, input encoding and accessibility. The kit only supplies
+  explicit local options: default 80x24 grid at 8x16 cells, 14px font (using
+  the Kit's loaded regular font when available), host size derived from
+  cols*cellWidth by rows*cellHeight unless `Width`/`Height` are set, and
+  explicit per-element color/palette options. Terminal colors are not derived
+  from the Kit palette and no theme is introduced; zero colors keep native
+  defaults. The native terminal uses the loaded Segoe UI text font (not a
+  bundled monospace face), so pass an explicit `TermFont` handle if a
+  monospace face is loaded. `fluent.term` is registered in the scene factory
+  registry; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -727,7 +766,8 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 23 components with nil/value/pointer options,
+- registry creation for all 24 scene-factory components (including
+  `fluent.term`) with nil/value/pointer options,
   rejection of unsupported options and unknown names, callbacks, and mixed
   composition with a second tiny kit in the same App;
 - component geometry, programmatic callbacks/toggles/values, Canvas overlay
@@ -772,6 +812,12 @@ The test suite runs headless with the software renderer and covers:
   scrim pixels, overlay tooltip metadata, source-level audit forbidding direct
   per-property element writes, and software/both-palette BMP pixel checks;
 - invalid TextBox/TextArea validation icons in light/dark palettes;
+- Term component (`term_test.go`): type 27 creation and tree kind, ANSI output
+  and rows, SGR/truecolor cells, metrics, selection, search, links, palette,
+  scrollback/reset, accessibility lines/cells, explicit local colors and
+  palette without kit-palette/theme derivation or cross-term leakage, all seven
+  callback options, registry props/nil/pointer options, deterministic debug
+  names, and invalid-parent/stale-handle errors;
 - deterministic component debug names (`debugname_test.go`): default
   `<namespace>.<component>` roots and composed child names for every Fluent
   component in `Window.DumpTree()`, explicit `DebugName(name)` root overrides
