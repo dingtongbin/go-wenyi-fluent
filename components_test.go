@@ -1292,6 +1292,13 @@ func TestContentDialogOpenCloseAndScrim(t *testing.T) {
 	if _, _, ok := opened.findColor(wenyi.Rect{X: rect.X + 12, Y: rect.Y + 12, W: rect.W - 24, H: 80}, contentLayer, 2); !ok {
 		t.Errorf("dialog content layer LayerFillColorAlt (%+v) not painted", contentLayer)
 	}
+	// The square content layer must be clipped to the rounded inner padding
+	// shape; on 1x the 8px corner arc leaves pixel (x+1, y+1) outside the
+	// dialog, so it must not show the opaque white content layer.
+	corner := opened.at(int(math.Round(float64(rect.X)))+1, int(math.Round(float64(rect.Y)))+1)
+	if corner.R > 220 {
+		t.Errorf("dialog rounded corner leaked content layer: pixel %+v", corner)
+	}
 	tree := readTree(t, win)
 	for _, marker := range []string{"Delete file?", "permanently removed", "Item name", "Delete", "Keep"} {
 		if !tree.hasText(marker) {
