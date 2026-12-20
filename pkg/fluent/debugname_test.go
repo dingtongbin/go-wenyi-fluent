@@ -83,6 +83,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("filelist", kit.FileListView(col,
 		fluent.FileListItems([]fluent.FileListItem{{Name: "readme.txt", Size: "12 B", Type: "Text"}}),
 		fluent.FileListHeight(72)).Element())
+	add("term", kit.Term(col, fluent.Width(160), fluent.Height(64)))
 
 	wantRoots := map[string]string{
 		"text":          "fluent.text",
@@ -111,6 +112,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"dialog":        "fluent.dialog",
 		"tooltip":       "fluent.tooltip",
 		"filelist":      "fluent.filelist",
+		"term":          "fluent.term",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -155,6 +157,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.dialog.confirm", "fluent.dialog.cancel",
 		"fluent.tooltip",
 		"fluent.filelist", "fluent.filelist.canvas",
+		"fluent.term",
 	)
 
 	// The same tree committed again keeps identical debug names.
@@ -188,6 +191,7 @@ func TestFluentDebugNameOptionOverridesRootAndScopesChildren(t *testing.T) {
 		fluent.FileListItems([]fluent.FileListItem{{Name: "a.txt", Size: "1 B", Type: "Text"}}),
 		fluent.FileListHeight(64),
 		fluent.DebugName("archive.list"))
+	console := kit.Term(col, fluent.Width(160), fluent.Height(64), fluent.DebugName("console.output"))
 
 	checks := map[string]*wenyi.Element{
 		"settings.root":  col,
@@ -198,6 +202,7 @@ func TestFluentDebugNameOptionOverridesRootAndScopesChildren(t *testing.T) {
 		"main.tabs":      tabs,
 		"confirm.dialog": dialog,
 		"archive.list":   file.Element(),
+		"console.output": console,
 	}
 	for name, el := range checks {
 		if got := el.DebugName(); got != name {
@@ -217,6 +222,7 @@ func TestFluentDebugNameOptionOverridesRootAndScopesChildren(t *testing.T) {
 		"main.tabs.body",
 		"confirm.dialog", "confirm.dialog.scrim", "confirm.dialog.confirm", "confirm.dialog.cancel",
 		"archive.list", "archive.list.canvas",
+		"console.output",
 	)
 	// The explicit name replaces the default root name for the named button.
 	saveNode := tree.findNodes(func(n map[string]any) bool {
@@ -234,6 +240,10 @@ func TestFluentDebugNameOptionOverridesRootAndScopesChildren(t *testing.T) {
 	acmeText := acme.Text(col, "namespace")
 	if got := acmeText.DebugName(); got != "acme.text" {
 		t.Errorf("custom namespace default DebugName() = %q, want acme.text", got)
+	}
+	acmeTerm := acme.Term(col, fluent.Width(160), fluent.Height(64))
+	if got := acmeTerm.DebugName(); got != "acme.term" {
+		t.Errorf("custom namespace Term DebugName() = %q, want acme.term", got)
 	}
 }
 

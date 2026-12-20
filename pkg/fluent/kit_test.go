@@ -69,8 +69,8 @@ func TestInstallRegistersNamespacedComponents(t *testing.T) {
 		"fluent.badge", "fluent.button", "fluent.card", "fluent.checkbox", "fluent.column",
 		"fluent.dialog", "fluent.divider", "fluent.field", "fluent.infobar", "fluent.listview",
 		"fluent.progressbar", "fluent.radio", "fluent.row", "fluent.slider", "fluent.spinner",
-		"fluent.surface", "fluent.switch", "fluent.tabs", "fluent.text", "fluent.textarea",
-		"fluent.textbox", "fluent.toggle", "fluent.tooltip",
+		"fluent.surface", "fluent.switch", "fluent.tabs", "fluent.term", "fluent.text",
+		"fluent.textarea", "fluent.textbox", "fluent.toggle", "fluent.tooltip",
 	}
 	names := app.ComponentNames()
 	if len(names) != len(expected) {

@@ -310,6 +310,7 @@ Design metrics.
 | `ContentDialog` | native `Modal` + scrim Container | Windows 11 WinUI 3 ContentDialog: width 480 (max 548), `SolidBackgroundFillColorBase` body and command space, `LayerFillColorAlt` content layer separated by a 1px `CardStrokeColorDefault` bottom border, 1px `SurfaceStrokeColorDefault` border, radius 8, shadow64, 24px padding, Subtitle1 title, Body1 message/body in `TextFillColorPrimary`, 24px padded command space with equal-width stretched Primary (left) and Secondary (right) 32px buttons separated by 8px, scrim `BackgroundOverlay` synced with open/close events |
 | `Tooltip` | native `Tooltip` | Background1/Foreground1 or BackgroundStatic/ForegroundStaticInverted inverted, radius 4, WinUI 3 padding 6/9/8/9, Caption1, max-width 320, 1px `SurfaceStrokeColorFlyout` border, shadow8 key layer, anchor/delay support |
 | `ListView` | native `List` | Kit density ramp 28/32/36px fixed row heights (medium 32 centered on WinUI 3 compact `ListViewItemMinHeight` 32; default WinUI 3 is 40), Body1 `Foreground1` row text style from explicit palette/fonts, `Background1` surface, 240px default viewport height, full-width (`width:100%`) or explicit `Width`, `Grow` flex fill, `Padding`/`Background`/`Border`/`Radius` options; `Items`, `SelectItem`, `OnSelect`, `ItemHeight` options and public `AppendItem`/`RemoveItem`/`ClearItems`/`SetItemText`/`Select`/`SelectedIndex`/`ScrollTo` on the returned List; host hover/pressed fills use `SubtleBackgroundHover`/`SubtleBackgroundPressed` and a bordered list swaps its border to `StrokeFocus2` on focus without shifting layout; row rendering/virtualization stays in native List |
+| `Term` | native `Term` (type 27) | Explicit local terminal component: default 80x24 grid at 8x16 cells, 14px font using the Kit's loaded regular font when available (`TermFont` overrides with an explicit handle), host size derived from columns*cellWidth x rows*cellHeight unless `Width`/`Height` are set, options for scrollback limit, auto-fit, reflow, scrollbar visibility, OSC 52 clipboard, selection mode, explicit local background/foreground/cursor/cursor-text/selection/search/link/link-hover/link-hover-background/scrollbar-thumb colors, explicit palette entries 0..255, and coarse output/title/bell/clipboard/resize/link/search callbacks. Colors are component-local options only (zero keeps native defaults); they are not derived from the Kit `Palette` and no theme is added. Parsing, grid, scrollback, selection, search, input encoding, rendering and accessibility stay in native Term; `Kit.Term` returns the public `*wenyi.Element` so all Term action/query helpers are available. Registered as scene factory `fluent.term` |
 
 ## 4. Public wenyi core behaviors and documented fidelity gaps
 
@@ -557,6 +558,27 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
       the visible window when scrolled to row 500; the kit's large-list smoke
       test asserts row 500 materializes while offscreen rows stay unmaterialized
       so memory remains bounded.
+20. **Term uses explicit local terminal options, not design-token colors.**
+    `Kit.Term` wraps the plain native Term component (type 27). Unlike
+    palette-driven controls, its colors are deliberately explicit local
+    component options (`TermBackground`/`Background`, `TermForeground`,
+    cursor, selection, search, link, link hover and scrollbar thumb colors,
+    plus explicit palette entries via `TermPaletteColor`); zero color values
+    keep the native terminal defaults and nothing is derived from the Kit
+    `Palette` or a theme/ambient scope. The component defaults to an 80x24
+    grid at 8x16 cells with a 14px font and computes its host size from the
+    cell metrics unless `Width`/`Height` are supplied; auto-fit remains enabled
+    by default so an explicit host size still resizes the grid on commit,
+    while `TermAutoFit(false)` keeps an explicit grid. When the Kit's regular
+    text font is loaded it is passed through `TermFont`; otherwise the native
+    default font is used. The native Term renders with that text face (no
+    monospace font is bundled), so callers wanting a monospace face should
+    load one and pass its handle with `TermFont`. All parsing, rendering,
+    scrollback, selection, search, input encoding and accessibility stay in
+    native Term; the kit only maps options and forwards callbacks. The scene
+    factory registry includes `fluent.term` (24 definitions); the separate
+    runtime definition table (`InstallRuntime`) remains the existing 23
+    definitions.
 
 ## 5. Verification
 
@@ -574,7 +596,8 @@ colors from both palettes.
 
 The external tests (`kit_test.go`, `registry_test.go`, `components_test.go`,
 `design_test.go`, `inputs_validation_test.go`, `input_focus_test.go`,
-`runtime_test.go`, `polish_test.go`, `listview_test.go`) and the gallery integration tests
+`runtime_test.go`, `polish_test.go`, `listview_test.go`, `term_test.go`) and the
+gallery integration tests
 (`examples/fluent-gallery/gallery_test.go`) exercise `wenyi.App` with headless
 software rendering: kit installation, recorded Segoe UI Variable / Segoe UI and
 icon-font variants, missing-font fallback, duplicate rejection and rollback,
@@ -601,6 +624,14 @@ colors for all four tones in both palettes, the ContentDialog equal-width
 command space (Primary left, Secondary right) and content/footer resource
 layers, Tooltip border/height/max-width, and indeterminate ProgressBar travel
 under a single coarse `rc.Tick` (including the pixel diff and segment travel).
+
+`term_test.go` verifies the Term scene component (type 27) and `fluent.term`
+registry factory: default creation and tree kind, ANSI output/rows, SGR and
+truecolor cells, metrics, selection, search, hyperlinks, palette, scrollback
+reset, accessibility lines/cells, explicit local color/palette options with no
+Kit palette/theme derivation or cross-term/global leakage, all seven callback
+options, deterministic `fluent.term`/custom debug names, and structured
+invalid-parent/stale-handle errors.
 
 The runtime layer tests additionally verify deterministic definition
 registration/isolation, batch `SetProps` rebuilds vs bind-only props, native
@@ -644,12 +675,12 @@ are derived from the explicit `Kit` namespace and each component's props/options
 - **Root names.** With no override, a component root is named
   `<namespace>.<component>`; the default namespace is `fluent`, producing
   `fluent.button`, `fluent.iconbutton`, `fluent.textbox`, `fluent.tabs`,
-  `fluent.dialog`, `fluent.filelist`, and so on. `Toggle` uses
+  `fluent.dialog`, `fluent.term`, `fluent.filelist`, and so on. `Toggle` uses
   `fluent.toggle`; `IconButton` uses `fluent.iconbutton`. A `Kit` created with
   `WithNamespace("acme")` defaults to `acme.<component>`.
 - **Explicit override.** The shared `DebugName(name)` option implements every
-  Fluent option interface (including `FileListOption`, `RowOption` and
-  `ColumnOption`); every exported props struct carries a matching `DebugName`
+  Fluent option interface (including `FileListOption`, `TermOption`,
+  `RowOption` and `ColumnOption`); every exported props struct carries a matching `DebugName`
   string field and `RuntimePropDebugName` (key 62) propagates it through the
   runtime layer's `debug_name` schema field. An explicit name replaces the root
   name (`settings.save`) and scopes all composed child names (`settings.save.label`,
@@ -674,6 +705,7 @@ are derived from the explicit `Kit` namespace and each component's props/options
   | `Tabs` | `.strip`, `.tab[i]`, `.tab[i].button`, `.tab[i].content`, `.tab[i].icon`, `.tab[i].label`, `.tab[i].underline`, `.panel[i]` |
   | `ContentDialog` | `.scrim`, `.content`, `.title`, `.message`, `.body`, `.actions`, `.confirm`, `.cancel` |
   | `FileListView` | `.canvas` |
+  | `Term` | (none; the native Term node owns its internal canvas) |
 
 - **Canvas overlay hosts.** The public `go-wenyi` `Canvas` type has no
   debug-name setter (`Element.SetDebugName` is the only public setter). Each

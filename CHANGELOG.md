@@ -6,6 +6,20 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Terminal component `Kit.Term` / registered scene factory `fluent.term`
+  (wenyi Term type 27): explicit local geometry and cell/font options
+  (`TermCols`, `TermRows`, `TermCellWidth`, `TermCellHeight`, `TermFont`,
+  `TermFontSize`), behavior options (`TermScrollbackLimit`, `TermAutoFit`,
+  `TermReflow`, `TermShowScrollbar`, `TermOSC52Clipboard`,
+  `TermSelectionMode`), explicit local terminal colors/palette entries
+  (`TermBackground`/`Background`, `TermForeground`, cursor, selection, search,
+  link, link-hover, link-hover background, scrollbar thumb,
+  `TermPaletteColor`), coarse callbacks (`OnTermOutput`,
+  `OnTermTitleChanged`, `OnTermBell`, `OnTermClipboard`, `OnTermResize`,
+  `OnTermLinkActivated`, `OnTermSearchChanged`), shared layout/`DebugName`
+  options, and the native Term query/action surface returned as
+  `*wenyi.Element`. No theme or global palette; colors are explicit local
+  values. Added headless tests and docs.
 - Initial public import of the Fluent 2 / WinUI 3 component kit built on the
   public `go-wenyi` API: explicit per-`Kit` `Design` values (official resolved
   Fluent 2 palette tokens, WinUI 3 resource colors, metrics and recipes), no

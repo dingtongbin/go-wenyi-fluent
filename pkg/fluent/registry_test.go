@@ -69,6 +69,10 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	}})
 	create("fluent.dialog", fluent.DialogProps{Title: "Dialog", Message: "Dialog body", ConfirmLabel: "Go"})
 	create("fluent.tooltip", fluent.TooltipProps{Text: "Tooltip text"})
+	create("fluent.term", fluent.TermProps{
+		Cols: 20, Rows: 4, CellWidth: 8, CellHeight: 16, Width: 160, Height: 64,
+		Background: wenyi.RGB(12, 18, 24), DebugName: "registry.term",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {
