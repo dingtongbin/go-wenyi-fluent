@@ -136,13 +136,12 @@ func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *r
 		_ = el.Select(index)
 	}
 
-	// The base List applies state styles to the list host as a whole. Apply
-	// the Fluent item-surface tokens to the host hover/pressed states and use
-	// a single host focus border when an explicit border width is configured;
-	// per-row hover/selection fills are not exposed by the public core List.
+	// The base List applies hover/pressed/focus styles to the list host and
+	// applies StateSelected background/radius to the matching selected row.
 	_ = el.SetHoverStyle(base.Background(recipe.HoverBackground))
 	_ = el.SetPressedStyle(base.Background(recipe.PressedBackground))
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(recipe.FocusBorder))
+	_ = el.SetStateStyle(wenyi.StateSelected, base.Background(recipe.SelectedBackground).Radius(4))
 
 	if props.OnSelect != nil {
 		callback := props.OnSelect

@@ -233,6 +233,19 @@ func TestListViewLightDarkPalettesHoverAndFocus(t *testing.T) {
 			if got := img.at(int(lr.X+lr.W-4), int(lr.Y+lr.H-4)); got == tc.pal.Background2 {
 				t.Errorf("list surface did not separate from page background")
 			}
+			// Selected row paints the Fluent subtle selected fill across the
+			// row; unselected rows keep the list surface.
+			if err := list.Select(1); err != nil {
+				t.Fatalf("Select(1): %v", err)
+			}
+			commit(t, win)
+			selectedImg := capture(t, win)
+			if got := selectedImg.at(int(lr.X+lr.W-4), int(lr.Y+32+16)); !colorNear(got, tc.pal.SubtleBackgroundSelected, 2) {
+				t.Errorf("selected row fill = %+v, want SubtleBackgroundSelected %+v", got, tc.pal.SubtleBackgroundSelected)
+			}
+			if got := selectedImg.at(int(lr.X+lr.W-4), int(lr.Y+16)); !colorNear(got, tc.pal.Background1, 2) {
+				t.Errorf("unselected row fill = %+v, want Background1 %+v", got, tc.pal.Background1)
+			}
 
 			// The base List host hover state uses the explicit Fluent subtle
 			// hover surface token; leaving the list restores the resting fill.

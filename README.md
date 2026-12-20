@@ -489,6 +489,10 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   materializer retains a bounded window relative to the first visible row, so
   long lists materialize visible rows after scrolling past the retention window
   (regression covered at row 500); see `docs/fluent-design.md` §4.
+- ListView selected rows use the Fluent `SubtleBackgroundSelected` fill with a
+  4px radius via the core `StateSelected` row style; row text remains plain
+  fixed-height single-line text (no row templates/icons), and per-row hover
+  fill is not implemented by the base List.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
