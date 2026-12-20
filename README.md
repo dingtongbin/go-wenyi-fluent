@@ -177,7 +177,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 22 namespaced component
+  UI and icon fonts into that App and registers the 23 namespaced component
   definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -350,6 +350,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Row(parent, opts...)` | `fluent.row` | `StackProps` |
 | `k.Column(parent, opts...)` | `fluent.column` | `StackProps` |
 | `k.Field(parent, label, control, opts...)` | `fluent.field` | `FieldProps` |
+| `k.ListView(parent, opts...)` | `fluent.listview` | `ListViewProps` |
 | `k.InfoBar(parent, title, message, opts...)` | `fluent.infobar` | `InfoBarProps` |
 | `k.Tabs(parent, items, opts...)` | `fluent.tabs` | `TabsProps` |
 | `k.ContentDialog(parent, title, message, opts...)` | `fluent.dialog` | `DialogProps` |
@@ -393,6 +394,15 @@ interfaces):
 - Divider: `DividerDefault`, `DividerBrand`, `DividerSubtle`,
   `DividerStrong`, `Vertical()`, `Inset()`.
 - Field: `Required()`, `Hint(text)`, `ErrorText(text)`.
+- ListView: `Items(items ...string)`, `SelectItem(index)`,
+  `OnSelect(func(int64))`, `ItemHeight(px)`, plus shared
+  `SizeSmall`/`SizeMedium`/`SizeLarge` (28/32/36px fixed row densities),
+  `Width`, `Height`, `Grow`, `Padding`, `Background`, `Border`, `Radius`,
+  `MinWidth`/`MaxWidth`/`MinHeight`/`MaxHeight`. `ListView` returns the native
+  List element (`Background1` default surface, 240px default viewport height,
+  full-width, Body1 `Foreground1` row text) so callers can use `AppendItem`,
+  `RemoveItem`, `ClearItems`, `SetItemText`, `Select`, `SelectedIndex`,
+  `ScrollTo`, `OnSelect` and the other public List methods.
 - InfoBar: `InfoBarInfo`, `InfoBarSuccess`, `InfoBarWarning`, `InfoBarDanger`,
   `Dismissible()`, `OnDismiss(func(*wenyi.Element))`.
 - Tabs: `TabItem{Label, Icon, Content func(panel *wenyi.Element)}`,
@@ -470,6 +480,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   and Mica/Acrylic backdrop materials are not available in the public style
   API. Tooltip uses the WinUI 3 320px max width, 9/6/9/8 padding and
   `SurfaceStrokeColorFlyout` border.
+- ListView is built on the public native List: rows are plain fixed-height text
+  (28/32/36px kit density ramp, core 8px horizontal row padding), selection is
+  by index/event with no per-row selected/hover fill, and the public Go binding
+  exposes no data/text provider or batch item setter. Host hover/pressed/focus
+  state styles are applied to the list surface, not individual rows. The core
+  materializer retains a bounded window relative to the first visible row, so
+  long lists materialize visible rows after scrolling past the retention window
+  (regression covered at row 500); see `docs/fluent-design.md` §4.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -680,14 +698,16 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 22 components with nil/value/pointer options,
+- registry creation for all 23 components with nil/value/pointer options,
   rejection of unsupported options and unknown names, callbacks, and mixed
   composition with a second tiny kit in the same App;
 - component geometry, programmatic callbacks/toggles/values, Canvas overlay
   accent pixels in light and dark palettes, slider/progress/spinner updates,
   tabs lazy panel switching, ContentDialog open/close with scrim, tooltip
-  styles/open state, card/badge/field/info bar rendering and wrapping, headless
-  frame runs and BMP capture;
+  styles/open state, card/badge/field/info bar rendering and wrapping,
+  ListView geometry/row densities/padding/background selects callbacks and
+  light/dark palette captures, host hover/focus states, registry creation and
+  bounded large-list virtualization smoke, headless frame runs and BMP capture;
 - the Fluent runtime composition layer: definition registration/isolation,
   typed runtime create helpers, update policies (batch `SetProps` rebuild vs
   bind-only), store/slice/selector native bindings updating props inside

@@ -6,8 +6,9 @@ import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // Size is the shared WinUI 3 / Fluent control size token (small, medium,
 // large). The shared control ramp is 24/32/40px for Buttons, TextBoxes,
-// Checkbox, Radio, Switch and Slider; Cards, Tabs, Badges and Spinners map the
-// same size names to their component-specific ramps from the Design metrics.
+// Checkbox, Radio, Switch and Slider; Cards, Tabs, Badges, Spinners and
+// ListView map the same size names to their component-specific ramps from the
+// Design metrics.
 type Size string
 
 const (
@@ -48,6 +49,7 @@ func (o widthOption) applyField(p *FieldProps)             { p.Width = float32(o
 func (o widthOption) applyInfoBar(p *InfoBarProps)         { p.Width = float32(o) }
 func (o widthOption) applyTabs(p *TabsProps)               { p.Width = float32(o) }
 func (o widthOption) applyDialog(p *DialogProps)           { p.Width = float32(o) }
+func (o widthOption) applyListView(p *ListViewProps)       { p.Width = float32(o) }
 
 // Width sets a fixed width in logical pixels.
 func Width(px float32) widthOption { return widthOption(px) }
@@ -61,8 +63,11 @@ func (o heightOption) applyCard(p *CardProps)               { p.Height = float32
 func (o heightOption) applySurface(p *SurfaceProps)         { p.Height = float32(o) }
 func (o heightOption) applyRow(p *StackProps)               { p.Height = float32(o) }
 func (o heightOption) applyColumn(p *StackProps)            { p.Height = float32(o) }
+func (o heightOption) applyListView(p *ListViewProps)       { p.Height = float32(o) }
 
-// Height sets a fixed height in logical pixels.
+// Height sets a fixed height in logical pixels. On a ListView it sets the
+// fixed viewport height; without it the ListView uses the metrics default
+// height unless Grow fills available flex space.
 func Height(px float32) heightOption { return heightOption(px) }
 
 type minWidthOption float32
@@ -76,19 +81,21 @@ func (o minWidthOption) applySurface(p *SurfaceProps)   { p.MinWidth = float32(o
 func (o minWidthOption) applyRow(p *StackProps)         { p.MinWidth = float32(o) }
 func (o minWidthOption) applyColumn(p *StackProps)      { p.MinWidth = float32(o) }
 func (o minWidthOption) applyTabs(p *TabsProps)         { p.MinWidth = float32(o) }
+func (o minWidthOption) applyListView(p *ListViewProps) { p.MinWidth = float32(o) }
 
 // MinWidth sets a minimum width in logical pixels.
 func MinWidth(px float32) minWidthOption { return minWidthOption(px) }
 
 type maxWidthOption float32
 
-func (o maxWidthOption) applyButton(p *ButtonProps)   { p.MaxWidth = float32(o) }
-func (o maxWidthOption) applyCard(p *CardProps)       { p.MaxWidth = float32(o) }
-func (o maxWidthOption) applySurface(p *SurfaceProps) { p.MaxWidth = float32(o) }
-func (o maxWidthOption) applyRow(p *StackProps)       { p.MaxWidth = float32(o) }
-func (o maxWidthOption) applyColumn(p *StackProps)    { p.MaxWidth = float32(o) }
-func (o maxWidthOption) applyDialog(p *DialogProps)   { p.MaxWidth = float32(o) }
-func (o maxWidthOption) applyTooltip(p *TooltipProps) { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applyButton(p *ButtonProps)     { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applyCard(p *CardProps)         { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applySurface(p *SurfaceProps)   { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applyRow(p *StackProps)         { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applyColumn(p *StackProps)      { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applyDialog(p *DialogProps)     { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applyTooltip(p *TooltipProps)   { p.MaxWidth = float32(o) }
+func (o maxWidthOption) applyListView(p *ListViewProps) { p.MaxWidth = float32(o) }
 
 // MaxWidth sets a maximum width in logical pixels.
 func MaxWidth(px float32) maxWidthOption { return maxWidthOption(px) }
@@ -101,6 +108,7 @@ func (o minHeightOption) applyCard(p *CardProps)               { p.MinHeight = f
 func (o minHeightOption) applySurface(p *SurfaceProps)         { p.MinHeight = float32(o) }
 func (o minHeightOption) applyRow(p *StackProps)               { p.MinHeight = float32(o) }
 func (o minHeightOption) applyColumn(p *StackProps)            { p.MinHeight = float32(o) }
+func (o minHeightOption) applyListView(p *ListViewProps)       { p.MinHeight = float32(o) }
 
 // MinHeight sets a minimum height in logical pixels.
 func MinHeight(px float32) minHeightOption { return minHeightOption(px) }
@@ -112,6 +120,7 @@ func (o maxHeightOption) applyCard(p *CardProps)         { p.MaxHeight = float32
 func (o maxHeightOption) applySurface(p *SurfaceProps)   { p.MaxHeight = float32(o) }
 func (o maxHeightOption) applyRow(p *StackProps)         { p.MaxHeight = float32(o) }
 func (o maxHeightOption) applyColumn(p *StackProps)      { p.MaxHeight = float32(o) }
+func (o maxHeightOption) applyListView(p *ListViewProps) { p.MaxHeight = float32(o) }
 
 // MaxHeight sets a maximum height in logical pixels.
 func MaxHeight(px float32) maxHeightOption { return maxHeightOption(px) }
@@ -131,6 +140,7 @@ func (o growOption) applyColumn(p *StackProps)            { p.Grow = bool(o) }
 func (o growOption) applyField(p *FieldProps)             { p.Grow = bool(o) }
 func (o growOption) applyInfoBar(p *InfoBarProps)         { p.Grow = bool(o) }
 func (o growOption) applyTabs(p *TabsProps)               { p.Grow = bool(o) }
+func (o growOption) applyListView(p *ListViewProps)       { p.Grow = bool(o) }
 
 // Grow sets flex-grow to 1 so the element fills available main-axis space.
 func Grow() growOption { return growOption(true) }
@@ -171,6 +181,11 @@ func (o paddingOption) applyColumn(p *StackProps) {
 	p.paddingBox = o
 }
 func (o paddingOption) applyInfoBar(p *InfoBarProps) {
+	p.Padding = o.top
+	p.paddingSet = true
+	p.paddingBox = o
+}
+func (o paddingOption) applyListView(p *ListViewProps) {
 	p.Padding = o.top
 	p.paddingSet = true
 	p.paddingBox = o
@@ -260,6 +275,9 @@ func (o backgroundOption) applySurface(p *SurfaceProps) { p.Background = wenyi.C
 func (o backgroundOption) applyRow(p *StackProps)       { p.Background = wenyi.Color(o) }
 func (o backgroundOption) applyColumn(p *StackProps)    { p.Background = wenyi.Color(o) }
 func (o backgroundOption) applyTooltip(p *TooltipProps) { p.Background = wenyi.Color(o) }
+func (o backgroundOption) applyListView(p *ListViewProps) {
+	p.Background = wenyi.Color(o)
+}
 
 // Background overrides a surface/container background with an explicit color.
 func Background(c wenyi.Color) backgroundOption { return backgroundOption(c) }
@@ -273,6 +291,10 @@ func (o borderOption) applyCard(p *CardProps)       { p.BorderWidth = o.width; p
 func (o borderOption) applySurface(p *SurfaceProps) { p.BorderWidth = o.width; p.BorderColor = o.color }
 func (o borderOption) applyRow(p *StackProps)       { p.BorderWidth = o.width; p.BorderColor = o.color }
 func (o borderOption) applyColumn(p *StackProps)    { p.BorderWidth = o.width; p.BorderColor = o.color }
+func (o borderOption) applyListView(p *ListViewProps) {
+	p.BorderWidth = o.width
+	p.BorderColor = o.color
+}
 
 // Border sets a stroke width and color on containers and cards.
 func Border(width float32, color wenyi.Color) borderOption {
@@ -281,10 +303,11 @@ func Border(width float32, color wenyi.Color) borderOption {
 
 type radiusOption float32
 
-func (o radiusOption) applyCard(p *CardProps)       { p.Radius = float32(o) }
-func (o radiusOption) applySurface(p *SurfaceProps) { p.Radius = float32(o); p.radiusSet = true }
-func (o radiusOption) applyRow(p *StackProps)       { p.Radius = float32(o) }
-func (o radiusOption) applyColumn(p *StackProps)    { p.Radius = float32(o) }
+func (o radiusOption) applyCard(p *CardProps)         { p.Radius = float32(o) }
+func (o radiusOption) applySurface(p *SurfaceProps)   { p.Radius = float32(o); p.radiusSet = true }
+func (o radiusOption) applyRow(p *StackProps)         { p.Radius = float32(o) }
+func (o radiusOption) applyColumn(p *StackProps)      { p.Radius = float32(o) }
+func (o radiusOption) applyListView(p *ListViewProps) { p.Radius = float32(o) }
 
 // Radius overrides a container corner radius in logical pixels.
 func Radius(v float32) radiusOption { return radiusOption(v) }
@@ -327,6 +350,7 @@ func (s Size) applyBadge(p *BadgeProps)       { p.Size = s }
 func (s Size) applyCard(p *CardProps)         { p.Size = s }
 func (s Size) applySpinner(p *SpinnerProps)   { p.sizeName = s }
 func (s Size) applyTabs(p *TabsProps)         { p.Size = s }
+func (s Size) applyListView(p *ListViewProps) { p.Size = s }
 
 // normalizeSize maps the zero value to SizeMedium.
 func normalizeSize(s Size) Size {
@@ -752,4 +776,54 @@ func DismissDialog(el *wenyi.Element) {
 	if el != nil && el.Valid() {
 		_ = el.SetOpen(false)
 	}
+}
+
+// ---- ListView options ----
+
+type listViewItemsOption []string
+
+func (o listViewItemsOption) applyListView(p *ListViewProps) {
+	p.Items = append([]string(nil), []string(o)...)
+}
+
+// Items seeds a ListView with fixed-height text rows by calling the public
+// List AppendItem API once per string. Callers can still mutate the returned
+// element with AppendItem, SetItemText, RemoveItem or ClearItems.
+func Items(items ...string) listViewItemsOption {
+	return listViewItemsOption(append([]string(nil), items...))
+}
+
+type listViewItemHeightOption float32
+
+func (o listViewItemHeightOption) applyListView(p *ListViewProps) {
+	p.ItemHeight = float32(o)
+}
+
+// ItemHeight overrides the ListView row height in logical pixels. Without it
+// the row height comes from the Kit's explicit ListViewMetrics size ramp.
+func ItemHeight(px float32) listViewItemHeightOption {
+	return listViewItemHeightOption(px)
+}
+
+type listViewSelectOption int
+
+func (o listViewSelectOption) applyListView(p *ListViewProps) {
+	p.SelectedIndex = int(o)
+	p.selectedSet = true
+}
+
+// SelectItem selects an initial ListView row index (clamped to the available
+// rows). It accepts index 0 explicitly; an unset ListView has no selection.
+func SelectItem(index int) listViewSelectOption { return listViewSelectOption(index) }
+
+type listViewSelectCallbackOption struct{ fn func(int64) }
+
+func (o listViewSelectCallbackOption) applyListView(p *ListViewProps) {
+	p.OnSelect = o.fn
+}
+
+// OnSelect registers a callback invoked with the selected ListView row index
+// on pointer or programmatic selection changes (WY_EVENT_ITEM_SELECTED).
+func OnSelect(fn func(int64)) listViewSelectCallbackOption {
+	return listViewSelectCallbackOption{fn: fn}
 }

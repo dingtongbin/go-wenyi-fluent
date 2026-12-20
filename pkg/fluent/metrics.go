@@ -27,6 +27,7 @@ type Metrics struct {
 	Dialog   DialogMetrics
 	Tooltip  TooltipMetrics
 	Divider  DividerMetrics
+	ListView ListViewMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -343,6 +344,36 @@ type DividerMetrics struct {
 	Inset     float32
 }
 
+// ListViewSize is the resolved geometry and typography of one ListView
+// density step. ItemHeight is the fixed native List row height; Role selects
+// the row typography from the Kit's Design.
+type ListViewSize struct {
+	ItemHeight float32
+	Role       TextRole
+}
+
+// ListViewMetrics defines the Fluent ListView row density ramp and the
+// default visible viewport height used when no explicit Height and no Grow
+// layout is requested.
+type ListViewMetrics struct {
+	Small         ListViewSize
+	Medium        ListViewSize
+	Large         ListViewSize
+	DefaultHeight float32
+}
+
+// For returns the ListView row recipe for a normalized Size.
+func (m ListViewMetrics) For(size Size) ListViewSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -591,6 +622,16 @@ func WinUIMetrics() Metrics {
 		Divider: DividerMetrics{
 			Thickness: StrokeThin,
 			Inset:     SpacingM,
+		},
+
+		ListView: ListViewMetrics{
+			// Kit density ramp centered on the 32px compact WinUI 3
+			// ListViewItem height (WinUI 3 default MinHeight is 40px; see
+			// docs/fluent-design.md).
+			Small:         ListViewSize{ItemHeight: listViewItemHeightSmall, Role: Body1},
+			Medium:        ListViewSize{ItemHeight: listViewItemHeightMedium, Role: Body1},
+			Large:         ListViewSize{ItemHeight: listViewItemHeightLarge, Role: Body1},
+			DefaultHeight: listViewDefaultHeight,
 		},
 	}
 }

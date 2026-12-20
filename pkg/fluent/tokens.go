@@ -202,6 +202,15 @@ const (
 	progressThicknessMedium float32 = 2
 	progressThicknessLarge  float32 = 4
 
+	// ListView density ramp centered on the 32px compact WinUI 3 ListViewItem
+	// height; the WinUI 3 default ListViewItemMinHeight is 40px
+	// (controls/dev/CommonStyles/ListViewItem_themeresources.xaml at commit
+	// 1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9). See docs/fluent-design.md.
+	listViewItemHeightSmall  float32 = 28
+	listViewItemHeightMedium float32 = 32
+	listViewItemHeightLarge  float32 = 36
+	listViewDefaultHeight    float32 = 240
+
 	// Spinner, useSpinnerStyles.styles.ts (size ladder in logical pixels).
 	spinnerExtraTiny  float32 = 16
 	spinnerTiny       float32 = 20

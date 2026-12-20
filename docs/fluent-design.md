@@ -87,6 +87,7 @@ research directory (not vendored).
 | Field (label + hint/validation typography & spacing) | `react-field/library/src/components/Field/useFieldStyles.styles.ts` |
 | Tooltip (Fluent web radius 4, Caption1, inverted variant; WinUI 3 320px max width, 9/6/9/8 padding, `SurfaceStrokeColorFlyout` border) | `react-tooltip/library/src/components/Tooltip/useTooltipStyles.styles.ts` + `controls/dev/CommonStyles/ToolTip_themeresources.xaml` |
 | InfoBar (WinUI 3 severity surfaces, 48px min height, 1px `CardStrokeColorDefault` border, 16px layered filled severity icon, growing title/message column, 28px subtle dismiss) | `controls/dev/InfoBar/InfoBar_themeresources.xaml` + `InfoBar.xaml` (compared with `react-message-bar/library/src/components/MessageBar/useMessageBarStyles.styles.ts`) |
+| ListView (WinUI 3 ListViewItem default `MinHeight` 40, compact 32, 16/12px content padding, 4px corner radius, subtle hover/selected fills, 2px+1px focus visual) | `controls/dev/CommonStyles/ListViewItem_themeresources.xaml` (compared with the kit's documented 28/32/36px density ramp and public List behavior) |
 | System icon glyphs (Add/Edit/Delete/More/Refresh/Dismiss/Info/Completed/Warning/Error/...) | Microsoft Segoe Fluent Icons glyph table (`learn.microsoft.com/windows/apps/design/iconography/segoe-fluent-icons-font`) |
 
 `InfoBar` follows the WinUI 3 InfoBar template resources (severity
@@ -235,8 +236,11 @@ type Design struct {
 - `WinUIMetrics()` centralizes the shared control size ramp (24/32/40 with the
   same height, padding, radius, typography role and 16/20/24 icon sizes),
   button/input/textarea/choice/switch/slider/progress/spinner/badge/card/tabs/
-  field/infobar/dialog/tooltip/divider metrics, focus ring width (2px) and
-  elevation levels.
+  field/infobar/dialog/tooltip/divider/listview metrics, focus ring width (2px)
+  and elevation levels. The ListView ramp resolves fixed 28/32/36px rows for
+  small/medium/large with a 240px default viewport height; 32px is centered on
+  WinUI 3's compact `ListViewItemMinHeight` (the WinUI 3 default is 40px) and
+  is documented as a kit density recipe rather than an official default.
 - Focus visuals compose the Windows 11 WinUI 3 double ring (2px outer
   `colorStrokeFocus2` over a 1px inner `colorStrokeFocus1`) with two nested
   paint-only absolute containers attached to each control. The overlay is
@@ -251,8 +255,9 @@ type Design struct {
   borders, severity fills and segmented command space.
 - `ControlRecipe` + `ControlStates` resolve geometry and
   rest/hover/pressed/disabled/focus/invalid colors from the Design
-  (`ButtonRecipe`, `InputRecipe`, `TabRecipe`, `ChoiceRecipe`, `SwitchRecipe`).
-  Components no longer hard-code heights, paddings, radii or state colors.
+  (`ButtonRecipe`, `InputRecipe`, `TabRecipe`, `ChoiceRecipe`, `SwitchRecipe`,
+  `ListViewRecipe`). Components no longer hard-code heights, paddings, radii or
+  state colors.
 - Typography uses the official Fluent font sizes 10/12/14/16/20/24/28/32/40/68
   and line boxes 14/16/20/22/28/32/36/40/52/92 with Segoe UI Variable / Segoe
   UI so `EmitText` centers the face's ascent+descent box inside each
@@ -304,6 +309,7 @@ Design metrics.
 | `Tabs` | native `Button` strip + lazy panel | Tab sizes 28/44/54, padding 6/6, 12/10, 16/10, underline heights 2/3/3px, insets 6/12px, regular→semibold selected roles (Caption1→Caption1Strong, Body1→Body1Strong, Body2→Subtitle2), real icon-font tab icons, WinUI 3 double focus ring overlay, brand underline states, controller and callback |
 | `ContentDialog` | native `Modal` + scrim Container | Windows 11 WinUI 3 ContentDialog: width 480 (max 548), `SolidBackgroundFillColorBase` body and command space, `LayerFillColorAlt` content layer separated by a 1px `CardStrokeColorDefault` bottom border, 1px `SurfaceStrokeColorDefault` border, radius 8, shadow64, 24px padding, Subtitle1 title, Body1 message/body in `TextFillColorPrimary`, 24px padded command space with equal-width stretched Primary (left) and Secondary (right) 32px buttons separated by 8px, scrim `BackgroundOverlay` synced with open/close events |
 | `Tooltip` | native `Tooltip` | Background1/Foreground1 or BackgroundStatic/ForegroundStaticInverted inverted, radius 4, WinUI 3 padding 6/9/8/9, Caption1, max-width 320, 1px `SurfaceStrokeColorFlyout` border, shadow8 key layer, anchor/delay support |
+| `ListView` | native `List` | Kit density ramp 28/32/36px fixed row heights (medium 32 centered on WinUI 3 compact `ListViewItemMinHeight` 32; default WinUI 3 is 40), Body1 `Foreground1` row text style from explicit palette/fonts, `Background1` surface, 240px default viewport height, full-width (`width:100%`) or explicit `Width`, `Grow` flex fill, `Padding`/`Background`/`Border`/`Radius` options; `Items`, `SelectItem`, `OnSelect`, `ItemHeight` options and public `AppendItem`/`RemoveItem`/`ClearItems`/`SetItemText`/`Select`/`SelectedIndex`/`ScrollTo` on the returned List; host hover/pressed fills use `SubtleBackgroundHover`/`SubtleBackgroundPressed` and a bordered list swaps its border to `StrokeFocus2` on focus without shifting layout; row rendering/virtualization stays in native List |
 
 ## 4. Public wenyi core behaviors and documented fidelity gaps
 
@@ -507,6 +513,50 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     `Background1` + 1px `CardStrokeColorDefaultSolid` and no resting shadow) and
     keeps brand fills on the explicit Fluent 2 palette tokens rather than the
     Windows system accent ramp.
+19. **ListView is a fixed-height text list over the public core List.**
+    `Kit.ListView` builds `wenyi.NewList` with the kit's explicit row height,
+    Body1 font/color, `Background1` surface and geometry. The public core's
+    List implementation has these observed limits (not fixable in the kit):
+    - Rows are internal `WY_NODE_TEXT` nodes with plain text only; there is no
+      public item-template, column, icon or leading/trailing content API. The
+      core fixes row horizontal padding at 8px
+      (`src/core/component_abi.cpp:1199`, `:2275-2276`) versus WinUI 3's 16/12px
+      ListViewItem padding, and overrides the row line height to the row height
+      for vertical centering (`:2286-2289`). A host `Padding` option insets the
+      rows and shrinks the row width (verified in tests).
+    - The kit defaults the list host to an opaque `Background1` surface
+      (overridable with `Background`) rather than a transparent host plus
+      per-row fills, because the core cannot paint per-row hover/selection
+      backgrounds.
+    - The core stores `selected_index` and dispatches selection events
+      (`src/core/component_abi.cpp:2317-2333`, `:5259-5276`), but its state-style
+      selection (`ActiveStyleState` / `SelectStateStyle`,
+      `src/core/component_runtime.cpp:84-134`) is driven by
+      `selected_candidate` (radio selection), not list selection. The host
+      hover/pressed/focus state styles work and the kit applies
+      `SubtleBackgroundHover`/`SubtleBackgroundPressed` to the whole list host
+      and `StrokeFocus2` to its border when a border is configured; per-row
+      hover/selected fills and the WinUI 3 double focus ring around an item are
+      not expressible, so `ListViewRecipe.SelectedBackground` is resolved from
+      the palette for reference/callers but not painted by the core.
+    - Pointer activation selects a row and programmatic `Select(index)` works;
+      keyboard focus on the list scrolls with Up/Down/PageUp/PageDown/Home/End
+      (`src/core/component_runtime.cpp:1846-1874`) but does not move selection.
+      The public Go binding exposes no pointer/keyboard injection hooks in
+      production, and tests exercise selection through `Select` plus raw
+      `InjectPointer` in headless tests.
+    - The public `pkg/wenyi` binding exposes no List data-provider/text-provider
+      or batch item setter (`SetDataProvider`, `NotifyData` and similar are not
+      wrapped). Seeding uses `AppendItem` per row and edits use `SetItemText`,
+      so large-list row data setup is Go-call-per-item while layout/render
+      virtualization stays in the native List.
+    - **Long-list retention window:** the native List materializer retains at
+      most `kMaxMaterializedRows = 256` rows relative to the first visible row
+      (`src/core/component_abi.cpp:2237-2243` after the wenyi issue #6 fix).
+      A 1000-row list reports correct `ItemCount`/`MaxOffset` and materializes
+      the visible window when scrolled to row 500; the kit's large-list smoke
+      test asserts row 500 materializes while offscreen rows stay unmaterialized
+      so memory remains bounded.
 
 ## 5. Verification
 
@@ -517,14 +567,14 @@ six shadow levels against `pkg/fluent/testdata/fluent_theme_ref.json`.
 both palettes against the official WinUI 3 resource literals in
 `pkg/fluent/testdata/winui3_resources_ref.json` (including provenance metadata).
 `design_internal_test.go` verifies the shared 24/32/40 control ramp, WinUI 3
-choice/switch/progress/card/tabs metrics, official icon map completeness
+choice/switch/progress/card/tabs/listview metrics, official icon map completeness
 (including the solid InfoBar severity glyphs), alias/legacy/PUA resolution,
 deterministic symbol fallbacks, Design normalization/isolation and recipe state
 colors from both palettes.
 
 The external tests (`kit_test.go`, `registry_test.go`, `components_test.go`,
 `design_test.go`, `inputs_validation_test.go`, `input_focus_test.go`,
-`runtime_test.go`, `polish_test.go`) and the gallery integration tests
+`runtime_test.go`, `polish_test.go`, `listview_test.go`) and the gallery integration tests
 (`examples/fluent-gallery/gallery_test.go`) exercise `wenyi.App` with headless
 software rendering: kit installation, recorded Segoe UI Variable / Segoe UI and
 icon-font variants, missing-font fallback, duplicate rejection and rollback,
@@ -540,6 +590,10 @@ slider/progress/spinner updates, tabs lazy switching, dialog scrim open/close,
 tooltip styles, InfoBar wrapping/semantic icon, card/badge/field rendering,
 badge outer-dimension invariance across every appearance/color/size/shape/icon
 combination with uniform reserved borders and centered label/icon content,
+ListView metrics/recipe resolution, 28/32/36px row geometry with padding and
+custom item-height backgrounds, light/dark surface and row-ink captures, host
+hover/focus state colors, `Grow` card fill, registry value/pointer creation,
+pointer/programmatic selection callbacks and bounded large-list virtualization,
 headless frame runs and BMP capture. `polish_test.go` additionally verifies the
 WinUI 3 2px+1px double focus ring pixels for Buttons and Checkbox in light/dark
 without focus layout/label shifts, WinUI 3 InfoBar severity surfaces and icon
