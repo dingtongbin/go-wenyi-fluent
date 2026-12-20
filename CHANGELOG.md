@@ -55,7 +55,8 @@ All notable user-visible changes are documented here.
   identical labels keep identical outer dimensions and matrix columns align.
 - Focused TextBox/TextArea now paint the host outline in the focus accent as
   well as the 2px bottom underline, so the underline connects to the left and
-  right borders instead of floating with corner gaps; update edge tests.
+  right borders instead of floating with corner gaps; light/dark edge tests
+  cover normal, small, large, invalid, read-only, secure and disabled fields.
 - Canvas-backed `Kit.FileListView` component (file table + folder tree):
   aligned columns, native shell icons (Windows system folder icon for folders
   and one generic file icon for all non-folders, cached per App as wenyi

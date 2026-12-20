@@ -52,7 +52,8 @@ type TextAreaOption interface{ applyTextArea(*TextAreaProps) }
 // editing, IME, focus and accessibility. Geometry, typography and states come
 // from the Kit's explicit Design InputRecipe: shared control heights 24/32/40,
 // radius 4, horizontal padding 8/12/18, outline border/hover/disabled/invalid
-// token colors and a 2px bottom brand (or invalid) focus underline.
+// token colors, a focus accent host outline and a 2px bottom brand (or
+// invalid) focus underline that joins the outline.
 func (k *Kit) TextBox(parent *wenyi.Element, value string, opts ...TextBoxOption) *wenyi.Element {
 	props := TextBoxProps{Value: value}
 	for _, opt := range opts {
@@ -68,7 +69,9 @@ func (k *Kit) TextBox(parent *wenyi.Element, value string, opts ...TextBoxOption
 
 // TextArea builds a WinUI 3 / Fluent 2 multiline text area using native
 // wenyi.TextArea. Geometry follows the shared TextArea ramp: minimum heights
-// 40/52/64, maximum heights 200/260/320 and padding 4/8, 6/12, 8/14.
+// 40/52/64, maximum heights 200/260/320 and padding 4/8, 6/12, 8/14. Focus
+// styling matches TextBox: the host outline switches to the focus accent and
+// the 2px bottom overlay joins the side borders.
 func (k *Kit) TextArea(parent *wenyi.Element, value string, opts ...TextAreaOption) *wenyi.Element {
 	props := TextAreaProps{Value: value}
 	for _, opt := range opts {
@@ -102,17 +105,18 @@ func addValidationIcon(parent *wenyi.Element, p Palette, top, right float32, deb
 	})
 }
 
-// inputFocusUnderline paints the Fluent 2px bottom focus accent as a
-// paint-only overlay while keeping the host's resting 1px border. wy_style has
-// a single border color for all four sides, so focusing the host border would
-// tint top/left/right too. The host reserves its bottom border inside the
-// bottom padding (bottom border width 0), because the core clips input and
-// text-area children to the padding box; the overlay then draws the 1px
-// resting/hover/pressed/disabled/invalid bottom stroke and expands to the 2px
-// brand or invalid accent while focused. Absolute offsets resolve against the
-// host content box; extending left, right and bottom into that inset places
-// the stroke on the field's bottom edge, inset by the corner radius, and keeps
-// it outside the editor content box so input hit testing never targets it.
+// inputFocusUnderline paints the Fluent bottom stroke as a paint-only overlay
+// while the host state styles paint the top/left/right outline (rest/hover/
+// pressed/disabled/invalid tokens and the brand/invalid focus accent). The
+// host reserves its bottom border inside the bottom padding (bottom border
+// width 0), because the core clips input and text-area children to the padding
+// box; the overlay draws the 1px resting/hover/pressed/disabled/invalid bottom
+// stroke and expands to the 2px brand or invalid focus accent while focused,
+// matching the focus-styled host outline so the underline joins the side
+// borders. Absolute offsets resolve against the host content box; extending
+// left, right and bottom into that inset places the stroke on the field's
+// bottom edge, inset by the corner radius, and keeps it outside the editor
+// content box so input hit testing never targets it.
 type inputFocusUnderline struct {
 	el         *wenyi.Element
 	bar        *wenyi.Element
@@ -264,6 +268,9 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
 	_ = el.SetPressedStyle(base.BorderColor(colors.Pressed.Border))
+	// Focus paints the host top/left/right outline with the accent so the
+	// 2px bottom overlay below meets the side borders instead of floating
+	// against the resting stroke color.
 	_ = el.SetFocusStyle(base.BorderColor(focusColor))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	if props.Disabled {
@@ -374,6 +381,9 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
 	_ = el.SetPressedStyle(base.BorderColor(states.Pressed.Border))
+	// Focus paints the host top/left/right outline with the accent so the
+	// 2px bottom overlay below meets the side borders instead of floating
+	// against the resting stroke color.
 	_ = el.SetFocusStyle(base.BorderColor(focusColor))
 	_ = el.SetDisabledStyle(base.Background(states.Disabled.Background).BorderColor(states.Disabled.Border))
 	if props.Disabled {
