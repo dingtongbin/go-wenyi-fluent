@@ -1,7 +1,7 @@
 # Fluent 2 Gallery — Information Architecture and Verification
 
 `examples/fluent-gallery` is the interactive and headless showcase for
-`github.com/dingtongbin/go-wenyi-fluent`. It is organized as an enterprise
+`github.com/dingtongbin/go-wenyi-fluent/pkg/fluent`. It is organized as an enterprise
 WinUI 3 / Fluent 2 component gallery: one navigation model, consistent page
 headers, categorized component and pattern pages, one shared example template,
 an instance-owned config service and i18n localizer with embedded English and

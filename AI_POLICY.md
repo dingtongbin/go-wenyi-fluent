@@ -139,7 +139,7 @@ submitting a change is responsible for ensuring that:
 - generated code is not copied from an incompatible source and Microsoft font
   binaries or borrowed icon assets are not committed;
 - third-party code, tokens and reference data are disclosed and recorded in
-  `NOTICE` and `testdata/README.md` as required by the dependency policy.
+  `NOTICE` and `pkg/fluent/testdata/README.md` as required by the dependency policy.
 
 If the provenance is uncertain, the change is blocked until it is resolved.
 

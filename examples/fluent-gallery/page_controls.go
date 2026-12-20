@@ -6,7 +6,7 @@ import (
 	"math"
 
 	"github.com/dingtongbin/go-wenyi"
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 )
 
 // ---- Buttons ---------------------------------------------------------------

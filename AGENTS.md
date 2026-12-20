@@ -50,8 +50,8 @@ bundle and prohibited shortcuts.
   `Theme`, theme tokens, theme scopes, ambient design state or package-global
   registry.
 - Fluent 2 / WinUI 3 token and geometry reference values must stay traceable to
-  `testdata/` and `docs/fluent-design.md`; document every divergence from the
-  public wenyi core behavior instead of hiding it in a demo.
+  `pkg/fluent/testdata/` and `docs/fluent-design.md`; document every divergence
+  from the public wenyi core behavior instead of hiding it in a demo.
 - Desktop code remains pure Go (`CGO_ENABLED=0`) and relies on `go-wenyi`
   (`purego`) to load the native wenyi library.
 - Do not bundle Microsoft font binaries or third-party icon assets.
@@ -71,11 +71,11 @@ bundle and prohibited shortcuts.
 ## Where things live
 
 ```text
-*.go                         public package fluent: design, palettes, metrics,
-                             components, runtime composition helpers
+pkg/fluent/                  public package fluent: design, palettes, metrics,
+                             components, runtime composition helpers and tests
+pkg/fluent/testdata/         resolved Fluent 2 / WinUI 3 reference fixtures
 docs/                        Fluent 2 fidelity notes and gallery documentation
 examples/fluent-gallery/     runtime-driven gallery and headless tests
-testdata/                    resolved Fluent 2 / WinUI 3 reference fixtures
 artifacts/                   ignored local captures, trees and build outputs
 ```
 

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/dingtongbin/go-wenyi"
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 	"github.com/dingtongbin/go-wenyi/config"
 	"github.com/dingtongbin/go-wenyi/i18n"
 )
