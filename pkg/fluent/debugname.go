@@ -32,6 +32,7 @@ func (o debugNameOption) applyTooltip(p *TooltipProps)         { p.DebugName = s
 func (o debugNameOption) applyListView(p *ListViewProps)       { p.DebugName = string(o) }
 func (o debugNameOption) applyFileList(p *fileListOptions)     { p.debugName = string(o) }
 func (o debugNameOption) applyTerm(p *TermProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applyContextMenu(p *ContextMenuProps) { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption      = debugNameOption("")
@@ -58,6 +59,7 @@ var (
 	_ TooltipOption     = debugNameOption("")
 	_ FileListOption    = debugNameOption("")
 	_ TermOption        = debugNameOption("")
+	_ ContextMenuOption = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

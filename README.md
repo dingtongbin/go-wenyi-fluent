@@ -359,6 +359,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.ContentDialog(parent, title, message, opts...)` | `fluent.dialog` | `DialogProps` |
 | `k.Tooltip(parent, text, opts...)` | `fluent.tooltip` | `TooltipProps` |
 | `k.Term(parent, opts...)` | `fluent.term` | `TermProps` |
+| `k.ContextMenu(parent, opts...)` | `fluent.contextmenu` | `ContextMenuProps` |
 
 Key options (all explicit value types implementing the relevant option
 interfaces):
@@ -376,7 +377,8 @@ interfaces):
   icon+label content for navigation/list rows), `OnClick(func(*wenyi.Element))`.
 - Text: text roles (`Body1`, `Body1Strong`, `Body2`, `Caption1`, …,
   `Title1`–`Title3`, `LargeTitle`, `Display`), `TextColor(color)`,
-  `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`.
+  `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`,
+  `TextSelectable(bool)` (native read-only selection/copy mode; default false).
 - TextBox / TextArea: `Placeholder(text)`, `ReadOnly()`, `Password()` (TextBox
   secure masking), `Invalid()`,
   `OnTextChange(func(string))` (receives the resulting full field text).
@@ -445,6 +447,20 @@ interfaces):
   etc.) are directly available. All colors are explicit local component values:
   zero color fields keep native terminal defaults, and no Kit palette or theme
   is applied automatically.
+- ContextMenu (`wenyi` type 28, `Kit.ContextMenu` returns `*fluent.ContextMenu`):
+  `ContextMenuItem{Label, A11yName, Disabled, Separator, Height}` with
+  `ContextMenuItems(items...)`, `ItemHeight(px)` (default 32px),
+  `Background`, `Border(width, color)`, `Radius`, `TextColor` (explicit local
+  values; defaults from the Kit palette are Background1, Stroke2, radius 4,
+  padding 4, Foreground1), `DebugName`, `ContextMenuOnItemActivated(func(index
+  int64))` and `ContextMenuOnDismissed(func())`. The typed wrapper exposes
+  `Element`, `OpenAt(x, y)`, `Close`, `Dismiss`, `AttachTo(target)`, `Open`,
+  `ItemCount`, `SelectedIndex`, `SetItems` and `SetItemHeight`.
+- FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
+  once on a right-button pointer-down on a row in both table and tree modes,
+  after updating selection, with scene-space x/y suitable for
+  `ContextMenu.OpenAt`. Left-click, double-click, scrolling and keyboard
+  behavior are unchanged.
 
 Every Fluent component root and kit-composed child carries a deterministic,
 language-independent `debug_name` in `Window.DumpTree()` output: roots default
@@ -541,9 +557,17 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   per App through `go-wenyi` `LoadSystemIcon` + `App.NewTexture`; plain neutral
   vector fallback when shell icons are unavailable), selected/hover fills,
   wheel/keyboard/double-click interaction, tree mode with indentation/chevrons,
-  and one-call bulk `SetItems` for large archives. `FileItemKind` is retained
-  for source compatibility; icon selection never parses filenames or
-  extensions, and `FileItemFile` names the neutral non-folder kind.
+  right-click row context-menu callback with scene pointer coordinates, and
+  one-call bulk `SetItems` for large archives. `FileItemKind` is retained for
+  source compatibility; icon selection never parses filenames or extensions,
+  and `FileItemFile` names the neutral non-folder kind.
+- `Kit.ContextMenu` wraps the public native ContextMenu component (type 28)
+  with Fluent local surface/border/radius/typography defaults, provider-backed
+  rows (disabled/separator flags, per-item accessibility names), open-at-point,
+  close/dismiss, attach-to-target, item updates and activation/dismissal
+  callbacks. `fluent.contextmenu` is registered in the scene factory registry;
+  the 23-definition runtime table is unchanged (runtime Text now carries the
+  selectable prop).
 - `Kit.Term` wraps the public native Term component (type 27) built on
   libvterm inside wenyi; the library owns parsing, rendering, scrollback,
   selection, search, input encoding and accessibility. The kit only supplies
@@ -766,8 +790,8 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 24 scene-factory components (including
-  `fluent.term`) with nil/value/pointer options,
+- registry creation for all 25 scene-factory components (including
+  `fluent.term` and `fluent.contextmenu`) with nil/value/pointer options,
   rejection of unsupported options and unknown names, callbacks, and mixed
   composition with a second tiny kit in the same App;
 - component geometry, programmatic callbacks/toggles/values, Canvas overlay
@@ -818,6 +842,15 @@ The test suite runs headless with the software renderer and covers:
   palette without kit-palette/theme derivation or cross-term leakage, all seven
   callback options, registry props/nil/pointer options, deterministic debug
   names, and invalid-parent/stale-handle errors;
+- Text selection, ContextMenu and FileListView right-click
+  (`contextmenu_test.go`, `filelist_test.go`): `TextSelectable` default/opt-in
+  behavior, drag selection, Ctrl+A, framework default menu ItemText/Select All,
+  registry `TextProps.Selectable`; ContextMenu local colors/border/radius,
+  disabled/separator rows, item height, OpenAt placement, keyboard skipping,
+  activate/dismiss/close, attach-to-target, SetItems update, registry/nil
+  options, independent menus and stale/nil handles; table and tree right-click
+  selection, single callback invocation, scene coordinates, menu placement and
+  preserved left-click/header behavior;
 - deterministic component debug names (`debugname_test.go`): default
   `<namespace>.<component>` roots and composed child names for every Fluent
   component in `Window.DumpTree()`, explicit `DebugName(name)` root overrides

@@ -109,6 +109,7 @@ func encodeTextProps(p TextProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAString(RuntimePropRole, string(p.Role)),
 		rtAColor(RuntimePropColor, p.Color),
 		rtABool(RuntimePropWrap, wrap),
+		rtABool(RuntimePropSelectable, p.Selectable),
 		rtAI64(RuntimePropAlign, int64(p.Align)),
 		rtAF64(RuntimePropWidth, float64(p.Width)),
 		rtABool(RuntimePropGrow, p.Grow),
@@ -764,15 +765,16 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		}
 		wrap := rtPropBool(rc, ctx.Instance, RuntimePropWrap)
 		props := TextProps{
-			Text:      rtPropString(rc, ctx.Instance, RuntimePropText),
-			Role:      TextRole(rtPropString(rc, ctx.Instance, RuntimePropRole)),
-			Color:     rtPropColor(rc, ctx.Instance, RuntimePropColor),
-			Wrap:      wrap,
-			wrapSet:   true,
-			Align:     wenyi.TextAlign(rtPropi64(rc, ctx.Instance, RuntimePropAlign)),
-			Width:     rtPropF32(rc, ctx.Instance, RuntimePropWidth),
-			Grow:      rtPropBool(rc, ctx.Instance, RuntimePropGrow),
-			DebugName: rtPropString(rc, ctx.Instance, RuntimePropDebugName),
+			Text:       rtPropString(rc, ctx.Instance, RuntimePropText),
+			Role:       TextRole(rtPropString(rc, ctx.Instance, RuntimePropRole)),
+			Color:      rtPropColor(rc, ctx.Instance, RuntimePropColor),
+			Wrap:       wrap,
+			wrapSet:    true,
+			Align:      wenyi.TextAlign(rtPropi64(rc, ctx.Instance, RuntimePropAlign)),
+			Width:      rtPropF32(rc, ctx.Instance, RuntimePropWidth),
+			Grow:       rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Selectable: rtPropBool(rc, ctx.Instance, RuntimePropSelectable),
+			DebugName:  rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if props.Role == "" {
 			props.Role = Body1
@@ -781,6 +783,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 	}, wenyi.ComponentUpdateRebuild, []wenyi.FieldSpec{
 		rtStringField(RuntimePropText, "text"), rtStringField(RuntimePropRole, "role"),
 		rtColorField(RuntimePropColor, "color"), rtBoolField(RuntimePropWrap, "wrap"),
+		rtBoolField(RuntimePropSelectable, "selectable"),
 		rtI64Field(RuntimePropAlign, "align"), rtF64Field(RuntimePropWidth, "width"),
 		rtBoolField(RuntimePropGrow, "grow"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)

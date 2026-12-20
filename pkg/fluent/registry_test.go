@@ -73,6 +73,17 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Cols: 20, Rows: 4, CellWidth: 8, CellHeight: 16, Width: 160, Height: 64,
 		Background: wenyi.RGB(12, 18, 24), DebugName: "registry.term",
 	})
+	create("fluent.contextmenu", fluent.ContextMenuProps{
+		Items: []fluent.ContextMenuItem{
+			{Label: "Open"},
+			{Label: "Busy", Disabled: true},
+			{Separator: true},
+			{Label: "Extract"},
+		},
+		ItemHeight: 30,
+		DebugName:  "registry.contextmenu",
+	})
+	create("fluent.text", fluent.TextProps{Text: "Selectable", Selectable: true})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

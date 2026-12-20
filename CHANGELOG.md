@@ -6,6 +6,21 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Selectable Text, ContextMenu and file-list right-click support (wenyi issue
+  #29 / go-wenyi issue #38): `TextSelectable(bool)` / `TextProps.Selectable`
+  forwards `WY_PROP_SELECTABLE` (focusable read-only drag selection, Ctrl+A/C
+  and the framework default Copy/Select All menu; plain Text stays
+  non-selectable). `Kit.ContextMenu(parent, opts...)` and the registered
+  `fluent.contextmenu` factory return a typed `ContextMenu` wrapper over
+  `WY_TYPE_CONTEXT_MENU = 28` with `ContextMenuItems` (disabled/separator
+  flags), `ItemHeight`, explicit local `Background`/`Border`/`Radius`/
+  `TextColor`, `DebugName`, `OpenAt`, `Close`, `Dismiss`, `AttachTo`,
+  `Open`, `ItemCount`, `SelectedIndex`, `SetItems`, `SetItemHeight`,
+  `ContextMenuOnItemActivated` and `ContextMenuOnDismissed`. FileListView adds
+  `FileListOnContextMenu(func(index int, x, y float32))`, firing once on a
+  right-button pointer down on a row in table or tree mode after selecting the
+  row, with scene-space pointer coordinates for `ContextMenu.OpenAt`. Added
+  headless tests and docs; no theme or global state.
 - Terminal component `Kit.Term` / registered scene factory `fluent.term`
   (wenyi Term type 27): explicit local geometry and cell/font options
   (`TermCols`, `TermRows`, `TermCellWidth`, `TermCellHeight`, `TermFont`,

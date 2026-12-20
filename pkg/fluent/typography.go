@@ -127,18 +127,28 @@ const typeIDRow uint32 = 23
 
 // TextProps configures k.Text and the registered "<namespace>.text" factory.
 type TextProps struct {
-	Text    string
-	Role    TextRole
-	Color   wenyi.Color
-	Wrap    bool
-	wrapSet bool
-	NoWrap  bool
-	Align   wenyi.TextAlign
-	Width   float32
-	Grow    bool
+	Text       string
+	Role       TextRole
+	Color      wenyi.Color
+	Wrap       bool
+	wrapSet    bool
+	NoWrap     bool
+	Align      wenyi.TextAlign
+	Width      float32
+	Grow       bool
+	Selectable bool
 	// DebugName overrides the component root debug name.
 	DebugName string
 }
+
+type textSelectableOption bool
+
+func (o textSelectableOption) applyText(p *TextProps) { p.Selectable = bool(o) }
+
+// TextSelectable opts a Text into the native read-only selection/copy mode
+// (focusable, drag selection, Ctrl+A/C and the framework default Copy/Select
+// All context menu). Plain Text remains non-selectable by default.
+func TextSelectable(v bool) textSelectableOption { return textSelectableOption(v) }
 
 // TextOption configures k.Text. Typography role constants (Body1, Title3, ...)
 // satisfy TextOption directly, as do RoleOf, TextColor, Wrap and Align.
@@ -202,5 +212,8 @@ func (k *Kit) buildText(parent *wenyi.Element, props TextProps, fonts *runtimeFo
 	}
 	el := wenyi.NewText(parent, props.Text, style, ts)
 	setElementDebugName(el, debugRoot)
+	if props.Selectable {
+		_ = el.SetSelectable(true)
+	}
 	return el
 }
