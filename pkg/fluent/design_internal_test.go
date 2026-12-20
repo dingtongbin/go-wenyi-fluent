@@ -63,6 +63,15 @@ func TestWinUIMetricsControlRampConsistency(t *testing.T) {
 	if m.Tabs.Medium.Height != 44 || m.Tabs.Medium.UnderlineHeight != 3 || m.Tabs.Medium.UnderlineInset != 12 {
 		t.Errorf("medium tabs metrics = %+v", m.Tabs.Medium)
 	}
+	if m.ListView.Small.ItemHeight != 28 || m.ListView.Medium.ItemHeight != 32 ||
+		m.ListView.Large.ItemHeight != 36 || m.ListView.DefaultHeight != 240 {
+		t.Errorf("listview metrics = %+v, want 28/32/36 row ramp and 240 default height", m.ListView)
+	}
+	for _, size := range []Size{SizeSmall, SizeMedium, SizeLarge} {
+		if spec := m.ListView.For(size); spec.Role != Body1 {
+			t.Errorf("listview %s role = %q, want Body1", size, spec.Role)
+		}
+	}
 }
 
 func TestIconSetMappingCompletenessAndResolution(t *testing.T) {
@@ -216,5 +225,23 @@ func TestRecipesResolveStateColorsFromPalette(t *testing.T) {
 	sw := light.SwitchRecipe(SizeLarge)
 	if sw.Height != 40 || sw.TrackWidth != 48 || sw.TrackHeight != 24 || sw.ThumbSize != 22 {
 		t.Errorf("switch large recipe = %+v", sw)
+	}
+	list := light.ListViewRecipe(SizeMedium)
+	if list.ItemHeight != 32 || list.Role != Body1 || list.DefaultHeight != 240 ||
+		list.Foreground != light.Palette.Foreground1 ||
+		list.Background != light.Palette.Background1 ||
+		list.HoverBackground != light.Palette.SubtleBackgroundHover ||
+		list.PressedBackground != light.Palette.SubtleBackgroundPressed ||
+		list.SelectedBackground != light.Palette.SubtleBackgroundSelected ||
+		list.FocusBorder != light.Palette.StrokeFocus2 {
+		t.Errorf("listview light medium recipe = %+v", list)
+	}
+	dkList := dark.ListViewRecipe(SizeLarge)
+	if dkList.ItemHeight != 36 || dkList.Role != Body1 ||
+		dkList.Foreground != dark.Palette.Foreground1 ||
+		dkList.Background != dark.Palette.Background1 ||
+		dkList.HoverBackground != dark.Palette.SubtleBackgroundHover ||
+		dkList.Background == list.Background || dkList.Foreground == list.Foreground {
+		t.Errorf("listview dark large recipe = %+v", dkList)
 	}
 }

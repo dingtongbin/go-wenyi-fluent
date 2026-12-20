@@ -184,6 +184,43 @@ func (d Design) SwitchRecipe(size Size) SwitchRecipe {
 	}
 }
 
+// ListViewRecipe is the resolved geometry, typography and state-color recipe
+// for a Fluent ListView density step. The base List core supports host hover,
+// pressed and focus state styles plus a selected item index and selection
+// events; it does not paint per-row hover/selection fills (see
+// docs/fluent-design.md §4).
+type ListViewRecipe struct {
+	Size               Size
+	ItemHeight         float32
+	Role               TextRole
+	DefaultHeight      float32
+	Foreground         wenyi.Color
+	Background         wenyi.Color
+	HoverBackground    wenyi.Color
+	PressedBackground  wenyi.Color
+	SelectedBackground wenyi.Color
+	FocusBorder        wenyi.Color
+}
+
+// ListViewRecipe resolves the explicit ListView recipe for a size from the
+// Design metrics and palette.
+func (d Design) ListViewRecipe(size Size) ListViewRecipe {
+	spec := d.Metrics.ListView.For(size)
+	p := d.Palette
+	return ListViewRecipe{
+		Size:               normalizeSize(size),
+		ItemHeight:         spec.ItemHeight,
+		Role:               spec.Role,
+		DefaultHeight:      d.Metrics.ListView.DefaultHeight,
+		Foreground:         p.Foreground1,
+		Background:         p.Background1,
+		HoverBackground:    p.SubtleBackgroundHover,
+		PressedBackground:  p.SubtleBackgroundPressed,
+		SelectedBackground: p.SubtleBackgroundSelected,
+		FocusBorder:        p.StrokeFocus2,
+	}
+}
+
 // buttonStates follows useButtonStyles.styles.ts base, appearance, hover,
 // pressed, disabled and focus colors from the official palette.
 func buttonStates(p Palette, appearance ButtonAppearance) ControlStates {
