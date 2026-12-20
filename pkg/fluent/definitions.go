@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package fluent
+
+import (
+	"fmt"
+
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
+)
+
+// componentNames lists the component suffixes registered by the Fluent kit.
+func componentNames() []string {
+	return []string{
+		"text", "button", "textbox", "textarea",
+		"checkbox", "radio", "switch", "toggle",
+		"slider", "progressbar", "spinner", "badge", "divider",
+		"card", "surface", "row", "column", "field",
+		"infobar", "tabs", "dialog", "tooltip",
+	}
+}
+
+// decodeProps converts registry options (nil, Props value, or *Props) into the
+// concrete props struct, rejecting unsupported values with a clear error.
+func decodeProps[T any](namespace, component string, options any) (T, error) {
+	var zero T
+	switch v := options.(type) {
+	case nil:
+		return zero, nil
+	case T:
+		return v, nil
+	case *T:
+		if v == nil {
+			return zero, nil
+		}
+		return *v, nil
+	default:
+		return zero, fmt.Errorf("%s.%s: unsupported options type %T (expected %T or *%T)",
+			namespace, component, options, zero, zero)
+	}
+}
+
+// definitions returns the component definitions registered by Install. When
+// fonts is non-nil the factories are bound to the App's loaded Segoe UI font
+// handles and the Kit's palette snapshot at install time.
+func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
+	ns := k.namespace
+	name := func(component string) string { return ns + "." + component }
+	def := func(component, summary string, factory func(*wenyi.Element, any) (*wenyi.Element, error)) wenyi.ComponentDef {
+		return wenyi.ComponentDef{
+			Name:    name(component),
+			Summary: "Fluent 2 " + summary,
+			Factory: factory,
+		}
+	}
+	mk := func(component, summary string, build func(parent *wenyi.Element, options any) (*wenyi.Element, error)) wenyi.ComponentDef {
+		return def(component, summary, build)
+	}
+
+	return []wenyi.ComponentDef{
+		mk("text", "typography role text", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TextProps](ns, "text", options)
+			if err != nil {
+				return nil, err
+			}
+			if props.Role == "" {
+				props.Role = Body1
+			}
+			return k.buildText(parent, props, fonts), nil
+		}),
+		mk("button", "button", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ButtonProps](ns, "button", options)
+			if err != nil {
+				return nil, err
+			}
+			if props.Appearance == "" {
+				props.Appearance = ButtonSecondary
+			}
+			return k.buildButton(parent, props, fonts), nil
+		}),
+		mk("textbox", "text input", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TextBoxProps](ns, "textbox", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildTextBox(parent, props, fonts), nil
+		}),
+		mk("textarea", "multiline text input", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TextAreaProps](ns, "textarea", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildTextArea(parent, props, fonts), nil
+		}),
+		mk("checkbox", "checkbox", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[CheckboxProps](ns, "checkbox", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildCheckbox(parent, props, fonts), nil
+		}),
+		mk("radio", "radio button", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[RadioProps](ns, "radio", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildRadio(parent, props, fonts), nil
+		}),
+		mk("switch", "toggle switch", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SwitchProps](ns, "switch", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSwitch(parent, props, fonts), nil
+		}),
+		mk("toggle", "toggle switch alias", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SwitchProps](ns, "toggle", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSwitch(parent, props, fonts), nil
+		}),
+		mk("slider", "slider", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SliderProps](ns, "slider", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSlider(parent, props, fonts), nil
+		}),
+		mk("progressbar", "progress bar", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ProgressBarProps](ns, "progressbar", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildProgressBar(parent, props), nil
+		}),
+		mk("spinner", "spinner", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SpinnerProps](ns, "spinner", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSpinner(parent, props), nil
+		}),
+		mk("badge", "badge", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[BadgeProps](ns, "badge", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildBadge(parent, props, fonts), nil
+		}),
+		mk("divider", "divider", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[DividerProps](ns, "divider", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildDivider(parent, props), nil
+		}),
+		mk("card", "card container", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[CardProps](ns, "card", options)
+			if err != nil {
+				return nil, err
+			}
+			if props.Appearance == "" {
+				props.Appearance = CardFilled
+			}
+			if props.Size == "" {
+				props.Size = SizeMedium
+			}
+			return k.buildCard(parent, props), nil
+		}),
+		mk("surface", "elevated surface", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SurfaceProps](ns, "surface", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSurface(parent, props), nil
+		}),
+		mk("row", "flex row", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[StackProps](ns, "row", options)
+			if err != nil {
+				return nil, err
+			}
+			return wenyi.NewRow(parent, stackStyle(props, true)), nil
+		}),
+		mk("column", "flex column", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[StackProps](ns, "column", options)
+			if err != nil {
+				return nil, err
+			}
+			return wenyi.NewColumn(parent, stackStyle(props, false)), nil
+		}),
+		mk("field", "labeled field", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[FieldProps](ns, "field", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildField(parent, props, fonts), nil
+		}),
+		mk("infobar", "inline status bar", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[InfoBarProps](ns, "infobar", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildInfoBar(parent, props, fonts), nil
+		}),
+		mk("tabs", "underline tabs", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TabsProps](ns, "tabs", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildTabs(parent, props, fonts), nil
+		}),
+		mk("dialog", "content dialog", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[DialogProps](ns, "dialog", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildDialog(parent, props, fonts), nil
+		}),
+		mk("tooltip", "tooltip", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TooltipProps](ns, "tooltip", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildTooltip(parent, props, fonts), nil
+		}),
+	}
+}

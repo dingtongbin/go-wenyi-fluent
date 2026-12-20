@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 	"github.com/dingtongbin/go-wenyi/i18n"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 func loadGalleryCatalog(t *testing.T, locale string) map[string]string {

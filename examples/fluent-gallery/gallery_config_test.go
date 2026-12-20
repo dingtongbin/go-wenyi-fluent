@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
 	"github.com/dingtongbin/go-wenyi/config"
 	"github.com/dingtongbin/go-wenyi/i18n"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 func clearGalleryConfigEnv(t *testing.T) {

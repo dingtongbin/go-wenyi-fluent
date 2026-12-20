@@ -1,7 +1,7 @@
 # Fluent 2 design research and fidelity notes
 
 This document records the official Microsoft WinUI 3 / Fluent 2 sources used
-by the `github.com/dingtongbin/go-wenyi-fluent` component kit, the explicit
+by the `github.com/dingtongbin/go-wenyi-fluent/pkg/fluent` component kit, the explicit
 design-system mechanism built on them, the exact values adopted, and the places
 where the public wenyi C ABI prevents a literal 1:1 rendering. The visual
 target is **Windows 11 WinUI 3 built on Fluent 2** (official
@@ -19,7 +19,7 @@ or theme switching in any layer.
   (repository pushed at 2026-12-18T05:42:34Z; retrieved **2026-12-19**).
 - Token package: `@fluentui/tokens@1.0.0-alpha.25`
   (`packages/tokens/package.json`, MIT license, verified at the commit above).
-- Resolved theme reference copied into `testdata/fluent_theme_ref.json` from
+- Resolved theme reference copied into `pkg/fluent/testdata/fluent_theme_ref.json` from
   `D:\code\wenyi\build\fluent_theme_ref.json` (generated from the resolved
   `webLightTheme` and `webDarkTheme` token maps plus the official
   `typographyStyles` role map).
@@ -27,7 +27,7 @@ or theme switching in any layer.
   `main` at commit
   [`1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9`](https://github.com/microsoft/microsoft-ui-xaml/commit/1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9)
   (retrieved **2026-12-19**). Resolved resource literals are copied into
-  `testdata/winui3_resources_ref.json` from:
+  `pkg/fluent/testdata/winui3_resources_ref.json` from:
   - `controls/dev/CommonStyles/Common_themeresources_any.xaml` — `TextFillColor*`,
     `LayerFillColor*`, `CardBackgroundFillColor*`, `CardStrokeColor*`,
     `SurfaceStrokeColor*`, `DividerStrokeColorDefault`, `SolidBackgroundFillColor*`,
@@ -57,7 +57,7 @@ Raw GitHub URLs for the token sources (commit `ec1e6369...`):
 | Typography roles (`body1`, `body1Strong`, `caption1`, `subtitle1`, `title1`, …) | `packages/tokens/src/global/typographyStyles.ts` |
 | Elevation shadow geometry (`shadow2` … `shadow64`, brand variants) | `packages/tokens/src/utils/shadows.ts` |
 | Web light / dark themes | `packages/tokens/src/themes/web/lightTheme.ts`, `packages/tokens/src/themes/web/darkTheme.ts` |
-| Alias colors (`lightColor.ts`, `darkColor.ts`) | resolved through `testdata/fluent_theme_ref.json` |
+| Alias colors (`lightColor.ts`, `darkColor.ts`) | resolved through `pkg/fluent/testdata/fluent_theme_ref.json` |
 
 Raw URL prefix used for every file:
 `https://raw.githubusercontent.com/microsoft/fluentui/ec1e636931db09cf6e2138af77e8f6835ce9bc2e/<path>`.
@@ -99,7 +99,7 @@ noted so the claim stays precise.
 
 ## 2. Resolved tokens adopted
 
-All resolved values come from `testdata/fluent_theme_ref.json` and are
+All resolved values come from `pkg/fluent/testdata/fluent_theme_ref.json` and are
 generated into `palette.go`; `palette_internal_test.go` compares every Palette
 field and every geometry/typography/shadow constant against that JSON.
 
@@ -145,7 +145,7 @@ tokens remain the source for brand accents, typography roles, radii, shadows,
 control state recipes, status labels and Badges; `Palette.WinUI()` supplies the
 official WinUI 3 fills/strokes where the Windows 11 look differs from the web
 tokens. Every field is verified against
-`testdata/winui3_resources_ref.json` by `winui_resources_internal_test.go`.
+`pkg/fluent/testdata/winui3_resources_ref.json` by `winui_resources_internal_test.go`.
 
 | WinUI 3 resource | Light | Dark (`Default`) | Used by |
 | --- | --- | --- | --- |
@@ -512,10 +512,10 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
 
 `palette_internal_test.go` verifies every resolved Palette field (light and
 dark), the global geometry/token constants, all 17 typography roles, and all
-six shadow levels against `testdata/fluent_theme_ref.json`.
+six shadow levels against `pkg/fluent/testdata/fluent_theme_ref.json`.
 `winui_resources_internal_test.go` verifies every `Palette.WinUI()` field for
 both palettes against the official WinUI 3 resource literals in
-`testdata/winui3_resources_ref.json` (including provenance metadata).
+`pkg/fluent/testdata/winui3_resources_ref.json` (including provenance metadata).
 `design_internal_test.go` verifies the shared 24/32/40 control ramp, WinUI 3
 choice/switch/progress/card/tabs metrics, official icon map completeness
 (including the solid InfoBar severity glyphs), alias/legacy/PUA resolution,

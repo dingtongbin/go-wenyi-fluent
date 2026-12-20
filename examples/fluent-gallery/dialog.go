@@ -3,8 +3,8 @@
 package main
 
 import (
-	"github.com/dingtongbin/go-wenyi"
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 func (g *gallery) onDialogNameChanged(value string) {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Command fluent-gallery is the interactive and headless showcase for the
-// independent github.com/dingtongbin/go-wenyi-fluent component kit. Its
+// independent github.com/dingtongbin/go-wenyi-fluent/pkg/fluent component kit. Its
 // stateful page is driven by the native application runtime: a registered
 // route/page builds the gallery, AppStore slices and transactions own visible
 // state, native property bindings update component properties inside native
@@ -17,7 +17,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/dingtongbin/go-wenyi"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 type options struct {

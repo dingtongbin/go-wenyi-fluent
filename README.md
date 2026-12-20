@@ -1,10 +1,11 @@
 # go-wenyi-fluent
 
 A modern **WinUI 3 / Microsoft Fluent 2** component kit for
-[`github.com/dingtongbin/go-wenyi`](https://github.com/dingtongbin/go-wenyi), the
-public Go binding for the wenyi GUI runtime. It is a standalone, independent Go module
-(`github.com/dingtongbin/go-wenyi-fluent`, package `fluent`) built **only** on
-the public Go API of `go-wenyi`.
+[`github.com/dingtongbin/go-wenyi/pkg/wenyi`](https://github.com/dingtongbin/go-wenyi),
+the public Go binding for the wenyi GUI runtime. It is a standalone, independent Go module
+(`github.com/dingtongbin/go-wenyi-fluent`, package `fluent` at `pkg/fluent`,
+imported as `github.com/dingtongbin/go-wenyi-fluent/pkg/fluent`) built **only**
+on the public Go API of `go-wenyi`.
 
 The design target is **Windows 11 WinUI 3 built on Fluent 2**: official
 Fluent 2 color tokens ([`microsoft/fluentui`](https://github.com/microsoft/fluentui)
@@ -47,12 +48,25 @@ public-ABI fidelity notes are recorded in
 - Pure Go, `CGO_ENABLED=0`, dynamic loading handled by `go-wenyi`
   (`purego`).
 
+## Repository layout
+
+```text
+pkg/fluent/                   public package fluent (design, components, runtime, tests and fixtures)
+examples/fluent-gallery/      runtime-driven Windows 11 Fluent 2 gallery demo
+docs/                         Fluent 2 design research and gallery documentation
+.github/                      issue/PR templates, review routing and dependency updates
+```
+
+`pkg/fluent/testdata/` holds the resolved Fluent 2 / WinUI 3 reference fixtures
+used by package tests; the repository root stays limited to module metadata,
+community documents, documentation, examples and the public package directory.
+
 ## Design sources
 
 | Source | What was adopted |
 | --- | --- |
 | `microsoft/fluentui` `packages/tokens/src` (`global/*`, `alias/*`, `themes/web/*`, `utils/shadows.ts`) via the resolved `webLightTheme` / `webDarkTheme` reference | 187 palette color tokens in `Palette`; official radii `0/2/4/6/8/12/16/24/32/40` + circular; spacing `2/4/6/8/10/12/16/20/24/32`; strokes `1/2/3/4px`; font sizes and line heights; 17 typography roles; `shadow2`–`shadow64` |
-| `microsoft/microsoft-ui-xaml` WinUI 3 resource dictionaries (`Common_themeresources_any.xaml`, `ContentDialog_themeresources.xaml`, `ToolTip_themeresources.xaml`, `InfoBar_themeresources.xaml` + `InfoBar.xaml`) at commit `1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9` | `Palette.WinUI()` explicit light/dark resource colors (text fills, layers, card fills/strokes, solid backgrounds, control fills/strokes, focus strokes, InfoBar severity backgrounds/icons verified in `testdata/winui3_resources_ref.json`); WinUI 3 InfoBar 48px min-height/chrome with 16px layered `F136` + `F13F`/`F13E`/`F13C`/`F13D` icons; ContentDialog `SolidBackgroundFillColorBase` + `LayerFillColorAlt` content layer + equal-width Primary-left/Secondary-right command space (max width 548); Tooltip 320px max width, 9/6/9/8 padding and `SurfaceStrokeColorFlyout` border; 2px outer + 1px inner double focus ring composition |
+| `microsoft/microsoft-ui-xaml` WinUI 3 resource dictionaries (`Common_themeresources_any.xaml`, `ContentDialog_themeresources.xaml`, `ToolTip_themeresources.xaml`, `InfoBar_themeresources.xaml` + `InfoBar.xaml`) at commit `1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9` | `Palette.WinUI()` explicit light/dark resource colors (text fills, layers, card fills/strokes, solid backgrounds, control fills/strokes, focus strokes, InfoBar severity backgrounds/icons verified in `pkg/fluent/testdata/winui3_resources_ref.json`); WinUI 3 InfoBar 48px min-height/chrome with 16px layered `F136` + `F13F`/`F13E`/`F13C`/`F13D` icons; ContentDialog `SolidBackgroundFillColorBase` + `LayerFillColorAlt` content layer + equal-width Primary-left/Secondary-right command space (max width 548); Tooltip 320px max width, 9/6/9/8 padding and `SurfaceStrokeColorFlyout` border; 2px outer + 1px inner double focus ring composition |
 | `packages/react-components/react-button` `useButtonStyles.styles.ts` | Button heights 24/32/40, min-widths 64/96/96, paddings, radius 4, icon sizes 16/20/24, icon gaps 4/6/6, primary/secondary/subtle/outline/transparent state colors, disabled styles |
 | `react-input`, `react-textarea` | Input heights 24/32/40, padding 8/12/18; TextArea min heights 40/52/64, max 200/260/320, padding 4/8, 6/12, 8/14; outline, invalid and 2px bottom focus underline |
 | `react-checkbox`, `react-radio`, `react-switch`, `react-slider` | Shared 24/32/40 control rows; WinUI 3 16/20/24 check/radio indicators; 40×20 medium and 32×16 small switches with 18/14px inset thumbs; 4/2px slider rails with 20/16/24px ringed thumbs; rail progress ends exactly at the thumb center |
@@ -108,8 +122,8 @@ notes).
 package main
 
 import (
-    "github.com/dingtongbin/go-wenyi"
-    fluent "github.com/dingtongbin/go-wenyi-fluent"
+    "github.com/dingtongbin/go-wenyi/pkg/wenyi"
+    fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 )
 
 func main() {
@@ -644,9 +658,9 @@ The test suite runs headless with the software renderer and covers:
 
 - exact official token conformance (all 187 palette fields light/dark, radii,
   spacing, strokes, font sizes/line heights/weights, 17 typography roles, six
-  shadow levels) against `testdata/fluent_theme_ref.json`, plus
+  shadow levels) against `pkg/fluent/testdata/fluent_theme_ref.json`, plus
   `Palette.WinUI()` light/dark resource colors against
-  `testdata/winui3_resources_ref.json`;
+  `pkg/fluent/testdata/winui3_resources_ref.json`;
 - WinUI 3 polish regressions (`polish_test.go`): double focus-ring pixel colors
   for Buttons/Checkbox without layout or label shifts, InfoBar severity
   surfaces/icons in both palettes, ContentDialog equal-width Primary-left /
@@ -734,4 +748,4 @@ public ABI gaps.
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). This is an independent
 external project; it is not part of the wenyi repository or an official
 Microsoft package. Fluent 2 token values originate from `microsoft/fluentui`
-(`@fluentui/tokens`, MIT); see `testdata/README.md`.
+(`@fluentui/tokens`, MIT); see `pkg/fluent/testdata/README.md`.
