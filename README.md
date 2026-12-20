@@ -1,8 +1,8 @@
 # go-wenyi-fluent
 
 A modern **WinUI 3 / Microsoft Fluent 2** component kit for
-[`github.com/dingtongbin/go-wenyi`](../go-wenyi), the public Go binding for the
-wenyi GUI runtime. It is a standalone, independent Go module
+[`github.com/dingtongbin/go-wenyi`](https://github.com/dingtongbin/go-wenyi), the
+public Go binding for the wenyi GUI runtime. It is a standalone, independent Go module
 (`github.com/dingtongbin/go-wenyi-fluent`, package `fluent`) built **only** on
 the public Go API of `go-wenyi`.
 
@@ -563,8 +563,9 @@ These are Go-side services layered on the public wenyi application runtime;
 they add no C ABI symbols and are not part of the wenyi core. Catalog/locale
 limits (BCP47-like tag subset, stdlib-only formatting, simplified plural
 rules, owner-thread confinement) are documented in
-[`../go-wenyi/i18n/doc.go`](../go-wenyi/i18n/doc.go) and
-[`../go-wenyi/config/doc.go`](../go-wenyi/config/doc.go).
+[`go-wenyi/i18n/doc.go`](https://github.com/dingtongbin/go-wenyi/blob/main/i18n/doc.go)
+and
+[`go-wenyi/config/doc.go`](https://github.com/dingtongbin/go-wenyi/blob/main/config/doc.go).
 
 Headless captures for every section in both palettes and both locales
 (software renderer, deterministic 1/60s animation ticks, 6 frames):
@@ -716,9 +717,21 @@ The runtime gallery exercises text callbacks through store handlers because
 keystroke injection is unavailable. See `docs/fluent-design.md` §4 for the
 public ABI gaps.
 
+## Community
+
+- [Contributing](CONTRIBUTING.md) - development, tests and pull-request process.
+- [Governance](GOVERNANCE.md) - roles and decision making.
+- [AI contribution policy](AI_POLICY.md) - authorship and merge gates.
+- [Maintainers](MAINTAINERS.md) - current maintainers and review routing.
+- [Release policy](RELEASES.md) - versioning and compatibility.
+- [Security](SECURITY.md) - private vulnerability reporting.
+- [Code of conduct](CODE_OF_CONDUCT.md) - community behavior and enforcement.
+- [Support](SUPPORT.md) - support scope and issue guidance.
+- [Changelog](CHANGELOG.md) - user-visible changes.
+
 ## License
 
-Apache-2.0. See [`LICENSE`](LICENSE). This is an independent external project;
-it is not part of the wenyi repository or an official Microsoft package.
-Fluent 2 token values originate from `microsoft/fluentui` (`@fluentui/tokens`,
-MIT); see `testdata/README.md`.
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). This is an independent
+external project; it is not part of the wenyi repository or an official
+Microsoft package. Fluent 2 token values originate from `microsoft/fluentui`
+(`@fluentui/tokens`, MIT); see `testdata/README.md`.
