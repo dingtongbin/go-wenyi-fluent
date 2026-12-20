@@ -214,6 +214,9 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 			pressed := false
 			_, _ = el.OnPressedChange(func(v bool) { pressed = v })
 			_, _ = el.Subscribe(wenyi.EventClassMask(0), 0x0021, func(ev wenyi.Event) {
+				if isCapturePhase(ev) {
+					return
+				}
 				if pressed && ev.Flags&4 != 0 { // raw pointer event, not the derived semantic event
 					pressed = false
 					cb(el)
@@ -222,6 +225,9 @@ func (k *Kit) buildCard(parent *wenyi.Element, props CardProps) *wenyi.Element {
 			_ = el.SetFocusable(true)
 			_ = el.SetA11y(wenyi.A11yRoleButton, "", "")
 			_, _ = el.Subscribe(wenyi.EventClassMask(1), 0x0030, func(ev wenyi.Event) {
+				if isCapturePhase(ev) {
+					return
+				}
 				if ev.Key == 13 || ev.Key == 32 { // Enter or Space
 					cb(el)
 				}

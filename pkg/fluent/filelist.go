@@ -664,7 +664,7 @@ func (v *FileListView) localPoint(ev wenyi.Event) (float32, float32, float32, fl
 }
 
 func (v *FileListView) onPointerDown(ev wenyi.Event) {
-	if ev.Phase == wenyi.EventPhaseCapture {
+	if isCapturePhase(ev) {
 		// Host subscriptions receive capture and bubble phases; act once on the
 		// target/bubble pass so right-click callbacks and activation are single.
 		return
@@ -754,9 +754,17 @@ func (v *FileListView) onPointerDown(ev wenyi.Event) {
 	}
 }
 
-func (v *FileListView) onPointerUp(ev wenyi.Event) { v.dragging = false }
+func (v *FileListView) onPointerUp(ev wenyi.Event) {
+	if isCapturePhase(ev) {
+		return
+	}
+	v.dragging = false
+}
 
 func (v *FileListView) onPointerMove(ev wenyi.Event) {
+	if isCapturePhase(ev) {
+		return
+	}
 	x, y, width, height := v.localPoint(ev)
 	if v.dragging {
 		maxOffset := v.maxOffsetFor(height)
@@ -794,6 +802,9 @@ func (v *FileListView) onPointerMove(ev wenyi.Event) {
 }
 
 func (v *FileListView) onPointerLeave(ev wenyi.Event) {
+	if isCapturePhase(ev) {
+		return
+	}
 	if v.hover != -1 {
 		v.hover = -1
 		v.Refresh()
@@ -801,6 +812,9 @@ func (v *FileListView) onPointerLeave(ev wenyi.Event) {
 }
 
 func (v *FileListView) onWheel(ev wenyi.Event) {
+	if isCapturePhase(ev) {
+		return
+	}
 	delta := ev.DeltaY
 	if delta == 0 {
 		delta = ev.Rect.H
@@ -824,6 +838,9 @@ func (v *FileListView) onWheel(ev wenyi.Event) {
 }
 
 func (v *FileListView) onKeyDown(ev wenyi.Event) {
+	if isCapturePhase(ev) {
+		return
+	}
 	if len(v.items) == 0 {
 		return
 	}
