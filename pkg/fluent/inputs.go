@@ -15,6 +15,7 @@ type TextBoxProps struct {
 	Grow        bool
 	Disabled    bool
 	ReadOnly    bool
+	Secure      bool
 	Invalid     bool
 	OnChange    func(string)
 }
@@ -261,6 +262,9 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 	}
 	if props.ReadOnly {
 		_ = el.SetReadOnly(true)
+	}
+	if props.Secure {
+		_ = el.SetSecure(true)
 	}
 	_, _ = el.OnEnabledChange(func(enabled bool) {
 		if enabled {

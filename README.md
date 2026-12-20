@@ -371,7 +371,8 @@ interfaces):
 - Text: text roles (`Body1`, `Body1Strong`, `Body2`, `Caption1`, …,
   `Title1`–`Title3`, `LargeTitle`, `Display`), `TextColor(color)`,
   `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`.
-- TextBox / TextArea: `Placeholder(text)`, `ReadOnly()`, `Invalid()`,
+- TextBox / TextArea: `Placeholder(text)`, `ReadOnly()`, `Password()` (TextBox
+  secure masking), `Invalid()`,
   `OnTextChange(func(string))` (receives the resulting full field text).
 - Checkbox / Radio / Switch: `OnChange(func(bool))`, `RadioGroup(id)`,
   `Indeterminate()` (checkbox mixed indicator at creation).

@@ -403,6 +403,14 @@ func (o readOnlyOption) applyTextArea(p *TextAreaProps) { p.ReadOnly = true }
 // ReadOnly makes a TextBox or TextArea read-only.
 func ReadOnly() readOnlyOption { return readOnlyOption{} }
 
+type passwordOption struct{}
+
+func (o passwordOption) applyTextBox(p *TextBoxProps) { p.Secure = true }
+
+// Password masks TextBox input using the native secure input flag. It is meant
+// for password prompts and should not be combined with TextArea.
+func Password() passwordOption { return passwordOption{} }
+
 type invalidOption struct{}
 
 func (o invalidOption) applyTextBox(p *TextBoxProps)   { p.Invalid = true }
