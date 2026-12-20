@@ -494,9 +494,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   fixed-height single-line text (no row templates/icons), and per-row hover
   fill is not implemented by the base List.
 - `Kit.FileListView` is a Canvas-backed Fluent file table/tree: aligned
-  Name/Size/Type/Modified columns, colored vector icons per file kind,
-  selected/hover fills, wheel/keyboard/double-click interaction, tree mode
-  with indentation/chevrons, and one-call bulk `SetItems` for large archives.
+  Name/Size/Type/Modified columns, native Windows system folder icon for
+  folders and one generic system file icon for all non-folders (loaded once
+  per App through `go-wenyi` `LoadSystemIcon` + `App.NewTexture`; plain neutral
+  vector fallback when shell icons are unavailable), selected/hover fills,
+  wheel/keyboard/double-click interaction, tree mode with indentation/chevrons,
+  and one-call bulk `SetItems` for large archives. `FileItemKind` is retained
+  for source compatibility; icon selection never parses filenames or
+  extensions, and `FileItemFile` names the neutral non-folder kind.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,

@@ -9,10 +9,15 @@ import (
 	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
-// FileItemKind selects the colored vector icon used by FileListView.
+// FileItemKind is the semantic row category supplied with FileListItem.
+// FileListView selects icons only from directory status: folders use the
+// Windows system folder icon and every non-folder uses one generic system file
+// icon. The legacy kind values remain for source compatibility and all select
+// the same generic file icon; FileItemFile is the neutral non-folder value.
 type FileItemKind string
 
 const (
+	FileItemFile        FileItemKind = "file"
 	FileItemUnknown     FileItemKind = "unknown"
 	FileItemFolder      FileItemKind = "folder"
 	FileItemText        FileItemKind = "text"
@@ -106,6 +111,8 @@ type FileListView struct {
 	p           Palette
 	el          *wenyi.Element
 	canvas      *wenyi.Canvas
+	folderIcon  *wenyi.Texture
+	fileIcon    *wenyi.Texture
 	items       []FileListItem
 	rowHeight   float32
 	headerSize  float32
@@ -319,6 +326,9 @@ func (v *FileListView) Refresh() {
 	if width <= 0 || height <= 0 {
 		return
 	}
+	if len(v.items) > 0 {
+		v.refreshSystemIcons()
+	}
 	p := v.p
 	fonts := v.fonts
 	headerHeight := v.headerSize
@@ -500,8 +510,21 @@ func (v *FileListView) drawChevron(d *wenyi.CanvasDraw, cx, cy float32, expanded
 }
 
 func (v *FileListView) drawIcon(d *wenyi.CanvasDraw, item FileListItem, x, y float32) {
-	if item.IsDir || item.Kind == FileItemFolder {
-		// Folder back tab and body.
+	isFolder := item.IsDir || item.Kind == FileItemFolder
+	icon := v.fileIcon
+	if isFolder {
+		icon = v.folderIcon
+	}
+	if icon != nil && icon.Valid() {
+		d.DrawImage(icon,
+			wenyi.Rect{X: x, Y: y, W: 16, H: 16},
+			wenyi.Rect{},
+			wenyi.RGB(255, 255, 255),
+			wenyi.ImageFilterLinear)
+		return
+	}
+	if isFolder {
+		// Neutral fallback when shell icons are unavailable (non-Windows).
 		d.BeginPath()
 		d.Rect(x+1, y+1, 8, 5, 1.5, 1.5)
 		d.Fill(wenyi.RGBA(232, 160, 24, 255))
@@ -513,100 +536,23 @@ func (v *FileListView) drawIcon(d *wenyi.CanvasDraw, item FileListItem, x, y flo
 		d.Fill(wenyi.RGBA(255, 225, 130, 180))
 		return
 	}
-	switch item.Kind {
-	case FileItemArchive:
-		d.BeginPath()
-		d.Rect(x+1, y+2, 14, 13, 2, 2)
-		d.Fill(wenyi.RGBA(124, 58, 237, 255))
-		d.BeginPath()
-		d.Rect(x+1, y+2, 14, 4, 2, 2)
-		d.Fill(wenyi.RGBA(167, 139, 250, 255))
-		for i := 0; i < 3; i++ {
-			d.BeginPath()
-			d.Rect(x+7, y+7+float32(i)*2.2, 2, 1.2, 0.4, 0.4)
-			d.Fill(wenyi.RGBA(255, 255, 255, 230))
-		}
-	case FileItemImage:
-		d.BeginPath()
-		d.Rect(x+1, y+2, 14, 12, 2, 2)
-		d.Fill(wenyi.RGBA(16, 185, 129, 255))
-		d.BeginPath()
-		d.MoveTo(x+2, y+13)
-		d.LineTo(x+6, y+7)
-		d.LineTo(x+9, y+10)
-		d.LineTo(x+11, y+8)
-		d.LineTo(x+14, y+13)
-		d.ClosePath()
-		d.Fill(wenyi.RGBA(255, 255, 255, 235))
-		d.BeginPath()
-		d.Circle(x+11.5, y+5.5, 1.5)
-		d.Fill(wenyi.RGBA(255, 236, 140, 255))
-	case FileItemAudio:
-		d.BeginPath()
-		d.Rect(x+1, y+2, 14, 12, 2, 2)
-		d.Fill(wenyi.RGBA(249, 115, 22, 255))
-		d.BeginPath()
-		d.Rect(x+5, y+6, 2, 5, 1, 1)
-		d.Rect(x+7.5, y+4.5, 2, 8, 1, 1)
-		d.Rect(x+10, y+7, 2, 4, 1, 1)
-		d.Fill(wenyi.RGBA(255, 255, 255, 240))
-	case FileItemVideo:
-		d.BeginPath()
-		d.Rect(x+1, y+3, 14, 10, 2, 2)
-		d.Fill(wenyi.RGBA(239, 68, 68, 255))
-		d.BeginPath()
-		d.MoveTo(x+6, y+5.5)
-		d.LineTo(x+12, y+8)
-		d.LineTo(x+6, y+10.5)
-		d.ClosePath()
-		d.Fill(wenyi.RGBA(255, 255, 255, 245))
-	case FileItemExecutable:
-		d.BeginPath()
-		d.Rect(x+1, y+2, 14, 12, 2, 2)
-		d.Fill(wenyi.RGBA(14, 116, 144, 255))
-		d.BeginPath()
-		d.Rect(x+1, y+2, 14, 3, 2, 2)
-		d.Fill(wenyi.RGBA(56, 189, 248, 255))
-		d.BeginPath()
-		d.MoveTo(x+5, y+8)
-		d.LineTo(x+8, y+10)
-		d.LineTo(x+5, y+12)
-		d.ClosePath()
-		d.Fill(wenyi.RGBA(255, 255, 255, 240))
-	case FileItemPDF:
-		v.drawPage(d, x, y, wenyi.RGBA(220, 38, 38, 255), wenyi.RGBA(185, 28, 28, 255))
-	case FileItemSpreadsheet:
-		v.drawPage(d, x, y, wenyi.RGBA(22, 163, 74, 255), wenyi.RGBA(21, 128, 61, 255))
-	case FileItemText:
-		v.drawPage(d, x, y, wenyi.RGBA(59, 130, 246, 255), wenyi.RGBA(37, 99, 235, 255))
-	default:
-		v.drawPage(d, x, y, wenyi.RGBA(148, 163, 184, 255), wenyi.RGBA(100, 116, 139, 255))
-	}
-}
-
-func (v *FileListView) drawPage(d *wenyi.CanvasDraw, x, y float32, accent, dark wenyi.Color) {
+	// One neutral page fallback for every non-folder row.
 	d.BeginPath()
 	d.Rect(x+2, y+1, 12, 14, 1.5, 1.5)
-	d.Fill(wenyi.RGBA(248, 250, 252, 255))
+	d.Fill(wenyi.RGBA(250, 250, 250, 255))
 	d.BeginPath()
 	d.Rect(x+2, y+1, 12, 14, 1.5, 1.5)
 	d.Stroke(1, wenyi.RGBA(148, 163, 184, 255))
-	// Folded corner.
 	d.BeginPath()
 	d.MoveTo(x+10, y+1)
 	d.LineTo(x+14, y+5)
 	d.LineTo(x+10, y+5)
 	d.ClosePath()
 	d.Fill(wenyi.RGBA(203, 213, 225, 255))
-	// Colored accent band and white lines.
 	d.BeginPath()
-	d.Rect(x+4, y+8, 8, 4.5, 1, 1)
-	d.Fill(accent)
-	d.BeginPath()
-	d.Rect(x+5.5, y+9.4, 5, 1, 0.4, 0.4)
-	d.Rect(x+5.5, y+11, 3.5, 1, 0.4, 0.4)
-	d.Fill(wenyi.RGBA(255, 255, 255, 235))
-	_ = dark
+	d.Rect(x+5, y+8, 6, 1, 0.4, 0.4)
+	d.Rect(x+5, y+11, 4, 1, 0.4, 0.4)
+	d.Fill(wenyi.RGBA(148, 163, 184, 255))
 }
 
 func drawTextRightAligned(d *wenyi.CanvasDraw, text string, right, y, fontSize float32, ts wenyi.TextStyle) {

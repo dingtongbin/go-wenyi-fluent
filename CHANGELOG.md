@@ -23,9 +23,13 @@ All notable user-visible changes are documented here.
   well as the 2px bottom underline, so the underline connects to the left and
   right borders instead of floating with corner gaps; update edge tests.
 - Canvas-backed `Kit.FileListView` component (file table + folder tree):
-  aligned columns, colored per-kind vector icons, selected/hover row fills,
-  scrollbar, wheel/keyboard/double-click interaction, tree indentation and
-  chevron toggle, bulk `SetItems` in one call for fast large-archive loading.
+  aligned columns, native shell icons (Windows system folder icon for folders
+  and one generic file icon for all non-folders, cached per App as wenyi
+  textures via `LoadSystemIcon`/`App.NewTexture`, with neutral vector fallback),
+  selected/hover row fills, scrollbar, wheel/keyboard/double-click interaction,
+  tree indentation and chevron toggle, bulk `SetItems` in one call for fast
+  large-archive loading. Added `FileItemFile`; legacy `FileItemKind` values
+  remain for compatibility but no longer select per-kind icons.
 - Secure password input: `TextBoxProps.Secure` and `Password()` option map to
   the public `go-wenyi` Input secure flag (`Element.SetSecure`) so password
   prompts mask input natively.

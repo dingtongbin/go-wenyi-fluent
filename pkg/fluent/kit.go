@@ -143,7 +143,8 @@ type Kit struct {
 	design    Design
 	fontDir   string
 
-	fonts *fontRegistry // per-App font handles shared by WithPalette copies
+	fonts *fontRegistry     // per-App font handles shared by WithPalette copies
+	icons *fileIconRegistry // per-App shell icon textures shared by derived Kits
 
 	mu        sync.RWMutex
 	lastFonts *runtimeFonts
@@ -160,6 +161,7 @@ func New(options ...Option) *Kit {
 		namespace: DefaultNamespace,
 		design:    WinUIDesign(LightPalette()),
 		fonts:     newFontRegistry(),
+		icons:     newFileIconRegistry(),
 	}
 	for _, opt := range options {
 		if opt != nil {
@@ -207,11 +209,16 @@ func (k *Kit) WithDesign(d Design) *Kit {
 	if fonts == nil {
 		fonts = newFontRegistry()
 	}
+	icons := k.icons
+	if icons == nil {
+		icons = newFileIconRegistry()
+	}
 	return &Kit{
 		namespace: k.namespace,
 		design:    normalizeDesign(d),
 		fontDir:   k.fontDir,
 		fonts:     fonts,
+		icons:     icons,
 		lastFonts: lastFonts,
 	}
 }
