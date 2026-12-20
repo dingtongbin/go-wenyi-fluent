@@ -19,6 +19,9 @@ All notable user-visible changes are documented here.
   rounded ContentDialog corner coverage.
 - Uniform 1px badge border slot across Filled/Tint/Outline/Ghost appearances so
   identical labels keep identical outer dimensions and matrix columns align.
+- Focused TextBox/TextArea now paint the host outline in the focus accent as
+  well as the 2px bottom underline, so the underline connects to the left and
+  right borders instead of floating with corner gaps; update edge tests.
 - Canvas-backed `Kit.FileListView` component (file table + folder tree):
   aligned columns, colored per-kind vector icons, selected/hover row fills,
   scrollbar, wheel/keyboard/double-click interaction, tree indentation and
