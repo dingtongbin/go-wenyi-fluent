@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package fluent
+
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
+
+// debugNameOption implements the shared DebugName option for every Fluent
+// component option interface, including FileListView.
+type debugNameOption string
+
+func (o debugNameOption) applyButton(p *ButtonProps)           { p.DebugName = string(o) }
+func (o debugNameOption) applyText(p *TextProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applyTextBox(p *TextBoxProps)         { p.DebugName = string(o) }
+func (o debugNameOption) applyTextArea(p *TextAreaProps)       { p.DebugName = string(o) }
+func (o debugNameOption) applyCheckbox(p *CheckboxProps)       { p.DebugName = string(o) }
+func (o debugNameOption) applyRadio(p *RadioProps)             { p.DebugName = string(o) }
+func (o debugNameOption) applySwitch(p *SwitchProps)           { p.DebugName = string(o) }
+func (o debugNameOption) applySlider(p *SliderProps)           { p.DebugName = string(o) }
+func (o debugNameOption) applyProgressBar(p *ProgressBarProps) { p.DebugName = string(o) }
+func (o debugNameOption) applySpinner(p *SpinnerProps)         { p.DebugName = string(o) }
+func (o debugNameOption) applyBadge(p *BadgeProps)             { p.DebugName = string(o) }
+func (o debugNameOption) applyDivider(p *DividerProps)         { p.DebugName = string(o) }
+func (o debugNameOption) applyCard(p *CardProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applySurface(p *SurfaceProps)         { p.DebugName = string(o) }
+func (o debugNameOption) applyRow(p *StackProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applyColumn(p *StackProps)            { p.DebugName = string(o) }
+func (o debugNameOption) applyField(p *FieldProps)             { p.DebugName = string(o) }
+func (o debugNameOption) applyInfoBar(p *InfoBarProps)         { p.DebugName = string(o) }
+func (o debugNameOption) applyTabs(p *TabsProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applyDialog(p *DialogProps)           { p.DebugName = string(o) }
+func (o debugNameOption) applyTooltip(p *TooltipProps)         { p.DebugName = string(o) }
+func (o debugNameOption) applyListView(p *ListViewProps)       { p.DebugName = string(o) }
+func (o debugNameOption) applyFileList(p *fileListOptions)     { p.debugName = string(o) }
+
+var (
+	_ ButtonOption      = debugNameOption("")
+	_ TextOption        = debugNameOption("")
+	_ TextBoxOption     = debugNameOption("")
+	_ TextAreaOption    = debugNameOption("")
+	_ CheckboxOption    = debugNameOption("")
+	_ RadioOption       = debugNameOption("")
+	_ SwitchOption      = debugNameOption("")
+	_ SliderOption      = debugNameOption("")
+	_ ProgressBarOption = debugNameOption("")
+	_ SpinnerOption     = debugNameOption("")
+	_ BadgeOption       = debugNameOption("")
+	_ DividerOption     = debugNameOption("")
+	_ CardOption        = debugNameOption("")
+	_ SurfaceOption     = debugNameOption("")
+	_ RowOption         = debugNameOption("")
+	_ ColumnOption      = debugNameOption("")
+	_ FieldOption       = debugNameOption("")
+	_ ListViewOption    = debugNameOption("")
+	_ InfoBarOption     = debugNameOption("")
+	_ TabsOption        = debugNameOption("")
+	_ DialogOption      = debugNameOption("")
+	_ TooltipOption     = debugNameOption("")
+	_ FileListOption    = debugNameOption("")
+)
+
+// DebugName overrides the deterministic debug name of a Fluent component's
+// root element. The root defaults to "<namespace>.<component>" (for example
+// "fluent.button") and composed child elements derive their names from that
+// root (for example "fluent.button.label"). Passing an explicit name replaces
+// the root name and scopes its composed child names (for example
+// "settings.save" and "settings.save.label"). An empty name keeps the default.
+// Debug names are diagnostic metadata for tree dumps and automation; they do
+// not affect layout, painting, events or accessibility.
+func DebugName(name string) debugNameOption { return debugNameOption(name) }
+
+// componentDebugName resolves a component root debug name from the explicit
+// override or the Kit namespace and component suffix.
+func componentDebugName(kit *Kit, component, explicit string) string {
+	if explicit != "" {
+		return explicit
+	}
+	namespace := DefaultNamespace
+	if kit != nil && kit.namespace != "" {
+		namespace = kit.namespace
+	}
+	return namespace + "." + component
+}
+
+// debugChildName derives a stable child debug name from its component root.
+func debugChildName(root, child string) string {
+	if root == "" {
+		return child
+	}
+	if child == "" {
+		return root
+	}
+	return root + "." + child
+}
+
+// setElementDebugName assigns a debug name to a valid element. Debug names are
+// diagnostic metadata, so failures are ignored and never change construction.
+func setElementDebugName(el *wenyi.Element, name string) {
+	if el == nil || !el.Valid() || name == "" {
+		return
+	}
+	_ = el.SetDebugName(name)
+}

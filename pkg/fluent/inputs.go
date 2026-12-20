@@ -18,6 +18,8 @@ type TextBoxProps struct {
 	Secure      bool
 	Invalid     bool
 	OnChange    func(string)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // TextBoxOption configures k.TextBox.
@@ -39,6 +41,8 @@ type TextAreaProps struct {
 	ReadOnly    bool
 	Invalid     bool
 	OnChange    func(string)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // TextAreaOption configures k.TextArea.
@@ -82,13 +86,13 @@ func (k *Kit) TextArea(parent *wenyi.Element, value string, opts ...TextAreaOpti
 // right edge. Absolute children are positioned from the field's content box,
 // so right is passed as a negative offset that accounts for the field's right
 // padding and border when a wider invalid padding is active.
-func addValidationIcon(parent *wenyi.Element, p Palette, top, right float32) {
+func addValidationIcon(parent *wenyi.Element, p Palette, top, right float32, debugName string) {
 	const size = float32(16)
-	canvas, err := wenyi.NewCanvas(parent, wenyi.NewStyle().
+	canvas := newNamedCanvas(parent, wenyi.NewStyle().
 		Absolute().Right(right).Top(top).
 		Width(size).Height(size).
-		ZIndex(1))
-	if err != nil || canvas == nil {
+		ZIndex(1), debugName)
+	if canvas == nil {
 		return
 	}
 	_ = canvas.Update(func(d *wenyi.CanvasDraw) {
@@ -132,6 +136,7 @@ func attachInputFocusUnderline(
 	el *wenyi.Element,
 	restColor, hoverColor, pressColor, focusColor, disColor wenyi.Color,
 	stroke, underline, radius, border, padLeft, padRight, padBottom float32,
+	debugName string,
 ) {
 	if el == nil || !el.Valid() {
 		return
@@ -140,6 +145,7 @@ func attachInputFocusUnderline(
 	if bar == nil || !bar.Valid() {
 		return
 	}
+	setElementDebugName(bar, debugName)
 	u := &inputFocusUnderline{
 		el:         el,
 		bar:        bar,
@@ -209,6 +215,7 @@ func (u *inputFocusUnderline) sync() {
 
 func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "textbox", props.DebugName)
 	size := normalizeSize(props.Size)
 	recipe := k.design.InputRecipe(size)
 	colors := recipe.States
@@ -252,6 +259,7 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 	}
 	ts := roleStyle(recipe.Role, initialColor, fonts)
 	el := wenyi.NewInput(parent, props.Placeholder, props.Value, base, ts)
+	setElementDebugName(el, debugRoot)
 	_ = el.SetTextStyle(ts)
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
@@ -277,13 +285,15 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 	attachInputFocusUnderline(el, borderColor, hoverColor, colors.Pressed.Border,
 		focusColor, colors.Disabled.Border, recipe.BorderWidth,
 		k.design.Metrics.Input.FocusUnderline, recipe.Radius, recipe.BorderWidth,
-		recipe.PaddingLeft, padRight, recipe.PaddingBottom)
+		recipe.PaddingLeft, padRight, recipe.PaddingBottom,
+		debugChildName(debugRoot, "underline"))
 	if props.Invalid {
 		top := (recipe.Height - 16) / 2
 		if top < 0 {
 			top = 0
 		}
-		addValidationIcon(el, p, top, -(padRight + recipe.BorderWidth - 8))
+		addValidationIcon(el, p, top, -(padRight + recipe.BorderWidth - 8),
+			debugChildName(debugRoot, "invalid-icon"))
 	}
 	if props.OnChange != nil {
 		cb := props.OnChange
@@ -297,6 +307,7 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 }
 
 func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *runtimeFonts) *wenyi.Element {
+	debugRoot := componentDebugName(k, "textarea", props.DebugName)
 	size := normalizeSize(props.Size)
 	metrics := k.design.Metrics.TextArea
 	spec := metrics.Sizes.For(size)
@@ -358,6 +369,7 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 	}
 	ts := roleStyle(spec.Role, initialColor, fonts)
 	el := wenyi.NewTextArea(parent, props.Placeholder, props.Value, base, ts)
+	setElementDebugName(el, debugRoot)
 	_ = el.SetTextStyle(ts)
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
@@ -380,9 +392,11 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 	attachInputFocusUnderline(el, borderColor, hoverColor, states.Pressed.Border,
 		focusColor, states.Disabled.Border, metrics.BorderWidth,
 		metrics.FocusUnderline, spec.Radius, metrics.BorderWidth,
-		spec.PaddingH, padRight, spec.PaddingV)
+		spec.PaddingH, padRight, spec.PaddingV,
+		debugChildName(debugRoot, "underline"))
 	if props.Invalid {
-		addValidationIcon(el, k.design.Palette, 10, -(padRight + metrics.BorderWidth - 8))
+		addValidationIcon(el, k.design.Palette, 10, -(padRight + metrics.BorderWidth - 8),
+			debugChildName(debugRoot, "invalid-icon"))
 	}
 	if props.OnChange != nil {
 		cb := props.OnChange

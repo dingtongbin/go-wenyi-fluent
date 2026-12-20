@@ -32,8 +32,10 @@ type winUIFocusRing struct {
 // attachWinUIFocusRing installs the double focus ring on a native control.
 // originX and originY are the control's content-box origin relative to its
 // outer border box (normally -(borderWidth + paddingLeft),
-// -(borderWidth + paddingTop)).
-func attachWinUIFocusRing(el *wenyi.Element, outer, inner wenyi.Color, radius, originX, originY float32) *winUIFocusRing {
+// -(borderWidth + paddingTop)). debugRoot is the owning control's root debug
+// name; the two ring layers are named "<debugRoot>.focusring.outer" and
+// "<debugRoot>.focusring.inner".
+func attachWinUIFocusRing(el *wenyi.Element, outer, inner wenyi.Color, radius, originX, originY float32, debugRoot string) *winUIFocusRing {
 	if el == nil || !el.Valid() {
 		return nil
 	}
@@ -49,6 +51,7 @@ func attachWinUIFocusRing(el *wenyi.Element, outer, inner wenyi.Color, radius, o
 	if ring.outer == nil || !ring.outer.Valid() {
 		return nil
 	}
+	setElementDebugName(ring.outer, debugChildName(debugRoot, "focusring.outer"))
 	_ = ring.outer.SetVisible(false)
 	innerRadius := radius - focusRingOuterWidth
 	if innerRadius < 0 {
@@ -62,6 +65,7 @@ func attachWinUIFocusRing(el *wenyi.Element, outer, inner wenyi.Color, radius, o
 		BorderColor(inner).
 		Radius(innerRadius).
 		ZIndex(focusRingZIndex+1))
+	setElementDebugName(ring.inner, debugChildName(debugRoot, "focusring.inner"))
 	_, _ = el.OnFocusChange(func(bool) { ring.sync() })
 	// Refresh the overlay extents after layout-affecting interactions while
 	// focused (for example a Grow button whose parent resized).

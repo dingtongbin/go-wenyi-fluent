@@ -19,6 +19,8 @@ type InfoBarProps struct {
 	paddingSet  bool
 	paddingBox  paddingOption
 	Gap         float32
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // InfoBarOption configures k.InfoBar.
@@ -103,6 +105,7 @@ func (k *Kit) InfoBar(parent *wenyi.Element, title, message string, opts ...Info
 
 func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "infobar", props.DebugName)
 	res := p.WinUI()
 	metrics := k.design.Metrics.InfoBar
 	look := infoBarTone(p, props.Tone)
@@ -130,6 +133,7 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 		rootStyle = rootStyle.WidthPercent(100)
 	}
 	root := wenyi.NewColumn(parent, rootStyle)
+	setElementDebugName(root, debugRoot)
 
 	textPadLeft := padL + metrics.IconSize + metrics.IconGap
 	textPadRight := padR
@@ -151,15 +155,18 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 		PaddingTRBL(padT, textPadRight, padB, textPadLeft).
 		Gap(textGap).
 		FlexShrink(0))
+	setElementDebugName(texts, debugChildName(debugRoot, "texts"))
 	if props.Title != "" {
-		_ = wenyi.NewText(texts, props.Title,
+		title := wenyi.NewText(texts, props.Title,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
 			roleStyle(Body1Strong, res.TextPrimary, fonts))
+		setElementDebugName(title, debugChildName(debugRoot, "title"))
 	}
 	if props.Message != "" {
-		_ = wenyi.NewText(texts, props.Message,
+		message := wenyi.NewText(texts, props.Message,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).FlexShrink(0),
 			roleStyle(Body1, res.TextPrimary, fonts))
+		setElementDebugName(message, debugChildName(debugRoot, "message"))
 	}
 
 	titleLine := Typography(Body1).LineHeight
@@ -178,11 +185,14 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 		// small inverse inner glyph drawn on top in the same 16px box.
 		circle := k.resolveIcon(look.circleIcon, fonts)
 		inner := k.resolveIcon(look.innerIcon, fonts)
-		_ = wenyi.NewText(root, circle.Text, iconStyle.ZIndex(1), iconGlyphStyle(circle.Font, look.iconColor))
-		_ = wenyi.NewText(root, inner.Text, iconStyle.ZIndex(2), iconGlyphStyle(inner.Font, look.iconInverse))
+		circleEl := wenyi.NewText(root, circle.Text, iconStyle.ZIndex(1), iconGlyphStyle(circle.Font, look.iconColor))
+		setElementDebugName(circleEl, debugChildName(debugRoot, "icon.circle"))
+		innerEl := wenyi.NewText(root, inner.Text, iconStyle.ZIndex(2), iconGlyphStyle(inner.Font, look.iconInverse))
+		setElementDebugName(innerEl, debugChildName(debugRoot, "icon.inner"))
 	} else {
 		fallback := k.resolveIcon(look.fallback, fonts)
-		_ = wenyi.NewText(root, fallback.Text, iconStyle.ZIndex(1), iconGlyphStyle(fallback.Font, look.iconColor))
+		iconEl := wenyi.NewText(root, fallback.Text, iconStyle.ZIndex(1), iconGlyphStyle(fallback.Font, look.iconColor))
+		setElementDebugName(iconEl, debugChildName(debugRoot, "icon"))
 	}
 
 	if props.Dismissible {
@@ -195,8 +205,10 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 			Absolute().Right(padR-4).Top(dismissTop).
 			Width(metrics.DismissSize).Height(metrics.DismissSize).
 			ZIndex(1))
+		setElementDebugName(holder, debugChildName(debugRoot, "dismiss"))
 		k.IconButton(holder, IconDismiss, ButtonSubtle, SizeSmall,
 			Width(metrics.DismissSize), Height(metrics.DismissSize),
+			DebugName(debugChildName(debugRoot, "dismiss.button")),
 			OnClick(func(*wenyi.Element) {
 				_ = root.SetVisible(false)
 				if props.OnDismiss != nil {

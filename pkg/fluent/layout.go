@@ -26,6 +26,8 @@ type StackProps struct {
 	alignSet    bool
 	Justify     wenyi.Justify
 	justifySet  bool
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // RowOption configures k.Row.
@@ -88,6 +90,18 @@ func stackStyle(props StackProps, row bool) wenyi.Style {
 	return s
 }
 
+func (k *Kit) buildRow(parent *wenyi.Element, props StackProps) *wenyi.Element {
+	el := wenyi.NewRow(parent, stackStyle(props, true))
+	setElementDebugName(el, componentDebugName(k, "row", props.DebugName))
+	return el
+}
+
+func (k *Kit) buildColumn(parent *wenyi.Element, props StackProps) *wenyi.Element {
+	el := wenyi.NewColumn(parent, stackStyle(props, false))
+	setElementDebugName(el, componentDebugName(k, "column", props.DebugName))
+	return el
+}
+
 // Row builds a Fluent layout row (flex row container) from native wenyi
 // primitives. It has no intrinsic visual styling: gap, padding, background,
 // border, radius and sizing come from explicit options.
@@ -98,7 +112,7 @@ func (k *Kit) Row(parent *wenyi.Element, opts ...RowOption) *wenyi.Element {
 			opt.applyRow(&props)
 		}
 	}
-	return wenyi.NewRow(parent, stackStyle(props, true))
+	return k.buildRow(parent, props)
 }
 
 // Column builds a Fluent layout column (flex column container).
@@ -109,5 +123,5 @@ func (k *Kit) Column(parent *wenyi.Element, opts ...ColumnOption) *wenyi.Element
 			opt.applyColumn(&props)
 		}
 	}
-	return wenyi.NewColumn(parent, stackStyle(props, false))
+	return k.buildColumn(parent, props)
 }

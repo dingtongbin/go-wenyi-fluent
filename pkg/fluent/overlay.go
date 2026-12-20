@@ -22,6 +22,25 @@ import (
 // interior from 1x through 2x device scale.
 const overlayMaskBleed = float32(2)
 
+// newNamedCanvas creates a named paint-only container with the given style and
+// a Canvas child filling its content box. The public go-wenyi Canvas type has no
+// debug-name setter, so the host container carries the stable tree debug name
+// while the Canvas remains a paint-only child with identical geometry.
+func newNamedCanvas(parent *wenyi.Element, hostStyle wenyi.Style, debugName string) *wenyi.Canvas {
+	host := wenyi.NewContainer(parent, hostStyle)
+	if host == nil || !host.Valid() {
+		return nil
+	}
+	setElementDebugName(host, debugName)
+	canvas, err := wenyi.NewCanvas(host, wenyi.NewStyle().
+		Display(wenyi.DisplayBlock).
+		WidthPercent(100).HeightPercent(100))
+	if err != nil || canvas == nil {
+		return nil
+	}
+	return canvas
+}
+
 func overlayFillRect(d *wenyi.CanvasDraw, x, y, w, h, rx float32, c wenyi.Color) {
 	if w <= 0 || h <= 0 {
 		return

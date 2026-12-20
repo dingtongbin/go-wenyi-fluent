@@ -112,6 +112,7 @@ func encodeTextProps(p TextProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAI64(RuntimePropAlign, int64(p.Align)),
 		rtAF64(RuntimePropWidth, float64(p.Width)),
 		rtABool(RuntimePropGrow, p.Grow),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{}
 }
 
@@ -132,6 +133,7 @@ func encodeButtonProps(p ButtonProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropGrow, p.Grow),
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtABool(RuntimePropAlignStart, p.AlignStart),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnClick: p.OnClick}
 }
 
@@ -148,6 +150,7 @@ func encodeIconButtonProps(p ButtonProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAF64(RuntimePropHeight, float64(p.Height)),
 		rtABool(RuntimePropGrow, p.Grow),
 		rtABool(RuntimePropDisabled, p.Disabled),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnClick: p.OnClick}
 }
 
@@ -162,6 +165,7 @@ func encodeTextBoxProps(p TextBoxProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtABool(RuntimePropReadOnly, p.ReadOnly),
 		rtABool(RuntimePropInvalid, p.Invalid),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnTextChange: p.OnChange}
 }
 
@@ -179,6 +183,7 @@ func encodeTextAreaProps(p TextAreaProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtABool(RuntimePropReadOnly, p.ReadOnly),
 		rtABool(RuntimePropInvalid, p.Invalid),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnTextChange: p.OnChange}
 }
 
@@ -190,6 +195,7 @@ func encodeCheckboxProps(p CheckboxProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAString(RuntimePropSize, string(p.Size)),
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtAColor(RuntimePropSurface, p.Surface),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnChange: p.OnChange}
 }
 
@@ -201,6 +207,7 @@ func encodeRadioProps(p RadioProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAString(RuntimePropSize, string(p.Size)),
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtAColor(RuntimePropSurface, p.Surface),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnChange: p.OnChange}
 }
 
@@ -211,6 +218,7 @@ func encodeSwitchProps(p SwitchProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAString(RuntimePropSize, string(p.Size)),
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtAColor(RuntimePropSurface, p.Surface),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnChange: p.OnChange}
 }
 
@@ -226,6 +234,7 @@ func encodeSliderProps(p SliderProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropGrow, p.Grow),
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtAColor(RuntimePropSurface, p.Surface),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnValueChange: p.OnValueChange}
 }
 
@@ -242,6 +251,7 @@ func encodeProgressBarProps(p ProgressBarProps) ([]wenyi.AppValue, RuntimeHandle
 		rtAF64(RuntimePropMinHeight, float64(p.MinHeight)),
 		rtABool(RuntimePropGrow, p.Grow),
 		rtAColor(RuntimePropSurface, p.Surface),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnValueChange: p.OnValueChange}
 }
 
@@ -251,6 +261,7 @@ func encodeSpinnerProps(p SpinnerProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAString(RuntimePropSize, string(p.sizeName)),
 		rtABool(RuntimePropInverted, p.Inverted),
 		rtAColor(RuntimePropSurface, p.Surface),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{}
 }
 
@@ -270,6 +281,7 @@ func encodeBadgeProps(p BadgeProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAString(RuntimePropAppearance, string(appearance)),
 		rtAString(RuntimePropShape, string(p.Shape)),
 		rtAString(RuntimePropIcon, p.Icon),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{}
 }
 
@@ -279,6 +291,7 @@ func encodeDividerProps(p DividerProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropInset, p.Inset),
 		rtAString(RuntimePropAppearance, string(p.Appearance)),
 		rtAF64(RuntimePropThickness, float64(p.Thickness)),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{}
 }
 
@@ -318,6 +331,7 @@ func encodeCardProps(p CardProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAF64(RuntimePropRadius, float64(p.Radius)),
 		rtAF64(RuntimePropBorderWidth, float64(p.BorderWidth)),
 		rtAColor(RuntimePropBorderColor, p.BorderColor),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnClick: p.OnClick}
 }
 
@@ -349,6 +363,7 @@ func encodeSurfaceProps(p SurfaceProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAF64(RuntimePropBorderWidth, float64(p.BorderWidth)),
 		rtAColor(RuntimePropBorderColor, p.BorderColor),
 		rtAI64(RuntimePropElevation, elevation),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{}
 }
 
@@ -385,6 +400,7 @@ func encodeStackProps(p StackProps, row bool) ([]wenyi.AppValue, RuntimeHandlers
 		rtAColor(RuntimePropBorderColor, p.BorderColor),
 		rtAI64(RuntimePropAlignItems, int64(align)),
 		rtAI64(RuntimePropJustify, int64(justify)),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{}
 }
 
@@ -397,6 +413,7 @@ func encodeFieldProps(p FieldProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAF64(RuntimePropWidth, float64(p.Width)),
 		rtABool(RuntimePropGrow, p.Grow),
 		rtAF64(RuntimePropGap, float64(p.Gap)),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{Control: p.Control}
 }
 
@@ -410,6 +427,7 @@ func encodeInfoBarProps(p InfoBarProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropGrow, p.Grow),
 		rtAF64(RuntimePropPadding, float64(p.Padding)),
 		rtAF64(RuntimePropGap, float64(p.Gap)),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{OnDismiss: p.OnDismiss, OnClick: p.OnClick}
 }
 
@@ -420,6 +438,7 @@ func encodeTabsProps(p TabsProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAF64(RuntimePropWidth, float64(p.Width)),
 		rtAF64(RuntimePropMinWidth, float64(p.MinWidth)),
 		rtABool(RuntimePropGrow, p.Grow),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{Tabs: append([]TabItem(nil), p.Tabs...), OnTabSelect: p.OnSelect, OnTabsReady: p.OnReady}
 }
 
@@ -434,6 +453,7 @@ func encodeDialogProps(p DialogProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropHideConfirm, p.HideConfirm),
 		rtAString(RuntimePropConfirmLabel, p.ConfirmLabel),
 		rtAString(RuntimePropCancelLabel, p.CancelLabel),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{DialogBody: p.Body, OnConfirm: p.OnConfirm, OnCancel: p.OnCancel}
 }
 
@@ -449,6 +469,7 @@ func encodeTooltipProps(p TooltipProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtAF64(RuntimePropMaxWidth, float64(p.MaxWidth)),
 		rtAI64(RuntimePropElevation, elevation),
 		rtAColor(RuntimePropBackground, p.Background),
+		rtAString(RuntimePropDebugName, p.DebugName),
 	}, RuntimeHandlers{Anchor: p.Anchor}
 }
 
@@ -743,14 +764,15 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		}
 		wrap := rtPropBool(rc, ctx.Instance, RuntimePropWrap)
 		props := TextProps{
-			Text:    rtPropString(rc, ctx.Instance, RuntimePropText),
-			Role:    TextRole(rtPropString(rc, ctx.Instance, RuntimePropRole)),
-			Color:   rtPropColor(rc, ctx.Instance, RuntimePropColor),
-			Wrap:    wrap,
-			wrapSet: true,
-			Align:   wenyi.TextAlign(rtPropi64(rc, ctx.Instance, RuntimePropAlign)),
-			Width:   rtPropF32(rc, ctx.Instance, RuntimePropWidth),
-			Grow:    rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Text:      rtPropString(rc, ctx.Instance, RuntimePropText),
+			Role:      TextRole(rtPropString(rc, ctx.Instance, RuntimePropRole)),
+			Color:     rtPropColor(rc, ctx.Instance, RuntimePropColor),
+			Wrap:      wrap,
+			wrapSet:   true,
+			Align:     wenyi.TextAlign(rtPropi64(rc, ctx.Instance, RuntimePropAlign)),
+			Width:     rtPropF32(rc, ctx.Instance, RuntimePropWidth),
+			Grow:      rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			DebugName: rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if props.Role == "" {
 			props.Role = Body1
@@ -760,7 +782,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropText, "text"), rtStringField(RuntimePropRole, "role"),
 		rtColorField(RuntimePropColor, "color"), rtBoolField(RuntimePropWrap, "wrap"),
 		rtI64Field(RuntimePropAlign, "align"), rtF64Field(RuntimePropWidth, "width"),
-		rtBoolField(RuntimePropGrow, "grow"),
+		rtBoolField(RuntimePropGrow, "grow"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	textSpec.component = RuntimeText
 
@@ -781,6 +803,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Grow:       rtPropBool(rc, ctx.Instance, RuntimePropGrow),
 			Disabled:   rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
 			AlignStart: rtPropBool(rc, ctx.Instance, RuntimePropAlignStart),
+			DebugName:  rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if props.Appearance == "" {
 			props.Appearance = ButtonSecondary
@@ -793,7 +816,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtF64Field(RuntimePropWidth, "width"), rtF64Field(RuntimePropMinWidth, "min_width"),
 		rtF64Field(RuntimePropMaxWidth, "max_width"), rtF64Field(RuntimePropHeight, "height"),
 		rtBoolField(RuntimePropGrow, "grow"), rtBoolField(RuntimePropDisabled, "disabled"),
-		rtBoolField(RuntimePropAlignStart, "align_start"),
+		rtBoolField(RuntimePropAlignStart, "align_start"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	buttonSpec.component = RuntimeButton
 
@@ -810,6 +833,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Height:     rtPropF32(rc, ctx.Instance, RuntimePropHeight),
 			Grow:       rtPropBool(rc, ctx.Instance, RuntimePropGrow),
 			Disabled:   rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
+			DebugName:  rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if props.Appearance == "" {
 			props.Appearance = ButtonSubtle
@@ -827,7 +851,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropLabel, "label"), rtStringField(RuntimePropAppearance, "appearance"),
 		rtStringField(RuntimePropSize, "size"), rtF64Field(RuntimePropWidth, "width"),
 		rtF64Field(RuntimePropHeight, "height"), rtBoolField(RuntimePropGrow, "grow"),
-		rtBoolField(RuntimePropDisabled, "disabled"),
+		rtBoolField(RuntimePropDisabled, "disabled"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	iconButtonSpec.component = RuntimeIconButton
 
@@ -846,6 +870,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Disabled:    rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
 			ReadOnly:    rtPropBool(rc, ctx.Instance, RuntimePropReadOnly),
 			Invalid:     rtPropBool(rc, ctx.Instance, RuntimePropInvalid),
+			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnChange = func(v string) { rc.dispatchTextChange(ctx.Instance, v) }
 		return k.buildTextBox(parent, props, k.fontsFor(parent)), nil
@@ -854,7 +879,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropSize, "size"), rtF64Field(RuntimePropWidth, "width"),
 		rtF64Field(RuntimePropMinWidth, "min_width"), rtBoolField(RuntimePropGrow, "grow"),
 		rtBoolField(RuntimePropDisabled, "disabled"), rtBoolField(RuntimePropReadOnly, "read_only"),
-		rtBoolField(RuntimePropInvalid, "invalid"),
+		rtBoolField(RuntimePropInvalid, "invalid"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	textBoxSpec.component = RuntimeTextBox
 
@@ -876,6 +901,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Disabled:    rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
 			ReadOnly:    rtPropBool(rc, ctx.Instance, RuntimePropReadOnly),
 			Invalid:     rtPropBool(rc, ctx.Instance, RuntimePropInvalid),
+			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnChange = func(v string) { rc.dispatchTextChange(ctx.Instance, v) }
 		return k.buildTextArea(parent, props, k.fontsFor(parent)), nil
@@ -886,6 +912,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtF64Field(RuntimePropHeight, "height"), rtF64Field(RuntimePropMaxHeight, "max_height"),
 		rtBoolField(RuntimePropGrow, "grow"), rtBoolField(RuntimePropDisabled, "disabled"),
 		rtBoolField(RuntimePropReadOnly, "read_only"), rtBoolField(RuntimePropInvalid, "invalid"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	textAreaSpec.component = RuntimeTextArea
 
@@ -901,6 +928,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Size:          Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
 			Disabled:      rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
 			Surface:       rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+			DebugName:     rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnChange = func(v bool) { rc.dispatchChange(ctx.Instance, v) }
 		return k.buildCheckbox(parent, props, k.fontsFor(parent)), nil
@@ -908,6 +936,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropLabel, "label"), rtBoolField(RuntimePropChecked, "checked"),
 		rtBoolField(RuntimePropIndeterminate, "indeterminate"), rtStringField(RuntimePropSize, "size"),
 		rtBoolField(RuntimePropDisabled, "disabled"), rtColorField(RuntimePropSurface, "surface"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	checkboxSpec.component = RuntimeCheckbox
 
@@ -917,12 +946,13 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			return nil, err
 		}
 		props := RadioProps{
-			Label:    rtPropString(rc, ctx.Instance, RuntimePropLabel),
-			Checked:  rtPropBool(rc, ctx.Instance, RuntimePropChecked),
-			Group:    rtPropi64(rc, ctx.Instance, RuntimePropGroup),
-			Size:     Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
-			Disabled: rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
-			Surface:  rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+			Label:     rtPropString(rc, ctx.Instance, RuntimePropLabel),
+			Checked:   rtPropBool(rc, ctx.Instance, RuntimePropChecked),
+			Group:     rtPropi64(rc, ctx.Instance, RuntimePropGroup),
+			Size:      Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+			Disabled:  rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
+			Surface:   rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+			DebugName: rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnChange = func(v bool) { rc.dispatchChange(ctx.Instance, v) }
 		return k.buildRadio(parent, props, k.fontsFor(parent)), nil
@@ -930,30 +960,37 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropLabel, "label"), rtBoolField(RuntimePropChecked, "checked"),
 		rtI64Field(RuntimePropGroup, "group"), rtStringField(RuntimePropSize, "size"),
 		rtBoolField(RuntimePropDisabled, "disabled"), rtColorField(RuntimePropSurface, "surface"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	radioSpec.component = RuntimeRadio
 
-	switchSpec := build(func(ctx wenyi.ComponentBuildContext, _ RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
-		parent, err := parentOf(ctx)
-		if err != nil {
-			return nil, err
+	switchBuilder := func(debugComponent string) func(wenyi.ComponentBuildContext, RuntimeHandlers, *RuntimeComponents) (*wenyi.Element, error) {
+		return func(ctx wenyi.ComponentBuildContext, _ RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
+			parent, err := parentOf(ctx)
+			if err != nil {
+				return nil, err
+			}
+			props := SwitchProps{
+				Label:          rtPropString(rc, ctx.Instance, RuntimePropLabel),
+				Checked:        rtPropBool(rc, ctx.Instance, RuntimePropChecked),
+				Size:           Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+				Disabled:       rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
+				Surface:        rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+				DebugName:      rtPropString(rc, ctx.Instance, RuntimePropDebugName),
+				debugComponent: debugComponent,
+			}
+			props.OnChange = func(v bool) { rc.dispatchChange(ctx.Instance, v) }
+			return k.buildSwitch(parent, props, k.fontsFor(parent)), nil
 		}
-		props := SwitchProps{
-			Label:    rtPropString(rc, ctx.Instance, RuntimePropLabel),
-			Checked:  rtPropBool(rc, ctx.Instance, RuntimePropChecked),
-			Size:     Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
-			Disabled: rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
-			Surface:  rtPropColor(rc, ctx.Instance, RuntimePropSurface),
-		}
-		props.OnChange = func(v bool) { rc.dispatchChange(ctx.Instance, v) }
-		return k.buildSwitch(parent, props, k.fontsFor(parent)), nil
-	}, wenyi.ComponentUpdateBindOnly, []wenyi.FieldSpec{
+	}
+	switchFields := []wenyi.FieldSpec{
 		rtStringField(RuntimePropLabel, "label"), rtBoolField(RuntimePropChecked, "checked"),
 		rtStringField(RuntimePropSize, "size"), rtBoolField(RuntimePropDisabled, "disabled"),
-		rtColorField(RuntimePropSurface, "surface"),
-	}, nil, nil)
+		rtColorField(RuntimePropSurface, "surface"), rtStringField(RuntimePropDebugName, "debug_name"),
+	}
+	switchSpec := build(switchBuilder("switch"), wenyi.ComponentUpdateBindOnly, switchFields, nil, nil)
 	switchSpec.component = RuntimeSwitch
-	toggleSpec := switchSpec
+	toggleSpec := build(switchBuilder("toggle"), wenyi.ComponentUpdateBindOnly, switchFields, nil, nil)
 	toggleSpec.component = RuntimeToggle
 
 	sliderSpec := build(func(ctx wenyi.ComponentBuildContext, _ RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
@@ -962,16 +999,17 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			return nil, err
 		}
 		props := SliderProps{
-			Value:    rtPropF64(rc, ctx.Instance, RuntimePropValue),
-			Min:      rtPropF64(rc, ctx.Instance, RuntimePropMin),
-			Max:      rtPropF64(rc, ctx.Instance, RuntimePropMax),
-			Step:     rtPropF64(rc, ctx.Instance, RuntimePropStep),
-			Size:     Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
-			Width:    rtPropF32(rc, ctx.Instance, RuntimePropWidth),
-			MinWidth: rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
-			Grow:     rtPropBool(rc, ctx.Instance, RuntimePropGrow),
-			Disabled: rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
-			Surface:  rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+			Value:     rtPropF64(rc, ctx.Instance, RuntimePropValue),
+			Min:       rtPropF64(rc, ctx.Instance, RuntimePropMin),
+			Max:       rtPropF64(rc, ctx.Instance, RuntimePropMax),
+			Step:      rtPropF64(rc, ctx.Instance, RuntimePropStep),
+			Size:      Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+			Width:     rtPropF32(rc, ctx.Instance, RuntimePropWidth),
+			MinWidth:  rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
+			Grow:      rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Disabled:  rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
+			Surface:   rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+			DebugName: rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnValueChange = func(v float64) { rc.dispatchValueChange(ctx.Instance, v) }
 		return k.buildSlider(parent, props, k.fontsFor(parent)), nil
@@ -981,6 +1019,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropSize, "size"), rtF64Field(RuntimePropWidth, "width"),
 		rtF64Field(RuntimePropMinWidth, "min_width"), rtBoolField(RuntimePropGrow, "grow"),
 		rtBoolField(RuntimePropDisabled, "disabled"), rtColorField(RuntimePropSurface, "surface"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	sliderSpec.component = RuntimeSlider
 
@@ -1001,6 +1040,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			MinHeight:     rtPropF32(rc, ctx.Instance, RuntimePropMinHeight),
 			Grow:          rtPropBool(rc, ctx.Instance, RuntimePropGrow),
 			Surface:       rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+			DebugName:     rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnValueChange = func(v float64) { rc.dispatchValueChange(ctx.Instance, v) }
 		el, tick := k.buildProgressBarTicked(parent, props)
@@ -1014,7 +1054,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropThickness, "thickness"), rtF64Field(RuntimePropWidth, "width"),
 		rtF64Field(RuntimePropMinWidth, "min_width"), rtF64Field(RuntimePropHeight, "height"),
 		rtF64Field(RuntimePropMinHeight, "min_height"), rtBoolField(RuntimePropGrow, "grow"),
-		rtColorField(RuntimePropSurface, "surface"),
+		rtColorField(RuntimePropSurface, "surface"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	progressSpec.component = RuntimeProgressBar
 
@@ -1024,15 +1064,17 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			return nil, err
 		}
 		props := SpinnerProps{
-			Size:     rtPropF32(rc, ctx.Instance, RuntimePropExtent),
-			Inverted: rtPropBool(rc, ctx.Instance, RuntimePropInverted),
-			Surface:  rtPropColor(rc, ctx.Instance, RuntimePropSurface),
-			sizeName: Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+			Size:      rtPropF32(rc, ctx.Instance, RuntimePropExtent),
+			Inverted:  rtPropBool(rc, ctx.Instance, RuntimePropInverted),
+			Surface:   rtPropColor(rc, ctx.Instance, RuntimePropSurface),
+			sizeName:  Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+			DebugName: rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		return k.buildSpinner(parent, props), nil
 	}, wenyi.ComponentUpdateBindOnly, []wenyi.FieldSpec{
 		rtF64Field(RuntimePropExtent, "extent"), rtStringField(RuntimePropSize, "size"),
 		rtBoolField(RuntimePropInverted, "inverted"), rtColorField(RuntimePropSurface, "surface"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	spinnerSpec.component = RuntimeSpinner
 
@@ -1048,12 +1090,14 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Appearance: BadgeAppearance(rtPropString(rc, ctx.Instance, RuntimePropAppearance)),
 			Shape:      BadgeShape(rtPropString(rc, ctx.Instance, RuntimePropShape)),
 			Icon:       rtPropString(rc, ctx.Instance, RuntimePropIcon),
+			DebugName:  rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		return k.buildBadge(parent, props, k.fontsFor(parent)), nil
 	}, wenyi.ComponentUpdateRebuild, []wenyi.FieldSpec{
 		rtStringField(RuntimePropText, "text"), rtStringField(RuntimePropSize, "size"),
 		rtStringField(RuntimePropColor, "color"), rtStringField(RuntimePropAppearance, "appearance"),
 		rtStringField(RuntimePropShape, "shape"), rtStringField(RuntimePropIcon, "icon"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	badgeSpec.component = RuntimeBadge
 
@@ -1067,11 +1111,13 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Inset:      rtPropBool(rc, ctx.Instance, RuntimePropInset),
 			Appearance: DividerAppearance(rtPropString(rc, ctx.Instance, RuntimePropAppearance)),
 			Thickness:  rtPropF32(rc, ctx.Instance, RuntimePropThickness),
+			DebugName:  rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		return k.buildDivider(parent, props), nil
 	}, wenyi.ComponentUpdateRebuild, []wenyi.FieldSpec{
 		rtBoolField(RuntimePropVertical, "vertical"), rtBoolField(RuntimePropInset, "inset"),
 		rtStringField(RuntimePropAppearance, "appearance"), rtF64Field(RuntimePropThickness, "thickness"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	dividerSpec.component = RuntimeDivider
 
@@ -1098,6 +1144,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Radius:      rtPropF32(rc, ctx.Instance, RuntimePropRadius),
 			BorderWidth: rtPropF32(rc, ctx.Instance, RuntimePropBorderWidth),
 			BorderColor: rtPropColor(rc, ctx.Instance, RuntimePropBorderColor),
+			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if elevation := rtPropi64(rc, ctx.Instance, RuntimePropElevation); elevation >= 0 {
 			props.Elevation = int(elevation)
@@ -1117,6 +1164,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtBoolField(RuntimePropInteractive, "interactive"), rtBoolField(RuntimePropSelected, "selected"),
 		rtColorField(RuntimePropBackground, "background"), rtF64Field(RuntimePropRadius, "radius"),
 		rtF64Field(RuntimePropBorderWidth, "border_width"), rtColorField(RuntimePropBorderColor, "border_color"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, []wenyi.SlotSpec{
 		{Key: RuntimeSlotHeader, Name: "header"},
 		{Key: RuntimeSlotBody, Name: "body"},
@@ -1142,6 +1190,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Background:  rtPropColor(rc, ctx.Instance, RuntimePropBackground),
 			BorderWidth: rtPropF32(rc, ctx.Instance, RuntimePropBorderWidth),
 			BorderColor: rtPropColor(rc, ctx.Instance, RuntimePropBorderColor),
+			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if radius := rtPropF64(rc, ctx.Instance, RuntimePropRadius); radius >= 0 {
 			props.Radius = float32(radius)
@@ -1160,6 +1209,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtF64Field(RuntimePropGap, "gap"), rtColorField(RuntimePropBackground, "background"),
 		rtF64Field(RuntimePropRadius, "radius"), rtF64Field(RuntimePropBorderWidth, "border_width"),
 		rtColorField(RuntimePropBorderColor, "border_color"), rtI64Field(RuntimePropElevation, "elevation"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	surfaceSpec.component = RuntimeSurface
 
@@ -1186,8 +1236,9 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Justify:     wenyi.Justify(rtPropi64(rc, ctx.Instance, RuntimePropJustify)),
 			alignSet:    true,
 			justifySet:  true,
+			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
-		return wenyi.NewRow(parent, stackStyle(props, true)), nil
+		return k.buildRow(parent, props), nil
 	}, wenyi.ComponentUpdateRebuild, []wenyi.FieldSpec{
 		rtF64Field(RuntimePropWidth, "width"), rtF64Field(RuntimePropHeight, "height"),
 		rtF64Field(RuntimePropMinWidth, "min_width"), rtF64Field(RuntimePropMaxWidth, "max_width"),
@@ -1196,7 +1247,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtF64Field(RuntimePropGap, "gap"), rtColorField(RuntimePropBackground, "background"),
 		rtF64Field(RuntimePropRadius, "radius"), rtF64Field(RuntimePropBorderWidth, "border_width"),
 		rtColorField(RuntimePropBorderColor, "border_color"), rtI64Field(RuntimePropAlignItems, "align_items"),
-		rtI64Field(RuntimePropJustify, "justify"),
+		rtI64Field(RuntimePropJustify, "justify"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	rowSpec.component = RuntimeRow
 	columnSpec := rowSpec
@@ -1224,8 +1275,9 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Justify:     wenyi.Justify(rtPropi64(rc, ctx.Instance, RuntimePropJustify)),
 			alignSet:    true,
 			justifySet:  true,
+			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
-		return wenyi.NewColumn(parent, stackStyle(props, false)), nil
+		return k.buildColumn(parent, props), nil
 	}
 
 	fieldSpec := build(func(ctx wenyi.ComponentBuildContext, cfg RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
@@ -1234,21 +1286,22 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			return nil, err
 		}
 		props := FieldProps{
-			Label:    rtPropString(rc, ctx.Instance, RuntimePropLabel),
-			Hint:     rtPropString(rc, ctx.Instance, RuntimePropHint),
-			Error:    rtPropString(rc, ctx.Instance, RuntimePropError),
-			Required: rtPropBool(rc, ctx.Instance, RuntimePropRequired),
-			Width:    rtPropF32(rc, ctx.Instance, RuntimePropWidth),
-			Grow:     rtPropBool(rc, ctx.Instance, RuntimePropGrow),
-			Gap:      rtPropF32(rc, ctx.Instance, RuntimePropGap),
-			Control:  cfg.Control,
+			Label:     rtPropString(rc, ctx.Instance, RuntimePropLabel),
+			Hint:      rtPropString(rc, ctx.Instance, RuntimePropHint),
+			Error:     rtPropString(rc, ctx.Instance, RuntimePropError),
+			Required:  rtPropBool(rc, ctx.Instance, RuntimePropRequired),
+			Width:     rtPropF32(rc, ctx.Instance, RuntimePropWidth),
+			Grow:      rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Gap:       rtPropF32(rc, ctx.Instance, RuntimePropGap),
+			Control:   cfg.Control,
+			DebugName: rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		return k.buildField(parent, props, k.fontsFor(parent)), nil
 	}, wenyi.ComponentUpdateRebuild, []wenyi.FieldSpec{
 		rtStringField(RuntimePropLabel, "label"), rtStringField(RuntimePropHint, "hint"),
 		rtStringField(RuntimePropError, "error"), rtBoolField(RuntimePropRequired, "required"),
 		rtF64Field(RuntimePropWidth, "width"), rtBoolField(RuntimePropGrow, "grow"),
-		rtF64Field(RuntimePropGap, "gap"),
+		rtF64Field(RuntimePropGap, "gap"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	fieldSpec.component = RuntimeField
 
@@ -1266,6 +1319,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Grow:        rtPropBool(rc, ctx.Instance, RuntimePropGrow),
 			Padding:     rtPropF32(rc, ctx.Instance, RuntimePropPadding),
 			Gap:         rtPropF32(rc, ctx.Instance, RuntimePropGap),
+			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnDismiss = func(el *wenyi.Element) { rc.dispatchDismiss(ctx.Instance, el) }
 		return k.buildInfoBar(parent, props, k.fontsFor(parent)), nil
@@ -1274,6 +1328,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropTone, "tone"), rtBoolField(RuntimePropDismissible, "dismissible"),
 		rtF64Field(RuntimePropWidth, "width"), rtBoolField(RuntimePropGrow, "grow"),
 		rtF64Field(RuntimePropPadding, "padding"), rtF64Field(RuntimePropGap, "gap"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	infoBarSpec.component = RuntimeInfoBar
 
@@ -1288,12 +1343,13 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		}
 		items := append([]TabItem(nil), cfg.Tabs...)
 		props := TabsProps{
-			Tabs:     items,
-			Selected: selected,
-			Size:     Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
-			Width:    rtPropF32(rc, ctx.Instance, RuntimePropWidth),
-			MinWidth: rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
-			Grow:     rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Tabs:      items,
+			Selected:  selected,
+			Size:      Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+			Width:     rtPropF32(rc, ctx.Instance, RuntimePropWidth),
+			MinWidth:  rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
+			Grow:      rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			DebugName: rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnSelect = func(index int) {
 			_ = rc.comps.SetState(ctx.Instance, RuntimeStateTabIndex, wenyi.IntValue(int64(index)))
@@ -1310,7 +1366,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 	}, wenyi.ComponentUpdateRebuild, []wenyi.FieldSpec{
 		rtI64Field(RuntimePropSelectedTab, "selected"), rtStringField(RuntimePropSize, "size"),
 		rtF64Field(RuntimePropWidth, "width"), rtF64Field(RuntimePropMinWidth, "min_width"),
-		rtBoolField(RuntimePropGrow, "grow"),
+		rtBoolField(RuntimePropGrow, "grow"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, []wenyi.FieldSpec{
 		rtI64Field(RuntimeStateTabIndex, "selected_tab"),
 	}, nil)
@@ -1335,6 +1391,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			Open:         open,
 			HideCancel:   rtPropBool(rc, ctx.Instance, RuntimePropHideCancel),
 			HideConfirm:  rtPropBool(rc, ctx.Instance, RuntimePropHideConfirm),
+			DebugName:    rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if cfg.DialogBody != nil {
 			props.Body = cfg.DialogBody
@@ -1362,7 +1419,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtF64Field(RuntimePropWidth, "width"), rtF64Field(RuntimePropMaxWidth, "max_width"),
 		rtBoolField(RuntimePropOpen, "open"), rtBoolField(RuntimePropHideCancel, "hide_cancel"),
 		rtBoolField(RuntimePropHideConfirm, "hide_confirm"), rtStringField(RuntimePropConfirmLabel, "confirm_label"),
-		rtStringField(RuntimePropCancelLabel, "cancel_label"),
+		rtStringField(RuntimePropCancelLabel, "cancel_label"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, []wenyi.FieldSpec{
 		rtBoolField(RuntimeStateDialogOpen, "open"),
 	}, []wenyi.SlotSpec{
@@ -1383,6 +1440,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 			DelayMS:    rtPropi64(rc, ctx.Instance, RuntimePropDelayMS),
 			MaxWidth:   rtPropF32(rc, ctx.Instance, RuntimePropMaxWidth),
 			Background: rtPropColor(rc, ctx.Instance, RuntimePropBackground),
+			DebugName:  rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		if elevation := rtPropi64(rc, ctx.Instance, RuntimePropElevation); elevation >= 0 {
 			props.Elevation = int(elevation)
@@ -1393,6 +1451,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtStringField(RuntimePropText, "text"), rtBoolField(RuntimePropInverted, "inverted"),
 		rtI64Field(RuntimePropDelayMS, "delay_ms"), rtF64Field(RuntimePropMaxWidth, "max_width"),
 		rtI64Field(RuntimePropElevation, "elevation"), rtColorField(RuntimePropBackground, "background"),
+		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	tooltipSpec.component = RuntimeTooltip
 

@@ -633,3 +633,62 @@ colors, focus-visible vs pointer focus, direct-scene indeterminate animation
 (no tick event outside the runtime layer), native Tooltip wrapping, WinUI 3
 system accent/Mica/Acrylic/app-window chrome, and ContentDialog transition
 animation.
+
+## 6. Component debug names
+
+Diagnostic `Window.DumpTree()` output names every Fluent component root and
+every kit-composed child element deterministically and independently of visible
+text or locale. No theme, registry or package-global state is involved: names
+are derived from the explicit `Kit` namespace and each component's props/options.
+
+- **Root names.** With no override, a component root is named
+  `<namespace>.<component>`; the default namespace is `fluent`, producing
+  `fluent.button`, `fluent.iconbutton`, `fluent.textbox`, `fluent.tabs`,
+  `fluent.dialog`, `fluent.filelist`, and so on. `Toggle` uses
+  `fluent.toggle`; `IconButton` uses `fluent.iconbutton`. A `Kit` created with
+  `WithNamespace("acme")` defaults to `acme.<component>`.
+- **Explicit override.** The shared `DebugName(name)` option implements every
+  Fluent option interface (including `FileListOption`, `RowOption` and
+  `ColumnOption`); every exported props struct carries a matching `DebugName`
+  string field and `RuntimePropDebugName` (key 62) propagates it through the
+  runtime layer's `debug_name` schema field. An explicit name replaces the root
+  name (`settings.save`) and scopes all composed child names (`settings.save.label`,
+  `settings.save.icon`); an empty name keeps the default.
+- **Composed child pattern.** Child names are `<root>.<suffix>`:
+
+  | Component | Composed child debug names |
+  | --- | --- |
+  | `Button` | `.content`, `.icon`, `.label`, `.focusring.outer`, `.focusring.inner` |
+  | `IconButton` | `.focusring.outer`, `.focusring.inner` |
+  | `TextBox` / `TextArea` | `.underline`, `.invalid-icon` |
+  | `Checkbox` | `.overlay`, `.mark` (icon-font mark), `.focusring.outer`, `.focusring.inner` |
+  | `Radio` / `Switch` / `Toggle` | `.overlay`, `.focusring.outer`, `.focusring.inner` |
+  | `Slider` | `.overlay`, `.focusring.outer`, `.focusring.inner` |
+  | `ProgressBar` | `.bleed`, `.track`, `.fill` (determinate) or `.segment` (indeterminate) |
+  | `Spinner` | `.overlay` |
+  | `Badge` | `.content`, `.icon`, `.label` (content only when icon and label are both present) |
+  | `Divider` | `.host` (inset wrapper; returned divider keeps the root name) |
+  | `Card` | `.focusring.outer`, `.focusring.inner` (interactive cards) |
+  | `Field` | `.label`, `.slot`, `.message` |
+  | `InfoBar` | `.texts`, `.title`, `.message`, `.icon` or `.icon.circle`/`.icon.inner`, `.dismiss`, `.dismiss.button` |
+  | `Tabs` | `.strip`, `.tab[i]`, `.tab[i].button`, `.tab[i].content`, `.tab[i].icon`, `.tab[i].label`, `.tab[i].underline`, `.panel[i]` |
+  | `ContentDialog` | `.scrim`, `.content`, `.title`, `.message`, `.body`, `.actions`, `.confirm`, `.cancel` |
+  | `FileListView` | `.canvas` |
+
+- **Canvas overlay hosts.** The public `go-wenyi` `Canvas` type has no
+  debug-name setter (`Element.SetDebugName` is the only public setter). Each
+  kit-created Canvas is therefore hosted in a named paint-only wrapper container
+  (`.overlay`, `.invalid-icon`, `.canvas`) with identical geometry, so the tree
+  exposes a stable named node for the overlay while the Canvas child remains an
+  unnamed paint-only leaf. The wrappers are absolute or fill-sized like their
+  prior Canvas nodes and are covered by the pixel, geometry and occlusion tests.
+- **Core-internal nodes.** Nodes created internally by native controls (for
+  example the native Input/Checkbox/Button label text nodes) are owned by the
+  wenyi core and remain unnamed because the public API does not expose those
+  internal element handles. The Fluent component root and every child element
+  the kit itself composes are named.
+- **No behavior impact.** Debug names only set `WY_PROP_DEBUG_NAME` metadata;
+  they do not participate in layout, style, painting, hit testing, focus,
+  keyboard/IME, accessibility or events. `debugname_test.go` verifies the
+  default and explicit names in committed `Window.DumpTree()` output for all
+  components, registry props and all 23 runtime definitions.

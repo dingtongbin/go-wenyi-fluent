@@ -364,7 +364,9 @@ interfaces):
   `MinHeight(px)`, `MaxHeight(px)`, `Grow()`, `Gap(px)`, `Padding(v)`,
   `PaddingHV(v, h)`, `PaddingTRBL(t, r, b, l)`, `Disabled()`, `Icon(name)`,
   `OnSurface(color)`, `Background(color)`, `Border(width, color)`,
-  `Radius(px)`, `AlignItems(align)`, `JustifyContent(justify)`.
+  `Radius(px)`, `AlignItems(align)`, `JustifyContent(justify)`,
+  `DebugName(name)` (diagnostic tree debug name, see
+  `docs/fluent-design.md` §6).
 - Button: `ButtonPrimary`, `ButtonSecondary`, `ButtonSubtle`,
   `ButtonOutline`, `ButtonTransparent`, `AlignStart()` (left-align composed
   icon+label content for navigation/list rows), `OnClick(func(*wenyi.Element))`.
@@ -416,6 +418,19 @@ interfaces):
   Open/close via the returned element's `SetOpen(bool)` / `Show()` / `Hide()`.
 - Tooltip: `Anchor(element)`, `TooltipDelay(ms)`, `Inverted()`,
   `MaxWidth(px)`, `Elevation(level)`.
+
+Every Fluent component root and kit-composed child carries a deterministic,
+language-independent `debug_name` in `Window.DumpTree()` output: roots default
+to `<namespace>.<component>` (`fluent.button`, `fluent.textbox`,
+`fluent.tabs`, ...), and composed children derive from the root
+(`fluent.button.label`, `fluent.button.icon`, `fluent.textbox.underline`,
+`fluent.checkbox.overlay`, `fluent.tabs.tab[0]`, `fluent.dialog.scrim`,
+`fluent.filelist.canvas`, ...). `DebugName(name)` or the matching
+`Props.DebugName` field replaces the root name and scopes child names without
+affecting layout, painting, events or accessibility; empty names keep the
+default. The same option and prop work through registry props and the 23
+runtime definitions (`RuntimePropDebugName`). See
+`docs/fluent-design.md` §6 for the full naming scheme.
 
 Registry factories accept `nil`, the props struct value, or a pointer to it;
 any other options value returns a clear `unsupported options type` error.
@@ -756,7 +771,13 @@ The test suite runs headless with the software renderer and covers:
   ticks, responsive 1/2/3-column grid and committed scroll geometry, dialog
   scrim pixels, overlay tooltip metadata, source-level audit forbidding direct
   per-property element writes, and software/both-palette BMP pixel checks;
-- invalid TextBox/TextArea validation icons in light/dark palettes.
+- invalid TextBox/TextArea validation icons in light/dark palettes;
+- deterministic component debug names (`debugname_test.go`): default
+  `<namespace>.<component>` roots and composed child names for every Fluent
+  component in `Window.DumpTree()`, explicit `DebugName(name)` root overrides
+  and child scoping, registry `Props.DebugName`, custom namespace defaults and
+  runtime `DebugName` / `RuntimePropDebugName` coverage across all 23 runtime
+  definitions.
 
 Text typing/keyboard pointer injection is not exposed by `go-wenyi`'s public
 Go API at this time; tests exercise the same callbacks through programmatic

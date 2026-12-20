@@ -12,6 +12,8 @@ type BadgeProps struct {
 	Appearance BadgeAppearance
 	Shape      BadgeShape
 	Icon       string
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // BadgeOption configures k.Badge.
@@ -130,6 +132,7 @@ func badgeColors(p Palette, appearance BadgeAppearance, color BadgeColor) (bg, f
 
 func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "badge", props.DebugName)
 	metrics := k.design.Metrics.Badge
 	rawSize := props.Size
 	size := normalizeSize(rawSize)
@@ -173,15 +176,18 @@ func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtime
 		Radius(radius).
 		FlexShrink(0)
 	row := wenyi.NewRow(parent, rowStyle)
+	setElementDebugName(row, debugRoot)
 
 	lineHeight := Typography(spec.Role).LineHeight
 	labelTS := roleStyle(spec.Role, fg, fonts)
 	icon := props.Icon
 	hasIcon := icon != ""
 	hasLabel := props.Text != ""
-	addText := func(parent *wenyi.Element, text string, ts wenyi.TextStyle) *wenyi.Element {
-		return wenyi.NewText(parent, text,
+	addText := func(parent *wenyi.Element, text string, ts wenyi.TextStyle, debugName string) *wenyi.Element {
+		el := wenyi.NewText(parent, text,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), ts)
+		setElementDebugName(el, debugName)
+		return el
 	}
 	switch {
 	case hasIcon && hasLabel:
@@ -191,16 +197,19 @@ func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtime
 			JustifyContent(wenyi.JustifyCenter).
 			Gap(metrics.IconGap).
 			FlexShrink(0))
+		setElementDebugName(content, debugChildName(debugRoot, "content"))
 		resolved := k.resolveIcon(icon, fonts)
 		addText(content, resolved.Text, wenyi.NewTextStyle().
-			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg))
-		addText(content, props.Text, labelTS)
+			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg),
+			debugChildName(debugRoot, "icon"))
+		addText(content, props.Text, labelTS, debugChildName(debugRoot, "label"))
 	case hasIcon:
 		resolved := k.resolveIcon(icon, fonts)
 		addText(row, resolved.Text, wenyi.NewTextStyle().
-			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg))
+			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg),
+			debugChildName(debugRoot, "icon"))
 	case hasLabel:
-		addText(row, props.Text, labelTS)
+		addText(row, props.Text, labelTS, debugChildName(debugRoot, "label"))
 	}
 	_ = row.SetA11y(wenyi.A11yRoleLabel, props.Text, "")
 	return row

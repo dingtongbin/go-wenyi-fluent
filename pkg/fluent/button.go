@@ -29,6 +29,8 @@ type ButtonProps struct {
 	// The default keeps the WinUI 3 centered action-button alignment.
 	AlignStart bool
 	OnClick    func(*wenyi.Element)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // ButtonOption configures k.Button.
@@ -81,6 +83,7 @@ func (k *Kit) IconButton(parent *wenyi.Element, glyph string, opts ...ButtonOpti
 
 func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "button", props.DebugName)
 	size := normalizeSize(props.Size)
 	appearance := props.Appearance
 	if appearance == "" {
@@ -166,6 +169,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		nativeStyle = iconStyle(initialColor)
 	}
 	el := wenyi.NewButton(parent, nativeLabel, base, nativeStyle)
+	setElementDebugName(el, debugRoot)
 	_ = el.SetTextStyle(nativeStyle)
 
 	var contentIcon, contentLabel *wenyi.Element
@@ -183,12 +187,15 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 			contentStyle = contentStyle.FlexGrow(1)
 		}
 		content := wenyi.NewRow(el, contentStyle)
+		setElementDebugName(content, debugChildName(debugRoot, "content"))
 		contentIcon = wenyi.NewText(content, resolved.Text,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 			iconStyle(initialColor))
+		setElementDebugName(contentIcon, debugChildName(debugRoot, "icon"))
 		contentLabel = wenyi.NewText(content, props.Label,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 			textStyle)
+		setElementDebugName(contentLabel, debugChildName(debugRoot, "label"))
 	}
 
 	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
@@ -198,7 +205,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	attachWinUIFocusRing(el, colors.Focus.Border, p.StrokeFocus1,
-		recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth))
+		recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth), debugRoot)
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
@@ -241,6 +248,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 
 func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe ControlRecipe, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "iconbutton", props.DebugName)
 	colors := recipe.States
 	resolved := k.resolveIcon(props.Label, fonts)
 	lineHeight := Typography(recipe.Role).LineHeight
@@ -273,13 +281,14 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 	}
 	ts := iconStyle(initialColor)
 	el := wenyi.NewButton(parent, resolved.Text, base, ts)
+	setElementDebugName(el, debugRoot)
 	_ = el.SetTextStyle(ts)
 	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
 	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	attachWinUIFocusRing(el, colors.Focus.Border, p.StrokeFocus1,
-		recipe.Radius, -recipe.BorderWidth, -recipe.BorderWidth)
+		recipe.Radius, -recipe.BorderWidth, -recipe.BorderWidth, debugRoot)
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}

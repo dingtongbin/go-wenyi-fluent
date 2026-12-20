@@ -24,6 +24,8 @@ type CheckboxProps struct {
 	Disabled      bool
 	Surface       wenyi.Color
 	OnChange      func(bool)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // CheckboxOption configures k.Checkbox.
@@ -39,6 +41,8 @@ type RadioProps struct {
 	Disabled bool
 	Surface  wenyi.Color
 	OnChange func(bool)
+	// DebugName overrides the component root debug name.
+	DebugName string
 }
 
 // RadioOption configures k.Radio.
@@ -53,6 +57,10 @@ type SwitchProps struct {
 	Disabled bool
 	Surface  wenyi.Color
 	OnChange func(bool)
+	// DebugName overrides the component root debug name.
+	DebugName string
+	// debugComponent distinguishes Toggle from Switch in debug names.
+	debugComponent string
 }
 
 // SwitchOption configures k.Switch and k.Toggle.
@@ -109,6 +117,7 @@ func (k *Kit) Checkbox(parent *wenyi.Element, label string, checked bool, opts .
 
 func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "checkbox", props.DebugName)
 	size := normalizeSize(props.Size)
 	recipe := k.design.ChoiceRecipe(size)
 	indicator := recipe.Indicator
@@ -123,22 +132,23 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 	base := choiceHostStyle(recipe, recipe.FocusRingWidth, contentGap)
 	ts := roleStyle(recipe.Role, p.Foreground3, fonts)
 	el := wenyi.NewCheckbox(parent, props.Label, props.Checked, base, ts)
+	setElementDebugName(el, debugRoot)
 	if props.Indeterminate {
 		_ = el.SetIndeterminate(true)
 	}
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
 	padV, padH := choiceHostInsets(recipe)
 	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, recipe.Radius,
-		-(recipe.FocusRingWidth + padH), -(recipe.FocusRingWidth + padV))
+		-(recipe.FocusRingWidth + padH), -(recipe.FocusRingWidth + padV), debugRoot)
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
 
 	maskSize := indicator + 2*overlayMaskBleed
-	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
+	canvas := newNamedCanvas(el, wenyi.NewStyle().
 		Absolute().Left(-overlayMaskBleed).Top(-overlayMaskBleed).
 		Width(maskSize).Height(maskSize).
-		ZIndex(1))
+		ZIndex(1), debugChildName(debugRoot, "overlay"))
 
 	// Real icon-font mark layer: a centered Text node above the Canvas face.
 	// When no icon font is available the Canvas fallback draws the vector mark.
@@ -158,6 +168,7 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 			Display(wenyi.DisplayBlock).
 			FlexShrink(0).
 			ZIndex(2), glyphStyle)
+		setElementDebugName(mark, debugChildName(debugRoot, "mark"))
 	}
 	checkGlyph := k.resolveIcon(IconCheckmark, fonts).Text
 	mixedGlyph := k.resolveIcon(IconRemove, fonts).Text
@@ -230,6 +241,7 @@ func (k *Kit) Radio(parent *wenyi.Element, label string, checked bool, opts ...R
 
 func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	debugRoot := componentDebugName(k, "radio", props.DebugName)
 	size := normalizeSize(props.Size)
 	recipe := k.design.ChoiceRecipe(size)
 	indicator := recipe.Indicator
@@ -244,19 +256,20 @@ func (k *Kit) buildRadio(parent *wenyi.Element, props RadioProps, fonts *runtime
 	base := choiceHostStyle(recipe, recipe.FocusRingWidth, contentGap)
 	ts := roleStyle(recipe.Role, p.Foreground3, fonts)
 	el := wenyi.NewRadio(parent, props.Label, props.Checked, props.Group, base, ts)
+	setElementDebugName(el, debugRoot)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
 	padV, padH := choiceHostInsets(recipe)
 	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, recipe.Radius,
-		-(recipe.FocusRingWidth + padH), -(recipe.FocusRingWidth + padV))
+		-(recipe.FocusRingWidth + padH), -(recipe.FocusRingWidth + padV), debugRoot)
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
 
 	maskSize := indicator + 2*overlayMaskBleed
-	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
+	canvas := newNamedCanvas(el, wenyi.NewStyle().
 		Absolute().Left(-overlayMaskBleed).Top(-overlayMaskBleed).
 		Width(maskSize).Height(maskSize).
-		ZIndex(1))
+		ZIndex(1), debugChildName(debugRoot, "overlay"))
 	st := overlayState{enabled: !props.Disabled}
 	redraw := func() {
 		checked := el.Checked()
@@ -302,11 +315,25 @@ func (k *Kit) Switch(parent *wenyi.Element, label string, checked bool, opts ...
 
 // Toggle is an alias for Switch using the native control's name.
 func (k *Kit) Toggle(parent *wenyi.Element, label string, checked bool, opts ...SwitchOption) *wenyi.Element {
-	return k.Switch(parent, label, checked, opts...)
+	props := SwitchProps{Label: label, Checked: checked, debugComponent: "toggle"}
+	for _, opt := range opts {
+		if opt != nil {
+			opt.applySwitch(&props)
+		}
+	}
+	if label != "" {
+		props.Label = label
+	}
+	return k.buildSwitch(parent, props, k.fontsFor(parent))
 }
 
 func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
+	component := props.debugComponent
+	if component == "" {
+		component = "switch"
+	}
+	debugRoot := componentDebugName(k, component, props.DebugName)
 	size := normalizeSize(props.Size)
 	recipe := k.design.SwitchRecipe(size)
 	surface := props.Surface
@@ -352,19 +379,20 @@ func (k *Kit) buildSwitch(parent *wenyi.Element, props SwitchProps, fonts *runti
 		Cursor(wenyi.CursorHand)
 	ts := roleStyle(recipe.Role, p.Foreground1, fonts)
 	el := wenyi.NewToggle(parent, props.Label, props.Checked, base, ts)
+	setElementDebugName(el, debugRoot)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(p.StrokeFocus2))
 	attachWinUIFocusRing(el, p.StrokeFocus2, p.StrokeFocus1, recipe.Radius,
-		-(focusRing + padH), -(focusRing + padV))
+		-(focusRing + padH), -(focusRing + padV), debugRoot)
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}
 
 	maskW := canvasW + 2*overlayMaskBleed
 	maskH := canvasH + 2*overlayMaskBleed
-	canvas, _ := wenyi.NewCanvas(el, wenyi.NewStyle().
+	canvas := newNamedCanvas(el, wenyi.NewStyle().
 		Absolute().Left(-overlayMaskBleed).Top(canvasTop-overlayMaskBleed).
 		Width(maskW).Height(maskH).
-		ZIndex(1))
+		ZIndex(1), debugChildName(debugRoot, "overlay"))
 	st := overlayState{enabled: !props.Disabled}
 	redraw := func() {
 		labelColor := p.Foreground1
