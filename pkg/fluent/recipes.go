@@ -185,10 +185,9 @@ func (d Design) SwitchRecipe(size Size) SwitchRecipe {
 }
 
 // ListViewRecipe is the resolved geometry, typography and state-color recipe
-// for a Fluent ListView density step. The base List core supports host hover,
-// pressed and focus state styles plus a selected item index and selection
-// events; it does not paint per-row hover/selection fills (see
-// docs/fluent-design.md §4).
+// for a Fluent ListView density step. The base List core applies host hover,
+// pressed and focus state styles and paints the selected row with the
+// StateSelected background/radius (see docs/fluent-design.md §4).
 type ListViewRecipe struct {
 	Size               Size
 	ItemHeight         float32
