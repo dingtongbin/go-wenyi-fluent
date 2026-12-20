@@ -19,6 +19,10 @@ All notable user-visible changes are documented here.
   rounded ContentDialog corner coverage.
 - Uniform 1px badge border slot across Filled/Tint/Outline/Ghost appearances so
   identical labels keep identical outer dimensions and matrix columns align.
+- Canvas-backed `Kit.FileListView` component (file table + folder tree):
+  aligned columns, colored per-kind vector icons, selected/hover row fills,
+  scrollbar, wheel/keyboard/double-click interaction, tree indentation and
+  chevron toggle, bulk `SetItems` in one call for fast large-archive loading.
 - Secure password input: `TextBoxProps.Secure` and `Password()` option map to
   the public `go-wenyi` Input secure flag (`Element.SetSecure`) so password
   prompts mask input natively.

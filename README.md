@@ -493,6 +493,10 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   4px radius via the core `StateSelected` row style; row text remains plain
   fixed-height single-line text (no row templates/icons), and per-row hover
   fill is not implemented by the base List.
+- `Kit.FileListView` is a Canvas-backed Fluent file table/tree: aligned
+  Name/Size/Type/Modified columns, colored vector icons per file kind,
+  selected/hover fills, wheel/keyboard/double-click interaction, tree mode
+  with indentation/chevrons, and one-call bulk `SetItems` for large archives.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
