@@ -294,7 +294,7 @@ Design metrics.
 | `Slider` | native `Range` + Canvas overlay | Shared 24/32/40px heights, 2/4/4px rails and 16/20/24px thumbs with 5/6/7px brand cores + white ring + 1px stroke for explicit widths (default 240px from metrics); rail progress ends exactly at the thumb center; 2px transparent focus border plus WinUI 3 double focus ring overlay |
 | `ProgressBar` | native `ProgressBar` + surface bleed, track and fill containers | Opaque `OnSurface` bleed (default Background1) fully covers the native neutral fill at fractional scales, then a rounded Background6 track and brand/error/warning/success fill (radius 4, 2/4px thickness from the state recipe, bottom-anchored vertical fill) paint above it; indeterminate 32% horizontal / 30% vertical segment is advanced by the coarse runtime ticker (`RuntimeComponents.Tick`/`rc.Tick(dt)`) with a paint-only translate over a 1.2s linear cycle (direct scene bars keep the static start phase) |
 | `Spinner` | native `Spinner` + Canvas overlay | Sizes 16–44, 2/3/4px rings from SpinnerMetrics, BrandStroke2Contrast track + rotating 235° BrandStroke1 arc driven by tick value events |
-| `Badge` | Row + Row/Text composition | Metrics heights 16/20/24/32, min widths 16/20/24/32, paddings 4/6/6/8, icon sizes 10/12/16/20; pill/rounded/square; filled/tint/outline/ghost × brand/danger/success/warning/severe/important/informative/subtle; icon and label are separate font nodes |
+| `Badge` | Row + Row/Text composition | Metrics heights 16/20/24/32, min widths 16/20/24/32, paddings 4/6/6/8, icon sizes 10/12/16/20; pill/rounded/square; filled/tint/outline/ghost × brand/danger/success/warning/severe/important/informative/subtle; every appearance reserves the same 1px border slot (transparent stroke for filled/ghost and tint-important, visible token stroke for the other tint/outline colors) so identical labels keep identical outer dimensions across appearance rows; icon and label are separate font nodes |
 | `Divider` | native `Divider` | 1px NeutralStroke2 / BrandStroke1 / NeutralStroke3 / NeutralStroke1, optional 12px inset wrapper from DividerMetrics |
 | `Card` | Column container | Size padding 8/12/16 and radii 2/4/6; filled bg Background1 shadow4, filled-alternative Background2 shadow4, outline Stroke1, subtle transparent; interactive hover shadow8 and pressed styles, selected variant, WinUI 3 double focus ring overlay (focus keeps the resting border width) |
 | `Surface` | Column container | Background1, radius 8, padding 16, shadow4 defaults from CardMetrics |
@@ -449,7 +449,11 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
 11. **Native Badge label ink is fixed dark.** Native Badge's internal label is
     forced to `#202020`, so the Fluent Badge is built from a Row + Text
     composition to allow white-on-brand, tinted and dark-theme labels while
-    keeping the exact 16/20/24/32 heights and radii.
+    keeping the exact 16/20/24/32 heights and radii. Fluent's layout-neutral
+    `::after` border is represented by a uniform 1px border slot reserved in
+    layout for every appearance (transparent stroke where no border is visible,
+    including Important tint), so the filled, tint, outline and ghost matrix
+    rows keep identical outer widths for identical labels.
 12. **Native Divider intrinsic sizing is full-axis.** The core's Divider
     intrinsic style forces width 100% (horizontal) or height 100% (vertical)
     regardless of explicit width/height, and its `Grow` flex behavior cannot
@@ -534,6 +538,8 @@ Tabs icon/label/underline centering and selected ink, shared medium-row
 height/center equality, Canvas overlay pixel colors in light/dark palettes,
 slider/progress/spinner updates, tabs lazy switching, dialog scrim open/close,
 tooltip styles, InfoBar wrapping/semantic icon, card/badge/field rendering,
+badge outer-dimension invariance across every appearance/color/size/shape/icon
+combination with uniform reserved borders and centered label/icon content,
 headless frame runs and BMP capture. `polish_test.go` additionally verifies the
 WinUI 3 2px+1px double focus ring pixels for Buttons and Checkbox in light/dark
 without focus layout/label shifts, WinUI 3 InfoBar severity surfaces and icon
@@ -555,7 +561,8 @@ navigation shell and responsive grid geometry, store-transaction bindings,
 form interactions, dialog create/cancel/reset, keyed tag retention,
 cross-page dialog-to-collection creation, lazy tab panel binding cleanup,
 palette switching between explicit kits, timer-driven status progress,
-tooltip metadata and dialog scrim pixels, the 23-definition runtime audit and
+tooltip metadata and dialog scrim pixels, badge matrix row/column geometry
+alignment across appearances, the 23-definition runtime audit and
 absence of direct per-property element writes in gallery sources. The config
 and i18n gallery suites additionally verify typed config precedence/rollback,
 native slice isolation, embedded catalog parity/source audits, Chinese

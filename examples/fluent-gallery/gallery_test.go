@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -625,6 +626,161 @@ func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 		}
 	} else if !treeHasText(tree, g.loc.foundationIconFallbackNote()) {
 		t.Fatalf("foundations missing deterministic icon fallback note")
+	}
+}
+
+func TestGalleryBadgeMatrixRowsAlignAcrossAppearances(t *testing.T) {
+	g, win := newGalleryTestEnv(t, options{section: "badges"})
+	tree := dumpTree(t, win)
+	index := make(map[uint64]map[string]any, len(tree.Nodes))
+	for _, n := range tree.Nodes {
+		if id, ok := n["id"].(float64); ok {
+			index[uint64(id)] = n
+		}
+	}
+	numbers := func(n map[string]any, field string) []float64 {
+		style, _ := n["style"].(map[string]any)
+		raw, _ := style[field].([]any)
+		out := make([]float64, len(raw))
+		for i, v := range raw {
+			out[i], _ = v.(float64)
+		}
+		return out
+	}
+	equalNumbers := func(got []float64, want ...float64) bool {
+		if len(got) != len(want) {
+			return false
+		}
+		for i := range want {
+			if math.Abs(got[i]-want[i]) > 0.01 {
+				return false
+			}
+		}
+		return true
+	}
+	labels := make(map[string]bool, len(badgeColorColumns))
+	for _, col := range badgeColorColumns {
+		labels[g.loc.badgeColorLabel(col.Key)] = true
+	}
+	type badgeEntry struct {
+		label string
+		rect  rect
+		node  map[string]any
+	}
+	var entries []badgeEntry
+	for _, n := range tree.Nodes {
+		if n["kind"] != "text" {
+			continue
+		}
+		text, _ := n["text"].(string)
+		if !labels[text] {
+			continue
+		}
+		parentID, _ := n["parent"].(float64)
+		parent := index[uint64(parentID)]
+		if parent == nil || parent["kind"] != "box" {
+			continue
+		}
+		style, _ := parent["style"].(map[string]any)
+		display, _ := style["display"].(float64)
+		if display != 1 ||
+			!equalNumbers(numbers(parent, "height"), 1, 20) ||
+			!equalNumbers(numbers(parent, "min_width"), 1, 20) ||
+			!equalNumbers(numbers(parent, "padding"), 0, 6, 0, 6) ||
+			!equalNumbers(numbers(parent, "border_radius"), 10, 10, 10, 10) {
+			continue
+		}
+		r, ok := nodeRect(parent)
+		if !ok {
+			t.Fatalf("badge row for %q has no layout", text)
+		}
+		entries = append(entries, badgeEntry{label: text, rect: r, node: parent})
+	}
+	wantBadges := len(badgeAppearanceRows) * len(badgeColorColumns)
+	if len(entries) != wantBadges {
+		t.Fatalf("matrix badges = %d, want %d", len(entries), wantBadges)
+	}
+	for _, entry := range entries {
+		widths := numbers(entry.node, "border_width")
+		if !equalNumbers(widths, 1, 1, 1, 1) {
+			t.Errorf("%q badge border width = %v, want reserved [1 1 1 1]", entry.label, widths)
+		}
+		if math.Abs(entry.rect.H-20) > 0.01 {
+			t.Errorf("%q badge height = %.2f, want 20", entry.label, entry.rect.H)
+		}
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if math.Abs(entries[i].rect.Y-entries[j].rect.Y) > 0.5 {
+			return entries[i].rect.Y < entries[j].rect.Y
+		}
+		return entries[i].rect.X < entries[j].rect.X
+	})
+	rows := make([][]badgeEntry, 0, len(badgeAppearanceRows))
+	for _, entry := range entries {
+		if len(rows) == 0 || math.Abs(entry.rect.Y-rows[len(rows)-1][0].rect.Y) > 0.5 {
+			rows = append(rows, []badgeEntry{entry})
+		} else {
+			rows[len(rows)-1] = append(rows[len(rows)-1], entry)
+		}
+	}
+	if len(rows) != len(badgeAppearanceRows) {
+		t.Fatalf("matrix rows = %d, want %d", len(rows), len(badgeAppearanceRows))
+	}
+	wantOrder := make([]string, len(badgeColorColumns))
+	for i, col := range badgeColorColumns {
+		wantOrder[i] = g.loc.badgeColorLabel(col.Key)
+	}
+	rowWidth := func(row []badgeEntry) float64 {
+		left := row[0].rect.X
+		right := row[len(row)-1].rect.X + row[len(row)-1].rect.W
+		return right - left
+	}
+	byLabel := make(map[string][]badgeEntry, len(badgeColorColumns))
+	for _, row := range rows {
+		if len(row) != len(badgeColorColumns) {
+			t.Fatalf("matrix row at y=%.2f has %d badges, want %d", row[0].rect.Y, len(row), len(badgeColorColumns))
+		}
+		for i, entry := range row {
+			if entry.label != wantOrder[i] {
+				t.Errorf("row y=%.2f column %d label = %q, want %q", row[0].rect.Y, i, entry.label, wantOrder[i])
+			}
+			if i > 0 {
+				gap := entry.rect.X - (row[i-1].rect.X + row[i-1].rect.W)
+				if math.Abs(gap-4) > 0.01 {
+					t.Errorf("row y=%.2f column gap %d = %.2f, want 4", row[0].rect.Y, i, gap)
+				}
+			}
+			byLabel[entry.label] = append(byLabel[entry.label], entry)
+		}
+	}
+	firstRowWidth := rowWidth(rows[0])
+	firstRowX := rows[0][0].rect.X
+	for i, row := range rows[1:] {
+		if w := rowWidth(row); math.Abs(w-firstRowWidth) > 0.01 {
+			t.Errorf("row %d width = %.2f, want %.2f (filled row)", i+1, w, firstRowWidth)
+		}
+		if math.Abs(row[0].rect.X-firstRowX) > 0.01 {
+			t.Errorf("row %d first badge X = %.2f, want %.2f", i+1, row[0].rect.X, firstRowX)
+		}
+	}
+	for _, col := range badgeColorColumns {
+		label := g.loc.badgeColorLabel(col.Key)
+		colEntries := byLabel[label]
+		if len(colEntries) != len(badgeAppearanceRows) {
+			t.Fatalf("column %q has %d badges, want %d", label, len(colEntries), len(badgeAppearanceRows))
+		}
+		first := colEntries[0]
+		for _, entry := range colEntries[1:] {
+			if math.Abs(entry.rect.W-first.rect.W) > 0.01 {
+				t.Errorf("column %q width = %.2f, want %.2f (filled row)", label, entry.rect.W, first.rect.W)
+			}
+			if math.Abs(entry.rect.X-first.rect.X) > 0.01 {
+				t.Errorf("column %q X = %.2f, want %.2f (filled row)", label, entry.rect.X, first.rect.X)
+			}
+			if math.Abs(entry.rect.H-first.rect.H) > 0.01 {
+				t.Errorf("column %q height = %.2f, want %.2f", label, entry.rect.H, first.rect.H)
+			}
+		}
 	}
 }
 

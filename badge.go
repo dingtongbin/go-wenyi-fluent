@@ -154,14 +154,12 @@ func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtime
 		radius = RadiusNone
 	}
 	bg, fg, border := badgeColors(p, props.Appearance, props.Color)
+	// Every appearance reserves the same 1px border slot. Filled, ghost and
+	// Important tint badges use a transparent border color instead of a zero
+	// border width, so identical labels keep identical border-box dimensions
+	// across every appearance and color (matching Fluent's layout-neutral
+	// ::after border).
 	borderWidth := metrics.BorderWidth
-	if props.Appearance == BadgeFilled || props.Appearance == BadgeGhost || props.Appearance == "" {
-		borderWidth = 0
-		border = clearStroke
-	}
-	if props.Appearance == BadgeTint && props.Color == BadgeImportant {
-		borderWidth = 0
-	}
 	rowStyle := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).

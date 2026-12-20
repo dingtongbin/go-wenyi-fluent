@@ -726,6 +726,426 @@ func TestBadgeDividerCardFieldInfoBar(t *testing.T) {
 	}
 }
 
+func TestBadgeAppearanceGeometryInvariant(t *testing.T) {
+	app := newTestApp(t, 1100, 520)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 1100, 520)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(16), fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+
+	appearances := []struct {
+		key        string
+		appearance fluent.BadgeAppearance
+	}{
+		{"default", ""},
+		{"filled", fluent.BadgeFilled},
+		{"tint", fluent.BadgeTint},
+		{"outline", fluent.BadgeOutline},
+		{"ghost", fluent.BadgeGhost},
+	}
+	colors := []struct {
+		key   string
+		color fluent.BadgeColor
+	}{
+		{"default", ""},
+		{"brand", fluent.BadgeBrand},
+		{"danger", fluent.BadgeDanger},
+		{"success", fluent.BadgeSuccess},
+		{"warning", fluent.BadgeWarning},
+		{"important", fluent.BadgeImportant},
+		{"informative", fluent.BadgeInformative},
+		{"severe", fluent.BadgeSevere},
+		{"subtle", fluent.BadgeSubtle},
+	}
+	elements := make(map[string]*wenyi.Element)
+	for _, ac := range appearances {
+		row := kit.Row(col, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
+		for _, cc := range colors {
+			opts := make([]fluent.BadgeOption, 0, 2)
+			if ac.appearance != "" {
+				opts = append(opts, ac.appearance)
+			}
+			if cc.color != "" {
+				opts = append(opts, cc.color)
+			}
+			el := kit.Badge(row, "New", opts...)
+			name := "badge." + ac.key + "." + cc.key
+			if err := el.SetDebugName(name); err != nil {
+				t.Fatalf("SetDebugName(%s): %v", name, err)
+			}
+			elements[name] = el
+		}
+	}
+	commit(t, win)
+	if err := col.Err(); err != nil {
+		t.Fatalf("layout errors: %v", err)
+	}
+
+	base := layoutOf(t, elements["badge.default.default"])
+	if base.H != 20 {
+		t.Fatalf("badge height = %v, want 20", base.H)
+	}
+	tree := readTree(t, win)
+	byName := namedTreeNodes(tree)
+	index := badgeTreeIndex(tree)
+	for _, ac := range appearances {
+		for _, cc := range colors {
+			name := "badge." + ac.key + "." + cc.key
+			el := elements[name]
+			rect := layoutOf(t, el)
+			if !near(float64(rect.W), float64(base.W), 0.01) {
+				t.Errorf("%s width = %v, want %v (same label across appearances/colors)", name, rect.W, base.W)
+			}
+			if !near(float64(rect.H), 20, 0.01) {
+				t.Errorf("%s height = %v, want 20", name, rect.H)
+			}
+			node := byName[name]
+			if node == nil {
+				t.Fatalf("tree missing badge %s", name)
+			}
+			assertBadgeBorderSlot(t, name, node)
+			radius := badgeStyleNumbers(node, "border_radius")
+			if len(radius) != 4 || !near(radius[0], 10, 0.01) || !near(radius[1], 10, 0.01) ||
+				!near(radius[2], 10, 0.01) || !near(radius[3], 10, 0.01) {
+				t.Errorf("%s border radius = %v, want circular 10", name, radius)
+			}
+			padding := badgeStyleNumbers(node, "padding")
+			if len(padding) != 4 || padding[0] != 0 || padding[1] != 6 || padding[2] != 0 || padding[3] != 6 {
+				t.Errorf("%s padding = %v, want [0 6 0 6]", name, padding)
+			}
+			border := styleColor(node, "border_color")
+			transparentBorder := ac.key == "filled" || ac.key == "ghost" || ac.key == "default" ||
+				(ac.key == "tint" && cc.key == "important")
+			if transparentBorder && border.A != 0 {
+				t.Errorf("%s border color = %+v, want transparent reserved slot", name, border)
+			}
+			if !transparentBorder && border.A == 0 {
+				t.Errorf("%s visible border color = %+v, want a token stroke", name, border)
+			}
+			if ac.key == "tint" && cc.key == "brand" && border != p.BrandStroke2 {
+				t.Errorf("%s border color = %+v, want BrandStroke2 %+v", name, border, p.BrandStroke2)
+			}
+			if ac.key == "outline" && cc.key == "brand" && border != p.BrandStroke1 {
+				t.Errorf("%s border color = %+v, want BrandStroke1 %+v", name, border, p.BrandStroke1)
+			}
+			if ac.key == "outline" && cc.key == "important" && border != p.StrokeAccessible {
+				t.Errorf("%s border color = %+v, want StrokeAccessible %+v", name, border, p.StrokeAccessible)
+			}
+			texts := badgeDescendantTextRects(index, badgeTreeID(node))
+			if len(texts) != 1 {
+				t.Fatalf("%s text nodes = %d, want 1", name, len(texts))
+			}
+			assertContentCentered(t, name, rect, texts)
+			if !near(float64(texts[0].X-rect.X), 7, 0.01) {
+				t.Errorf("%s label X offset = %v, want 7 (1px border + 6px padding)", name, texts[0].X-rect.X)
+			}
+		}
+	}
+}
+
+func TestBadgeSizesShapesAndIconGeometry(t *testing.T) {
+	app := newTestApp(t, 1100, 760)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 1100, 760)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(16), fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+
+	appearances := []struct {
+		key        string
+		appearance fluent.BadgeAppearance
+	}{
+		{"filled", fluent.BadgeFilled},
+		{"tint", fluent.BadgeTint},
+		{"outline", fluent.BadgeOutline},
+		{"ghost", fluent.BadgeGhost},
+	}
+	sizes := []struct {
+		key    string
+		size   fluent.Size
+		height float32
+	}{
+		{"small", fluent.SizeSmall, 16},
+		{"medium", "", 20},
+		{"large", fluent.SizeLarge, 24},
+		{"xl", fluent.SizeExtraLarge, 32},
+	}
+	caseEls := make(map[string]*wenyi.Element)
+	addCase := func(parent *wenyi.Element, text, name string, opts ...fluent.BadgeOption) *wenyi.Element {
+		el := kit.Badge(parent, text, opts...)
+		if err := el.SetDebugName(name); err != nil {
+			t.Fatalf("SetDebugName(%s): %v", name, err)
+		}
+		caseEls[name] = el
+		return el
+	}
+
+	sizeRows := make(map[string]map[string]*wenyi.Element)
+	for _, sc := range sizes {
+		row := kit.Row(col, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
+		sizeRows[sc.key] = make(map[string]*wenyi.Element)
+		for _, ac := range appearances {
+			opts := []fluent.BadgeOption{fluent.BadgeImportant, ac.appearance}
+			if sc.size != "" {
+				opts = append([]fluent.BadgeOption{sc.size}, opts...)
+			}
+			name := "size." + sc.key + "." + ac.key
+			sizeRows[sc.key][ac.key] = addCase(row, "New", name, opts...)
+		}
+	}
+
+	shapes := []struct {
+		key   string
+		shape fluent.BadgeShape
+	}{
+		{"circular", ""},
+		{"rounded", fluent.BadgeRounded},
+		{"square", fluent.BadgeSquare},
+	}
+	shapeSizes := []struct {
+		key      string
+		size     fluent.Size
+		height   float32
+		circular float32
+		rounded  float32
+	}{
+		{"small", fluent.SizeSmall, 16, 8, fluent.RadiusSmall},
+		{"medium", "", 20, 10, fluent.RadiusMedium},
+	}
+	radiusByName := make(map[string]float32)
+	for _, sh := range shapes {
+		for _, ss := range shapeSizes {
+			row := kit.Row(col, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
+			wantRadius := ss.circular
+			if sh.key == "rounded" {
+				wantRadius = ss.rounded
+			} else if sh.key == "square" {
+				wantRadius = 0
+			}
+			for _, ac := range appearances {
+				opts := []fluent.BadgeOption{fluent.BadgeBrand, ac.appearance}
+				if ss.size != "" {
+					opts = append([]fluent.BadgeOption{ss.size}, opts...)
+				}
+				if sh.shape != "" {
+					opts = append(opts, sh.shape)
+				}
+				name := "shape." + sh.key + "." + ss.key + "." + ac.key
+				addCase(row, "New", name, opts...)
+				radiusByName[name] = wantRadius
+			}
+		}
+	}
+
+	iconModes := []struct {
+		key      string
+		text     string
+		icon     fluent.IconName
+		wantText int
+	}{
+		{"label", "New", fluent.IconCheckmark, 2},
+		{"icon", "", fluent.IconCheckmark, 1},
+	}
+	iconRows := make(map[string]map[string]*wenyi.Element)
+	for _, mode := range iconModes {
+		row := kit.Row(col, fluent.Gap(fluent.SpacingXS), fluent.AlignItems(wenyi.AlignCenter))
+		iconRows[mode.key] = make(map[string]*wenyi.Element)
+		for _, ac := range appearances {
+			opts := []fluent.BadgeOption{fluent.BadgeBrand, ac.appearance, fluent.Icon(mode.icon)}
+			name := "icon." + mode.key + "." + ac.key
+			iconRows[mode.key][ac.key] = addCase(row, mode.text, name, opts...)
+		}
+	}
+
+	commit(t, win)
+	if err := col.Err(); err != nil {
+		t.Fatalf("layout errors: %v", err)
+	}
+	tree := readTree(t, win)
+	byName := namedTreeNodes(tree)
+	index := badgeTreeIndex(tree)
+
+	for _, sc := range sizes {
+		base := layoutOf(t, sizeRows[sc.key]["filled"])
+		for _, ac := range appearances {
+			name := "size." + sc.key + "." + ac.key
+			rect := layoutOf(t, sizeRows[sc.key][ac.key])
+			if !near(float64(rect.W), float64(base.W), 0.01) {
+				t.Errorf("%s width = %v, want %v", name, rect.W, base.W)
+			}
+			if !near(float64(rect.H), float64(sc.height), 0.01) {
+				t.Errorf("%s height = %v, want %v", name, rect.H, sc.height)
+			}
+			node := byName[name]
+			if node == nil {
+				t.Fatalf("tree missing badge %s", name)
+			}
+			assertBadgeBorderSlot(t, name, node)
+			assertContentCentered(t, name, rect, badgeDescendantTextRects(index, badgeTreeID(node)))
+		}
+	}
+
+	for _, sh := range shapes {
+		for _, ss := range shapeSizes {
+			base := layoutOf(t, caseEls["shape."+sh.key+"."+ss.key+".filled"])
+			for _, ac := range appearances {
+				name := "shape." + sh.key + "." + ss.key + "." + ac.key
+				rect := layoutOf(t, caseEls[name])
+				if !near(float64(rect.W), float64(base.W), 0.01) {
+					t.Errorf("%s width = %v, want %v", name, rect.W, base.W)
+				}
+				if !near(float64(rect.H), float64(ss.height), 0.01) {
+					t.Errorf("%s height = %v, want %v", name, rect.H, ss.height)
+				}
+				node := byName[name]
+				if node == nil {
+					t.Fatalf("tree missing badge %s", name)
+				}
+				assertBadgeBorderSlot(t, name, node)
+				wantRadius := radiusByName[name]
+				radius := badgeStyleNumbers(node, "border_radius")
+				if len(radius) != 4 {
+					t.Fatalf("%s border radius = %v, want 4 corners", name, radius)
+				}
+				for i, r := range radius {
+					if !near(r, float64(wantRadius), 0.01) {
+						t.Errorf("%s corner %d radius = %v, want %v", name, i, r, wantRadius)
+					}
+				}
+				assertContentCentered(t, name, rect, badgeDescendantTextRects(index, badgeTreeID(node)))
+			}
+		}
+	}
+
+	for _, mode := range iconModes {
+		base := layoutOf(t, iconRows[mode.key]["filled"])
+		for _, ac := range appearances {
+			name := "icon." + mode.key + "." + ac.key
+			rect := layoutOf(t, iconRows[mode.key][ac.key])
+			if !near(float64(rect.W), float64(base.W), 0.01) {
+				t.Errorf("%s width = %v, want %v", name, rect.W, base.W)
+			}
+			if !near(float64(rect.H), 20, 0.01) {
+				t.Errorf("%s height = %v, want 20", name, rect.H)
+			}
+			node := byName[name]
+			if node == nil {
+				t.Fatalf("tree missing badge %s", name)
+			}
+			assertBadgeBorderSlot(t, name, node)
+			texts := badgeDescendantTextRects(index, badgeTreeID(node))
+			if len(texts) != mode.wantText {
+				t.Errorf("%s content nodes = %d, want %d", name, len(texts), mode.wantText)
+			}
+			assertContentCentered(t, name, rect, texts)
+		}
+	}
+}
+
+func assertBadgeBorderSlot(t *testing.T, name string, node map[string]any) {
+	t.Helper()
+	widths := badgeStyleNumbers(node, "border_width")
+	if len(widths) != 4 || widths[0] != 1 || widths[1] != 1 || widths[2] != 1 || widths[3] != 1 {
+		t.Errorf("%s border width = %v, want [1 1 1 1] reserved slot", name, widths)
+	}
+}
+
+func assertContentCentered(t *testing.T, name string, rect wenyi.Rect, content []wenyi.Rect) {
+	t.Helper()
+	if len(content) == 0 {
+		t.Errorf("%s has no content nodes", name)
+		return
+	}
+	x0, y0 := content[0].X, content[0].Y
+	x1, y1 := content[0].X+content[0].W, content[0].Y+content[0].H
+	for _, r := range content[1:] {
+		if r.X < x0 {
+			x0 = r.X
+		}
+		if r.Y < y0 {
+			y0 = r.Y
+		}
+		if r.X+r.W > x1 {
+			x1 = r.X + r.W
+		}
+		if r.Y+r.H > y1 {
+			y1 = r.Y + r.H
+		}
+	}
+	if !near(float64((x0+x1)/2), float64(rect.X+rect.W/2), 0.75) {
+		t.Errorf("%s content center X = %v, badge center X = %v", name, (x0+x1)/2, rect.X+rect.W/2)
+	}
+	if !near(float64((y0+y1)/2), float64(rect.Y+rect.H/2), 0.75) {
+		t.Errorf("%s content center Y = %v, badge center Y = %v", name, (y0+y1)/2, rect.Y+rect.H/2)
+	}
+}
+
+func namedTreeNodes(tree *dumpTree) map[string]map[string]any {
+	out := make(map[string]map[string]any)
+	for _, n := range tree.Nodes {
+		if name, _ := n["debug_name"].(string); name != "" {
+			out[name] = n
+		}
+	}
+	return out
+}
+
+func badgeStyleNumbers(n map[string]any, field string) []float64 {
+	style, _ := n["style"].(map[string]any)
+	raw, _ := style[field].([]any)
+	out := make([]float64, len(raw))
+	for i, v := range raw {
+		out[i], _ = v.(float64)
+	}
+	return out
+}
+
+func badgeTreeID(n map[string]any) uint64 {
+	id, _ := n["id"].(float64)
+	return uint64(id)
+}
+
+func badgeTreeIndex(tree *dumpTree) map[uint64]map[string]any {
+	out := make(map[uint64]map[string]any, len(tree.Nodes))
+	for _, n := range tree.Nodes {
+		if id, ok := n["id"].(float64); ok {
+			out[uint64(id)] = n
+		}
+	}
+	return out
+}
+
+func badgeDescendantTextRects(index map[uint64]map[string]any, root uint64) []wenyi.Rect {
+	var out []wenyi.Rect
+	var visit func(uint64)
+	visit = func(id uint64) {
+		n := index[id]
+		if n == nil {
+			return
+		}
+		if n["kind"] == "text" {
+			if text, _ := n["text"].(string); text != "" {
+				out = append(out, nodeLayout(n))
+			}
+		}
+		children, _ := n["children"].([]any)
+		for _, raw := range children {
+			if cid, ok := raw.(float64); ok {
+				visit(uint64(cid))
+			}
+		}
+	}
+	visit(root)
+	return out
+}
+
 func TestTabsLazyPanelsAndController(t *testing.T) {
 	app := newTestApp(t, 600, 360)
 	kit := fluent.New()
