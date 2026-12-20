@@ -8,8 +8,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 func newRuntimeKitApp(t *testing.T) (*wenyi.App, *wenyi.Runtime, *wenyi.Window, *fluent.Kit, *fluent.RuntimeComponents) {

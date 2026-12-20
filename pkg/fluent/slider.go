@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // SliderProps configures k.Slider and the registered "<namespace>.slider"
 // factory. A zero Max/Min pair defaults to 0..100 with step 1.

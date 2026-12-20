@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // CardProps configures k.Card and the registered "<namespace>.card" factory.
 // Direct callers add children to the returned container.

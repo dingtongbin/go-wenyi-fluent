@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/dingtongbin/go-wenyi"
 	"github.com/dingtongbin/go-wenyi/config"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 const galleryConfigEnvPrefix = "WENYI_GALLERY_"

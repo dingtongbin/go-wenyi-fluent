@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // buttonCoreGap is the gap the public core injects between a native Button's
 // internal label slot and additional child nodes when no explicit gap is set.

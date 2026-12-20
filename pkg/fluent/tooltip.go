@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // TooltipProps configures k.Tooltip and the registered "<namespace>.tooltip"
 // factory.

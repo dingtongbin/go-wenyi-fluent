@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // clearFill is a fully transparent fill with alpha 1/255. The public core's
 // Button intrinsic style replaces a background whose alpha is exactly zero

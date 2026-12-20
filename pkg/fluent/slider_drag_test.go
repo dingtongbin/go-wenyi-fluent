@@ -5,8 +5,8 @@ package fluent_test
 import (
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 func TestSliderDragThroughCanvasOverlay(t *testing.T) {

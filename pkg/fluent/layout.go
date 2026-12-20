@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // StackProps configures k.Row and k.Column (and their registered factories
 // "<namespace>.row" and "<namespace>.column").

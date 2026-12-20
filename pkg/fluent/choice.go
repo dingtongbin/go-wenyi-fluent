@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // Core intrinsic choice indicator sizes from the public component runtime.
 // The public API does not expose these nodes directly; overlays size their

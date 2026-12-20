@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // FieldProps configures k.Field and the registered "<namespace>.field"
 // factory. Control is invoked with the control-slot column so the caller can

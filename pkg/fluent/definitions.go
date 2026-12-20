@@ -5,7 +5,7 @@ package fluent
 import (
 	"fmt"
 
-	"github.com/dingtongbin/go-wenyi"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 // componentNames lists the component suffixes registered by the Fluent kit.

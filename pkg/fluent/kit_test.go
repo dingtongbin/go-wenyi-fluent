@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 func TestKitIdentityAndOptions(t *testing.T) {

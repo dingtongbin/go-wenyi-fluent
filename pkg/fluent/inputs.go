@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // TextBoxProps configures k.TextBox and the registered "<namespace>.textbox"
 // factory. The direct method's value argument wins when non-empty.

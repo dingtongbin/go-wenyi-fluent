@@ -7,8 +7,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 const progressOverlayMaskBleed = float32(2)

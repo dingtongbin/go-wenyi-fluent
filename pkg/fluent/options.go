@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // Size is the shared WinUI 3 / Fluent control size token (small, medium,
 // large). The shared control ramp is 24/32/40px for Buttons, TextBoxes,

@@ -23,7 +23,7 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/dingtongbin/go-wenyi"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 // DefaultNamespace is the component namespace used when WithNamespace is not

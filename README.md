@@ -1,8 +1,8 @@
 # go-wenyi-fluent
 
 A modern **WinUI 3 / Microsoft Fluent 2** component kit for
-[`github.com/dingtongbin/go-wenyi`](https://github.com/dingtongbin/go-wenyi), the
-public Go binding for the wenyi GUI runtime. It is a standalone, independent Go module
+[`github.com/dingtongbin/go-wenyi/pkg/wenyi`](https://github.com/dingtongbin/go-wenyi),
+the public Go binding for the wenyi GUI runtime. It is a standalone, independent Go module
 (`github.com/dingtongbin/go-wenyi-fluent`, package `fluent` at `pkg/fluent`,
 imported as `github.com/dingtongbin/go-wenyi-fluent/pkg/fluent`) built **only**
 on the public Go API of `go-wenyi`.
@@ -122,7 +122,7 @@ notes).
 package main
 
 import (
-    "github.com/dingtongbin/go-wenyi"
+    "github.com/dingtongbin/go-wenyi/pkg/wenyi"
     fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 )
 

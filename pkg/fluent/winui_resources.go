@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // WinUIResources carries the resolved Windows 11 WinUI 3 theme resource colors
 // used for surface, chrome and severity brushes. They are derived explicitly

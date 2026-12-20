@@ -5,7 +5,7 @@ package fluent
 import (
 	"math"
 
-	"github.com/dingtongbin/go-wenyi"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 // SpinnerProps configures k.Spinner and the registered "<namespace>.spinner"

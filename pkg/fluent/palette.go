@@ -4,7 +4,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // Palette is an explicit, immutable-by-convention set of resolved official Fluent 2
 // (Fluent UI React v9, webLightTheme/webDarkTheme) color tokens. A Palette value is

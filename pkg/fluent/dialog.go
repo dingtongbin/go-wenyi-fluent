@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // DialogProps configures k.ContentDialog and the registered
 // "<namespace>.dialog" factory.

@@ -5,7 +5,7 @@ package fluent
 import (
 	"math"
 
-	"github.com/dingtongbin/go-wenyi"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 // Canvas overlay primitives. The overlays draw official Fluent 2 accent

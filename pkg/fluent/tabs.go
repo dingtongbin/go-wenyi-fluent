@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // TabItem describes one tab: its label, optional leading icon name/glyph and a
 // content builder invoked once with the tab's content panel column.

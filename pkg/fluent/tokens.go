@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // Official Fluent 2 global radius tokens, in logical pixels.
 // Source: microsoft/fluentui packages/tokens/src/global/borderRadius.ts

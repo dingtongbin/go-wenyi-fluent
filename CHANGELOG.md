@@ -21,3 +21,5 @@ All notable user-visible changes are documented here.
   identical labels keep identical outer dimensions and matrix columns align.
 - Runtime-driven `examples/fluent-gallery` with config/i18n integration,
   headless captures, tree dumps and deterministic light/dark/DPI tests.
+- Public package, tests and fixtures organized under `pkg/fluent`; imports
+  follow the `go-wenyi` public package at `github.com/dingtongbin/go-wenyi/pkg/wenyi`.

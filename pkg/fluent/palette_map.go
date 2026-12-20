@@ -4,7 +4,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // paletteTokenValues maps official @fluentui/tokens names to the Palette field that
 // carries them. Tests use it to verify every field against the resolved reference JSON.

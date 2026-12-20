@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 type winUIResourcesRef struct {

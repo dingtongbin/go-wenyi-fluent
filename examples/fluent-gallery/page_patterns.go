@@ -5,8 +5,8 @@ package main
 import (
 	"math"
 
-	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 // ---- Form pattern ----------------------------------------------------------

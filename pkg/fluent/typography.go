@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // TextRole names one of the official Fluent 2 typography roles from
 // @fluentui/tokens typographyStyles (packages/tokens/src/global/typographyStyles.ts).

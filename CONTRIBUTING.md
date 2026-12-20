@@ -1,7 +1,7 @@
 # Contributing
 
 go-wenyi-fluent is an independent Fluent 2 / WinUI 3 component kit built only
-on the public [`github.com/dingtongbin/go-wenyi`](https://github.com/dingtongbin/go-wenyi)
+on the public [`github.com/dingtongbin/go-wenyi/pkg/wenyi`](https://github.com/dingtongbin/go-wenyi)
 API and the public wenyi C ABI. It does not import private headers, bypass
 `go-wenyi`, or implement a second UI runtime.
 

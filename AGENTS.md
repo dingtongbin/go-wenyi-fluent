@@ -40,8 +40,9 @@ bundle and prohibited shortcuts.
 ## Public invariants
 
 - go-wenyi-fluent is an external component kit built only on the public
-  `github.com/dingtongbin/go-wenyi` API. Never import `internal/cabi` or private
-  wenyi headers and never call raw C ABI symbols directly from the kit.
+  `github.com/dingtongbin/go-wenyi/pkg/wenyi` API. Never import `internal/cabi`
+  or private wenyi headers and never call raw C ABI symbols directly from the
+  kit.
 - All scene, layout, paint, event, commit, window and application-runtime
   mechanics are owned by the native wenyi library and the `go-wenyi` binding.
   Do not implement a second state graph, router, scheduler or component

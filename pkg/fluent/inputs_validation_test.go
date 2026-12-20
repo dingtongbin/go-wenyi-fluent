@@ -5,8 +5,8 @@ package fluent_test
 import (
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 func iconRegion(t *testing.T, el *wenyi.Element) wenyi.Rect {

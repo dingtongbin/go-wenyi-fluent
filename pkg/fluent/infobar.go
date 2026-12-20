@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // InfoBarProps configures k.InfoBar and the registered "<namespace>.infobar"
 // factory.

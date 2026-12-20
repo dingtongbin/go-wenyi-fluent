@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // DividerProps configures k.Divider and the registered "<namespace>.divider"
 // factory. The native wenyi.Divider intrinsic size spans the full available

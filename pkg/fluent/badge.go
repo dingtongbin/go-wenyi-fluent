@@ -2,7 +2,7 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi"
+import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
 // BadgeProps configures k.Badge and the registered "<namespace>.badge" factory.
 type BadgeProps struct {

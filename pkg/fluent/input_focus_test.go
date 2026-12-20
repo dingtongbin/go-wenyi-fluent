@@ -5,8 +5,8 @@ package fluent_test
 import (
 	"testing"
 
-	"github.com/dingtongbin/go-wenyi"
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
 // assertInputEdges verifies the uniform 1px outline on top/left/right and the
