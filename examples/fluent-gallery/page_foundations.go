@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/dingtongbin/go-wenyi"
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 )
 
 func hexColor(c wenyi.Color) string {

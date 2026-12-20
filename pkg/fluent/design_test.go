@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/dingtongbin/go-wenyi"
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 )
 
 func expectedIconText(kit *fluent.Kit, name fluent.IconName, fallback string) string {

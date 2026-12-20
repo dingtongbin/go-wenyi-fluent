@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/dingtongbin/go-wenyi"
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 )
 
 func newRuntimeKitApp(t *testing.T) (*wenyi.App, *wenyi.Runtime, *wenyi.Window, *fluent.Kit, *fluent.RuntimeComponents) {

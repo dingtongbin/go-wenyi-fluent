@@ -38,7 +38,7 @@ issue first. See [GOVERNANCE.md](GOVERNANCE.md) for the decision process.
    `go-wenyi`'s `purego` loader.
 6. Do not commit Microsoft font binaries, borrowed icon assets or local
    captures. Third-party token references and their MIT provenance are recorded
-   in `testdata/README.md` and `NOTICE`.
+   in `pkg/fluent/testdata/README.md` and `NOTICE`.
 7. Do not add build outputs, local notes, staged binaries or internal
    development documents to a pull request.
 8. Keep comments and documentation in English; all Go source files carry an
@@ -93,7 +93,7 @@ real-device evidence where required.
 - Follow standard Go formatting (`gofmt`) and keep `go vet ./...` clean.
 - Resolve every geometry, spacing, radius and state color from explicit
   `Design`/`Metrics`/recipe values; avoid per-component magic numbers.
-- Preserve palette/token drift tests against `testdata/` and `docs/fluent-design.md`.
+- Preserve palette/token drift tests against `pkg/fluent/testdata/` and `docs/fluent-design.md`.
 - Keep Canvas overlays paint-only and mask native indicators with the declared
   surface bleed; never use private renderer access.
 - Do not hide errors or panic across native callback boundaries.
@@ -105,4 +105,4 @@ real-device evidence where required.
 Contributions are licensed under the Apache License 2.0. See
 [LICENSE](LICENSE) and [NOTICE](NOTICE). Fluent 2 token and WinUI 3 resource
 reference values are derived from Microsoft open-source projects under the MIT
-license; see `testdata/README.md`.
+license; see `pkg/fluent/testdata/README.md`.

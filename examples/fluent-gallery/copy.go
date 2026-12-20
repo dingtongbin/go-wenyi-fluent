@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	fluent "github.com/dingtongbin/go-wenyi-fluent"
+	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 )
 
 // This file owns the structural gallery catalog only: section IDs, icon

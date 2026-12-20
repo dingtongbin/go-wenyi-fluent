@@ -51,8 +51,9 @@ unsupported and are not implied by a Windows pass.
 
 ## Compatibility
 
-The public Go package `github.com/dingtongbin/go-wenyi-fluent` (package
-`fluent`) follows Semantic Versioning once a release line is established. It
+The public Go package `github.com/dingtongbin/go-wenyi-fluent/pkg/fluent`
+(package `fluent`) follows Semantic Versioning once a release line is
+established. It
 is an independent external component kit built only on the public `go-wenyi`
 API; private headers, internal packages, resolution fixtures and raw C ABI
 declarations are not public contracts. Pre-1.0 releases may still make
