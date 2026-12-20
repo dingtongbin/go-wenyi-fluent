@@ -550,16 +550,13 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
       wrapped). Seeding uses `AppendItem` per row and edits use `SetItemText`,
       so large-list row data setup is Go-call-per-item while layout/render
       virtualization stays in the native List.
-    - **Long-list core blocker:** the native List materializer caps
-      materialization at `kMaxMaterializedRows = 256`
-      (`src/core/component_abi.cpp:2107`) and `RefreshList` computes
-      `bounded_count = min(item_count, 256)` then only materializes when
-      `first < bounded_count` (`:2237-2240`). A 1000-row list therefore reports
-      `ItemCount`/`MaxOffset` and scrolls its offset correctly, but scrolling
-      to index 500 materializes no row nodes (blank viewport); indexes below
-      256 materialize and scroll normally. The kit's 1000-row smoke test stays
-      inside the supported materialization window and documents this core
-      limit rather than hiding it in a demo.
+    - **Long-list retention window:** the native List materializer retains at
+      most `kMaxMaterializedRows = 256` rows relative to the first visible row
+      (`src/core/component_abi.cpp:2237-2243` after the wenyi issue #6 fix).
+      A 1000-row list reports correct `ItemCount`/`MaxOffset` and materializes
+      the visible window when scrolled to row 500; the kit's large-list smoke
+      test asserts row 500 materializes while offscreen rows stay unmaterialized
+      so memory remains bounded.
 
 ## 5. Verification
 

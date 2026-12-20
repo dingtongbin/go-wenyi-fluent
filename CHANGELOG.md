@@ -27,8 +27,9 @@ All notable user-visible changes are documented here.
   `Items`/`SelectItem`/`OnSelect`/`ItemHeight` options, public List element
   mutation/selection methods, host hover/pressed/focus state styles, and
   documented base List limitations (plain fixed-height text rows, no per-row
-  selected/hover fill, no public Go data-provider wrapper, 256-row core
-  materialization window).
+  selected/hover fill, no public Go data-provider wrapper; the core retains a
+  bounded visible-row window and materializes rows after scrolling past the
+  first window).
 - Runtime-driven `examples/fluent-gallery` with config/i18n integration,
   headless captures, tree dumps and deterministic light/dark/DPI tests.
 - Public package, tests and fixtures organized under `pkg/fluent`; imports

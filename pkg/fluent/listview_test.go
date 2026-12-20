@@ -428,18 +428,18 @@ func TestListViewRegistryAndLargeListVirtualization(t *testing.T) {
 	if tree.findTextNode("entry-0100") != nil {
 		t.Errorf("large list materialized an offscreen row before scrolling")
 	}
-	// The public core's List materializer bounds its window to 256 rows, so
-	// this scroll targets a row inside that supported window.
-	if err := large.ScrollTo(100 * 32); err != nil {
+	// Scroll beyond the first 256-row retention window; the core must
+	// materialize the visible window relative to the first visible row.
+	if err := large.ScrollTo(500 * 32); err != nil {
 		t.Fatalf("ScrollTo: %v", err)
 	}
 	commit(t, win)
-	if off := large.Offset(); off < 100*32-1 || off > 100*32+1 {
-		t.Errorf("large list offset = %v, want %v", off, 100*32)
+	if off := large.Offset(); off < 500*32-1 || off > 500*32+1 {
+		t.Errorf("large list offset = %v, want %v", off, 500*32)
 	}
 	tree = readTree(t, win)
-	if tree.findTextNode("entry-0100") == nil {
-		t.Errorf("large list did not materialize entry-0100 after ScrollTo")
+	if tree.findTextNode("entry-0500") == nil {
+		t.Errorf("large list did not materialize entry-0500 after ScrollTo past 256")
 	}
 	if tree.findTextNode("entry-0000") != nil {
 		t.Errorf("large list kept the offscreen first row after ScrollTo")

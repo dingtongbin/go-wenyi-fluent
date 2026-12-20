@@ -484,10 +484,10 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   (28/32/36px kit density ramp, core 8px horizontal row padding), selection is
   by index/event with no per-row selected/hover fill, and the public Go binding
   exposes no data/text provider or batch item setter. Host hover/pressed/focus
-  state styles are applied to the list surface, not individual rows. The
-  current core materializer bounds its window to 256 rows and does not
-  materialize row index >= 256, so lists longer than that show blank rows past
-  the supported window; see `docs/fluent-design.md` §4.
+  state styles are applied to the list surface, not individual rows. The core
+  materializer retains a bounded window relative to the first visible row, so
+  long lists materialize visible rows after scrolling past the retention window
+  (regression covered at row 500); see `docs/fluent-design.md` §4.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
