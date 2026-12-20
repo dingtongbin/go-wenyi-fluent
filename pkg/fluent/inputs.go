@@ -256,6 +256,7 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
 	_ = el.SetPressedStyle(base.BorderColor(colors.Pressed.Border))
+	_ = el.SetFocusStyle(base.BorderColor(focusColor))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)
@@ -361,6 +362,7 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 
 	_ = el.SetHoverStyle(base.BorderColor(hoverColor))
 	_ = el.SetPressedStyle(base.BorderColor(states.Pressed.Border))
+	_ = el.SetFocusStyle(base.BorderColor(focusColor))
 	_ = el.SetDisabledStyle(base.Background(states.Disabled.Background).BorderColor(states.Disabled.Border))
 	if props.Disabled {
 		_ = el.SetEnabled(false)

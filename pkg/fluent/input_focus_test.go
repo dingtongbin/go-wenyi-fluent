@@ -10,7 +10,8 @@ import (
 )
 
 // assertInputEdges verifies the uniform 1px outline on top/left/right and the
-// bottom stroke. Focused fields paint a 2px accent only on the bottom edge;
+// bottom stroke. Focused fields paint the entire outline plus the 2px bottom
+// accent in the focus color so the underline visibly meets both side borders;
 // unfocused fields paint a 1px bottom stroke in the state border color.
 func assertInputEdges(t *testing.T, label string, img *bmpImage, r wenyi.Rect, border, accent, background wenyi.Color, focused bool) {
 	t.Helper()
@@ -30,9 +31,13 @@ func assertInputEdges(t *testing.T, label string, img *bmpImage, r wenyi.Rect, b
 		{"left", x0, cy},
 		{"right", x1, cy},
 	}
+	edgeColor := border
+	if focused {
+		edgeColor = accent
+	}
 	for _, edge := range edges {
-		if got := img.at(edge.x, edge.y); !colorNear(got, border, 6) {
-			t.Errorf("%s %s edge = %+v, want uniform border %+v", label, edge.name, got, border)
+		if got := img.at(edge.x, edge.y); !colorNear(got, edgeColor, 6) {
+			t.Errorf("%s %s edge = %+v, want uniform border %+v", label, edge.name, got, edgeColor)
 		}
 	}
 	inner := []struct {
