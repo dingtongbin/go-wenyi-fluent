@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package fluent
+
+// FontSpec lists the system font files loaded into an App during Install, in
+// preference order. The kit never bundles Microsoft font binaries: missing
+// files are skipped and text degrades to the next available face or wenyi's
+// default font.
+type FontSpec struct {
+	// RegularFiles is tried in order for weight 400 (Segoe UI Variable first,
+	// then static Segoe UI).
+	RegularFiles []string
+	// SemiboldFiles is tried in order for weight 600.
+	SemiboldFiles []string
+	// BoldFiles is tried in order for weight 700.
+	BoldFiles []string
+}
+
+// DefaultFontSpec returns the WinUI 3 / Fluent 2 system font preference list:
+// Segoe UI Variable (SegUIVar.ttf) with static Segoe UI fallback.
+func DefaultFontSpec() FontSpec {
+	return FontSpec{
+		RegularFiles:  []string{"SegUIVar.ttf", "segoeui.ttf"},
+		SemiboldFiles: []string{"seguisb.ttf"},
+		BoldFiles:     []string{"segoeuib.ttf"},
+	}
+}
+
+func (f FontSpec) clone() FontSpec {
+	return FontSpec{
+		RegularFiles:  append([]string(nil), f.RegularFiles...),
+		SemiboldFiles: append([]string(nil), f.SemiboldFiles...),
+		BoldFiles:     append([]string(nil), f.BoldFiles...),
+	}
+}
+
+// Design is the explicit, data-driven WinUI 3 / Fluent 2 design-system
+// configuration owned by a Kit: official palette values, the shared metrics
+// ramp, the system icon mapping and the font file preferences. It is copied
+// into each Kit; there is no ambient design, global theme, theme switching or
+// package-global registry. Components derive their geometry, typography,
+// iconography and visual states from the Design of the Kit that built them.
+type Design struct {
+	Palette Palette
+	Metrics Metrics
+	Icons   IconSet
+	Fonts   FontSpec
+}
+
+// WinUIDesign returns the default WinUI 3 / Fluent 2 design for an explicit
+// palette. Start from this value, adjust fields on the copy and pass it to
+// WithDesign or Kit.WithDesign to customize one Kit without touching others.
+func WinUIDesign(p Palette) Design {
+	if p == (Palette{}) {
+		p = LightPalette()
+	}
+	return Design{
+		Palette: p,
+		Metrics: WinUIMetrics(),
+		Icons:   DefaultIconSet(),
+		Fonts:   DefaultFontSpec(),
+	}
+}
+
+// WithPalette returns a copy of the design with a different explicit palette
+// and all other metric/icon/font configuration preserved.
+func (d Design) WithPalette(p Palette) Design {
+	d = d.clone()
+	if p != (Palette{}) {
+		d.Palette = p
+	}
+	return normalizeDesign(d)
+}
+
+// clone deep-copies the reference-typed parts of a Design so a caller's copy
+// can never mutate a Kit's configuration after construction.
+func (d Design) clone() Design {
+	out := d
+	out.Icons = d.Icons.clone()
+	out.Fonts = d.Fonts.clone()
+	return out
+}
+
+// normalizeDesign fills zero sections from the WinUI 3 defaults and clones
+// maps/slices so every Kit owns an isolated configuration value.
+func normalizeDesign(d Design) Design {
+	defaults := WinUIDesign(LightPalette())
+	d = d.clone()
+	if d.Palette == (Palette{}) {
+		d.Palette = LightPalette()
+	}
+	dm := defaults.Metrics
+	if d.Metrics == (Metrics{}) {
+		d.Metrics = dm
+	} else {
+		m := d.Metrics
+		if m.FocusRingWidth <= 0 {
+			m.FocusRingWidth = dm.FocusRingWidth
+		}
+		if m.Button == (ButtonMetrics{}) {
+			m.Button = dm.Button
+		}
+		if m.Input == (InputMetrics{}) {
+			m.Input = dm.Input
+		}
+		if m.TextArea == (TextAreaMetrics{}) {
+			m.TextArea = dm.TextArea
+		}
+		if m.Choice == (ChoiceMetrics{}) {
+			m.Choice = dm.Choice
+		}
+		if m.Switch == (SwitchMetrics{}) {
+			m.Switch = dm.Switch
+		}
+		if m.Slider == (SliderMetrics{}) {
+			m.Slider = dm.Slider
+		}
+		if m.Progress == (ProgressMetrics{}) {
+			m.Progress = dm.Progress
+		}
+		if m.Spinner == (SpinnerMetrics{}) {
+			m.Spinner = dm.Spinner
+		}
+		if m.Badge == (BadgeMetrics{}) {
+			m.Badge = dm.Badge
+		}
+		if m.Card == (CardMetrics{}) {
+			m.Card = dm.Card
+		}
+		if m.Tabs == (TabsMetrics{}) {
+			m.Tabs = dm.Tabs
+		}
+		if m.Field == (FieldMetrics{}) {
+			m.Field = dm.Field
+		}
+		if m.InfoBar == (InfoBarMetrics{}) {
+			m.InfoBar = dm.InfoBar
+		}
+		if m.Dialog == (DialogMetrics{}) {
+			m.Dialog = dm.Dialog
+		}
+		if m.Tooltip == (TooltipMetrics{}) {
+			m.Tooltip = dm.Tooltip
+		}
+		if m.Divider == (DividerMetrics{}) {
+			m.Divider = dm.Divider
+		}
+		d.Metrics = m
+	}
+	if len(d.Icons.Glyphs) == 0 && len(d.Icons.Symbols) == 0 && len(d.Icons.Aliases) == 0 && len(d.Icons.Legacy) == 0 {
+		d.Icons = defaults.Icons
+	} else {
+		if len(d.Icons.Files) == 0 {
+			d.Icons.Files = append([]string(nil), defaults.Icons.Files...)
+		}
+		if d.Icons.Glyphs == nil {
+			d.Icons.Glyphs = make(map[string]rune)
+		}
+		if d.Icons.Symbols == nil {
+			d.Icons.Symbols = make(map[string]string)
+		}
+		if d.Icons.Aliases == nil {
+			d.Icons.Aliases = make(map[string]string)
+		}
+		if d.Icons.Legacy == nil {
+			d.Icons.Legacy = make(map[string]string)
+		}
+	}
+	if len(d.Fonts.RegularFiles) == 0 && len(d.Fonts.SemiboldFiles) == 0 && len(d.Fonts.BoldFiles) == 0 {
+		d.Fonts = defaults.Fonts
+	}
+	return d
+}
+
+// WithDesign sets an explicit design configuration (palette, metrics, icon
+// mapping and font preferences) on a Kit. The value is copied; later changes
+// to caller-owned maps or slices do not affect the Kit.
+func WithDesign(d Design) Option {
+	return func(k *Kit) {
+		if k != nil {
+			k.design = normalizeDesign(d)
+		}
+	}
+}
+
+// Design returns a copy of the explicit design configuration owned by this Kit.
+func (k *Kit) Design() Design {
+	if k == nil {
+		return WinUIDesign(LightPalette())
+	}
+	return k.design.clone()
+}

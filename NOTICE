@@ -1,0 +1,15 @@
+go-wenyi-fluent
+Copyright 2026 dingtongbin
+
+This product is an independent external component kit; it is not part of the
+wenyi repository or an official Microsoft package.
+
+This product includes third-party software and reference data:
+
+- github.com/ebitengine/purego v0.11.3, licensed under the Apache License 2.0.
+- Fluent 2 token and WinUI 3 resource reference values derived from
+  microsoft/fluentui (@fluentui/tokens, MIT) and microsoft/microsoft-ui-xaml
+  (MIT); see testdata/README.md.
+
+Third-party license texts are available in the corresponding module and
+upstream sources.

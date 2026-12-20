@@ -1,0 +1,36 @@
+name: Feature request
+description: Propose a component, design, gallery or public API change.
+title: "[feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read CONTRIBUTING.md before proposing.
+        Significant public Go API, design token or component architecture changes
+        should discuss the problem, Fluent 2/WinUI 3 fidelity target, public
+        go-wenyi API impact and compatibility before implementation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user or developer problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Proposed component, public Go API, design behavior or architecture.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Alternatives considered and why they are insufficient.
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and verification
+      description: Public Go API/design token impact, tests, gallery examples, documentation or performance considerations.

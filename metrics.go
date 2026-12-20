@@ -1,0 +1,596 @@
+// SPDX-License-Identifier: Apache-2.0
+
+package fluent
+
+// Metrics is the explicit, data-driven WinUI 3 / Fluent 2 geometry and
+// typography ramp used by every component in a Kit. Components derive their
+// heights, paddings, radii, icon sizes, gaps and line boxes from these values
+// instead of repeating literals. A Design embeds one Metrics value; callers can
+// copy WinUIMetrics(), adjust individual fields, and pass it with WithDesign to
+// create a locally customized design without any global state.
+type Metrics struct {
+	FocusRingWidth float32
+
+	Button   ButtonMetrics
+	Input    InputMetrics
+	TextArea TextAreaMetrics
+	Choice   ChoiceMetrics
+	Switch   SwitchMetrics
+	Slider   SliderMetrics
+	Progress ProgressMetrics
+	Spinner  SpinnerMetrics
+	Badge    BadgeMetrics
+	Card     CardMetrics
+	Tabs     TabsMetrics
+	Field    FieldMetrics
+	InfoBar  InfoBarMetrics
+	Dialog   DialogMetrics
+	Tooltip  TooltipMetrics
+	Divider  DividerMetrics
+}
+
+// SizeSpec is one step of a shared control size ramp. Height, paddings and
+// radius follow the official WinUI 3 / Fluent 2 control sizes 24/32/40.
+type SizeSpec struct {
+	Height   float32
+	MinWidth float32
+	PaddingV float32
+	PaddingH float32
+	Radius   float32
+	Role     TextRole
+	IconSize float32
+	IconGap  float32
+}
+
+// SizeRamp holds small, medium and large size specifications.
+type SizeRamp struct {
+	Small  SizeSpec
+	Medium SizeSpec
+	Large  SizeSpec
+}
+
+// For returns the specification for a normalized Size.
+func (r SizeRamp) For(size Size) SizeSpec {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return r.Small
+	case SizeLarge:
+		return r.Large
+	default:
+		return r.Medium
+	}
+}
+
+// ButtonMetrics defines the shared Button ramp (useButtonStyles.styles.ts).
+type ButtonMetrics struct {
+	Sizes       SizeRamp
+	BorderWidth float32
+}
+
+// InputMetrics defines the shared TextBox ramp (useInputStyles.styles.ts).
+type InputMetrics struct {
+	Sizes          SizeRamp
+	MinWidth       float32
+	BorderWidth    float32
+	FocusUnderline float32
+}
+
+// TextAreaMetrics defines the shared TextArea ramp (useTextareaStyles.styles.ts).
+type TextAreaMetrics struct {
+	Sizes           SizeRamp
+	MaxHeightSmall  float32
+	MaxHeightMedium float32
+	MaxHeightLarge  float32
+	MinWidth        float32
+	BorderWidth     float32
+	FocusUnderline  float32
+}
+
+// ChoiceSize is the shared geometry for Checkbox and Radio at one size step.
+type ChoiceSize struct {
+	Height    float32
+	Indicator float32
+	GlyphSize float32
+	Inset     float32
+	Gap       float32
+	Radius    float32
+	Role      TextRole
+}
+
+// ChoiceMetrics defines Checkbox/Radio geometry. Medium indicators match the
+// WinUI 3 20px box while keeping the 24/32/40 control height ramp.
+type ChoiceMetrics struct {
+	Small  ChoiceSize
+	Medium ChoiceSize
+	Large  ChoiceSize
+}
+
+// For returns the choice geometry for a normalized Size.
+func (m ChoiceMetrics) For(size Size) ChoiceSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
+}
+
+// SwitchSize is the shared geometry for ToggleSwitch at one size step.
+type SwitchSize struct {
+	Height      float32
+	TrackWidth  float32
+	TrackHeight float32
+	ThumbSize   float32
+	Inset       float32
+	Gap         float32
+	Role        TextRole
+}
+
+// SwitchMetrics defines ToggleSwitch geometry.
+type SwitchMetrics struct {
+	Small  SwitchSize
+	Medium SwitchSize
+	Large  SwitchSize
+	Radius float32
+}
+
+// For returns the switch geometry for a normalized Size.
+func (m SwitchMetrics) For(size Size) SwitchSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
+}
+
+// SliderSize is the shared geometry for Slider at one size step.
+type SliderSize struct {
+	Height      float32
+	Thumb       float32
+	Rail        float32
+	InnerRadius float32
+}
+
+// SliderMetrics defines Slider geometry.
+type SliderMetrics struct {
+	Small        SliderSize
+	Medium       SliderSize
+	Large        SliderSize
+	MinWidth     float32
+	DefaultWidth float32
+	Radius       float32
+}
+
+// For returns the slider geometry for a normalized Size.
+func (m SliderMetrics) For(size Size) SliderSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
+}
+
+// ProgressMetrics defines ProgressBar geometry.
+type ProgressMetrics struct {
+	ThicknessMedium               float32
+	ThicknessLarge                float32
+	Radius                        float32
+	VerticalDefaultHeight         float32
+	IndeterminateFraction         float32
+	IndeterminateVerticalFraction float32
+}
+
+// SpinnerMetrics defines the official Spinner size and stroke ladder.
+type SpinnerMetrics struct {
+	DefaultSize     float32
+	MinSize         float32
+	MaxSize         float32
+	StrokeSmall     float32
+	StrokeMedium    float32
+	StrokeLarge     float32
+	SweepDegrees    float32
+	SizeMediumLimit float32
+	SizeLargeLimit  float32
+}
+
+// BadgeSize is the geometry for Badge at one size step.
+type BadgeSize struct {
+	Height   float32
+	MinWidth float32
+	PaddingH float32
+	IconSize float32
+	Role     TextRole
+}
+
+// BadgeMetrics defines Badge geometry (useBadgeStyles.styles.ts).
+type BadgeMetrics struct {
+	Small       BadgeSize
+	Medium      BadgeSize
+	Large       BadgeSize
+	ExtraLarge  BadgeSize
+	IconGap     float32
+	BorderWidth float32
+}
+
+// CardSize is the geometry for Card at one size step.
+type CardSize struct {
+	Padding float32
+	Radius  float32
+}
+
+// CardMetrics defines Card geometry (useCardStyles.styles.ts).
+type CardMetrics struct {
+	Small            CardSize
+	Medium           CardSize
+	Large            CardSize
+	BorderWidth      float32
+	DefaultElevation int
+	HoverElevation   int
+	SurfaceRadius    float32
+	SurfacePadding   float32
+	SurfaceElevation int
+}
+
+// For returns the card geometry for a normalized Size.
+func (m CardMetrics) For(size Size) CardSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
+}
+
+// TabSize is the geometry for one Tab size step (useTabStyles.styles.ts).
+type TabSize struct {
+	Height          float32
+	PaddingV        float32
+	PaddingH        float32
+	UnderlineHeight float32
+	UnderlineInset  float32
+	IconSize        float32
+	IconGap         float32
+	Role            TextRole
+	SelectedRole    TextRole
+}
+
+// TabsMetrics defines the Tabs underline recipe.
+type TabsMetrics struct {
+	Small       TabSize
+	Medium      TabSize
+	Large       TabSize
+	StripGap    float32
+	ContentGap  float32
+	BorderWidth float32
+	Radius      float32
+}
+
+// For returns the tab geometry for a normalized Size.
+func (m TabsMetrics) For(size Size) TabSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
+}
+
+// FieldMetrics defines Field label, hint and error spacing.
+type FieldMetrics struct {
+	LabelPadV      float32
+	LabelMarginB   float32
+	HintPadV       float32
+	HintMarginT    float32
+	SlotGap        float32
+	RequiredMarker string
+}
+
+// InfoBarMetrics defines the WinUI 3 InfoBar / Fluent MessageBar recipe.
+type InfoBarMetrics struct {
+	MinHeight   float32
+	PaddingV    float32
+	PaddingH    float32
+	IconSize    float32
+	IconGap     float32
+	TextGap     float32
+	DismissSize float32
+	Radius      float32
+	BorderWidth float32
+}
+
+// DialogMetrics defines the ContentDialog recipe.
+type DialogMetrics struct {
+	DefaultWidth   float32
+	MaxWidth       float32
+	Padding        float32
+	Radius         float32
+	BorderWidth    float32
+	ContentGap     float32
+	ActionsGap     float32
+	ActionsMarginT float32
+	TitleRole      TextRole
+	MessageRole    TextRole
+	Elevation      int
+}
+
+// TooltipMetrics defines the Tooltip recipe.
+type TooltipMetrics struct {
+	PaddingTop    float32
+	PaddingRight  float32
+	PaddingBottom float32
+	PaddingLeft   float32
+	MaxWidth      float32
+	Radius        float32
+	BorderWidth   float32
+	Elevation     int
+}
+
+// DividerMetrics defines Divider geometry.
+type DividerMetrics struct {
+	Thickness float32
+	Inset     float32
+}
+
+// WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
+// WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
+// component style sources documented in docs/fluent-design.md.
+func WinUIMetrics() Metrics {
+	return Metrics{
+		FocusRingWidth: StrokeThick,
+
+		Button: ButtonMetrics{
+			Sizes: SizeRamp{
+				Small: SizeSpec{
+					Height: buttonHeightSmall, MinWidth: buttonMinWidthSmall,
+					PaddingV: 3, PaddingH: SpacingS, Radius: RadiusMedium,
+					Role:     Caption1, // regular 12/16 per useButtonStyles
+					IconSize: 16, IconGap: SpacingXS,
+				},
+				Medium: SizeSpec{
+					Height: buttonHeightMedium, MinWidth: buttonMinWidthMedium,
+					PaddingV: 5, PaddingH: SpacingM, Radius: RadiusMedium,
+					Role:     Body1Strong,
+					IconSize: 20, IconGap: SpacingSNudge,
+				},
+				Large: SizeSpec{
+					Height: buttonHeightLarge, MinWidth: buttonMinWidthLarge,
+					PaddingV: SpacingS, PaddingH: SpacingL, Radius: RadiusMedium,
+					Role:     Subtitle2,
+					IconSize: 24, IconGap: SpacingSNudge,
+				},
+			},
+			BorderWidth: StrokeThin,
+		},
+
+		Input: InputMetrics{
+			Sizes: SizeRamp{
+				Small: SizeSpec{
+					Height: inputHeightSmall, MinWidth: 160,
+					PaddingV: 0, PaddingH: SpacingS, Radius: RadiusMedium,
+					Role: Caption1,
+				},
+				Medium: SizeSpec{
+					Height: inputHeightMedium, MinWidth: 160,
+					PaddingV: 0, PaddingH: SpacingM, Radius: RadiusMedium,
+					Role: Body1,
+				},
+				Large: SizeSpec{
+					Height: inputHeightLarge, MinWidth: 160,
+					PaddingV: 0, PaddingH: 18, Radius: RadiusMedium,
+					Role: Body2,
+				},
+			},
+			MinWidth:       160,
+			BorderWidth:    StrokeThin,
+			FocusUnderline: StrokeThick,
+		},
+
+		TextArea: TextAreaMetrics{
+			Sizes: SizeRamp{
+				Small: SizeSpec{
+					Height: textareaMinHeightSmall, MinWidth: 160,
+					PaddingV: SpacingXS, PaddingH: SpacingS, Radius: RadiusMedium,
+					Role: Caption1,
+				},
+				Medium: SizeSpec{
+					Height: textareaMinHeightMedium, MinWidth: 160,
+					PaddingV: SpacingSNudge, PaddingH: SpacingM, Radius: RadiusMedium,
+					Role: Body1,
+				},
+				Large: SizeSpec{
+					Height: textareaMinHeightLarge, MinWidth: 160,
+					PaddingV: SpacingS, PaddingH: 14, Radius: RadiusMedium,
+					Role: Body2,
+				},
+			},
+			MaxHeightSmall:  200,
+			MaxHeightMedium: 260,
+			MaxHeightLarge:  320,
+			MinWidth:        160,
+			BorderWidth:     StrokeThin,
+			FocusUnderline:  StrokeThick,
+		},
+
+		Choice: ChoiceMetrics{
+			Small: ChoiceSize{
+				Height: 24, Indicator: 16, GlyphSize: 12, Inset: SpacingS, Gap: SpacingS,
+				Radius: RadiusMedium, Role: Caption1,
+			},
+			Medium: ChoiceSize{
+				Height: 32, Indicator: 20, GlyphSize: 14, Inset: SpacingS, Gap: SpacingS,
+				Radius: RadiusMedium, Role: Body1,
+			},
+			Large: ChoiceSize{
+				Height: 40, Indicator: 24, GlyphSize: 16, Inset: SpacingS, Gap: SpacingS,
+				Radius: RadiusMedium, Role: Body2,
+			},
+		},
+
+		Switch: SwitchMetrics{
+			Small: SwitchSize{
+				Height: 24, TrackWidth: switchTrackWidthSmall, TrackHeight: switchTrackHeightSmall,
+				ThumbSize: switchThumbSmall, Inset: SpacingS, Gap: SpacingS, Role: Caption1,
+			},
+			Medium: SwitchSize{
+				Height: 32, TrackWidth: switchTrackWidthMedium, TrackHeight: switchTrackHeightMedium,
+				ThumbSize: switchThumbMedium, Inset: SpacingS, Gap: SpacingS, Role: Body1,
+			},
+			Large: SwitchSize{
+				Height: 40, TrackWidth: 48, TrackHeight: 24,
+				ThumbSize: 22, Inset: SpacingS, Gap: SpacingS, Role: Body2,
+			},
+			Radius: RadiusMedium,
+		},
+
+		Slider: SliderMetrics{
+			Small:        SliderSize{Height: 24, Thumb: 16, Rail: 2, InnerRadius: 5},
+			Medium:       SliderSize{Height: 32, Thumb: 20, Rail: 4, InnerRadius: 6},
+			Large:        SliderSize{Height: 40, Thumb: 24, Rail: 4, InnerRadius: 7},
+			MinWidth:     120,
+			DefaultWidth: 240,
+			Radius:       RadiusMedium,
+		},
+
+		Progress: ProgressMetrics{
+			ThicknessMedium:               progressThicknessMedium,
+			ThicknessLarge:                progressThicknessLarge,
+			Radius:                        RadiusMedium,
+			VerticalDefaultHeight:         160,
+			IndeterminateFraction:         0.32,
+			IndeterminateVerticalFraction: 0.30,
+		},
+
+		Spinner: SpinnerMetrics{
+			DefaultSize:     spinnerMedium,
+			MinSize:         8,
+			MaxSize:         128,
+			StrokeSmall:     StrokeThick,
+			StrokeMedium:    StrokeThicker,
+			StrokeLarge:     StrokeThickest,
+			SweepDegrees:    235,
+			SizeMediumLimit: spinnerSmall,
+			SizeLargeLimit:  spinnerExtraLarge,
+		},
+
+		Badge: BadgeMetrics{
+			Small: BadgeSize{
+				Height: badgeHeightSmall, MinWidth: 16, PaddingH: SpacingXS,
+				IconSize: 10, Role: Caption2Strong,
+			},
+			Medium: BadgeSize{
+				Height: badgeHeightMedium, MinWidth: 20, PaddingH: SpacingSNudge,
+				IconSize: 12, Role: Caption1Strong,
+			},
+			Large: BadgeSize{
+				Height: badgeHeightLarge, MinWidth: 24, PaddingH: SpacingSNudge,
+				IconSize: 16, Role: Caption1Strong,
+			},
+			ExtraLarge: BadgeSize{
+				Height: badgeHeightExtraLarge, MinWidth: 32, PaddingH: SpacingS,
+				IconSize: 20, Role: Body1Strong,
+			},
+			IconGap:     SpacingXXS,
+			BorderWidth: StrokeThin,
+		},
+
+		Card: CardMetrics{
+			Small:            CardSize{Padding: cardPaddingSmall, Radius: RadiusSmall},
+			Medium:           CardSize{Padding: cardPaddingMedium, Radius: RadiusMedium},
+			Large:            CardSize{Padding: cardPaddingLarge, Radius: RadiusLarge},
+			BorderWidth:      StrokeThin,
+			DefaultElevation: ShadowLevel4,
+			HoverElevation:   ShadowLevel8,
+			SurfaceRadius:    RadiusXLarge,
+			SurfacePadding:   SpacingL,
+			SurfaceElevation: ShadowLevel4,
+		},
+
+		Tabs: TabsMetrics{
+			Small: TabSize{
+				Height: 28, PaddingV: SpacingSNudge, PaddingH: SpacingSNudge,
+				UnderlineHeight: StrokeThick, UnderlineInset: SpacingSNudge,
+				IconSize: 16, IconGap: SpacingXXS,
+				Role: Caption1, SelectedRole: Caption1Strong,
+			},
+			Medium: TabSize{
+				Height: 44, PaddingV: SpacingM, PaddingH: SpacingMNudge,
+				UnderlineHeight: StrokeThicker, UnderlineInset: SpacingM,
+				IconSize: 20, IconGap: SpacingSNudge,
+				Role: Body1, SelectedRole: Body1Strong,
+			},
+			Large: TabSize{
+				Height: 54, PaddingV: SpacingL, PaddingH: SpacingMNudge,
+				UnderlineHeight: StrokeThicker, UnderlineInset: SpacingM,
+				IconSize: 24, IconGap: SpacingSNudge,
+				Role: Body2, SelectedRole: Subtitle2,
+			},
+			StripGap:    0,
+			ContentGap:  SpacingM,
+			BorderWidth: StrokeThin,
+			Radius:      RadiusMedium,
+		},
+
+		Field: FieldMetrics{
+			LabelPadV:      SpacingXXS,
+			LabelMarginB:   SpacingXXS,
+			HintPadV:       SpacingXXS,
+			HintMarginT:    SpacingXXS,
+			SlotGap:        SpacingXS,
+			RequiredMarker: " *",
+		},
+
+		InfoBar: InfoBarMetrics{
+			MinHeight:   48,
+			PaddingV:    SpacingM,
+			PaddingH:    SpacingL,
+			IconSize:    16,
+			IconGap:     14,
+			TextGap:     SpacingXXS,
+			DismissSize: 28,
+			Radius:      RadiusMedium,
+			BorderWidth: StrokeThin,
+		},
+
+		Dialog: DialogMetrics{
+			DefaultWidth:   480,
+			MaxWidth:       dialogMaxWidth,
+			Padding:        dialogPadding,
+			Radius:         RadiusXLarge,
+			BorderWidth:    dialogBorderWidth,
+			ContentGap:     SpacingM,
+			ActionsGap:     SpacingS,
+			ActionsMarginT: 0,
+			TitleRole:      Subtitle1,
+			MessageRole:    Body1,
+			Elevation:      ShadowLevel64,
+		},
+
+		Tooltip: TooltipMetrics{
+			PaddingTop:    tooltipPaddingTop,
+			PaddingRight:  tooltipPaddingRight,
+			PaddingBottom: tooltipPaddingBottom,
+			PaddingLeft:   tooltipPaddingLeft,
+			MaxWidth:      tooltipMaxWidth,
+			Radius:        RadiusMedium,
+			BorderWidth:   StrokeThin,
+			Elevation:     ShadowLevel8,
+		},
+
+		Divider: DividerMetrics{
+			Thickness: StrokeThin,
+			Inset:     SpacingM,
+		},
+	}
+}

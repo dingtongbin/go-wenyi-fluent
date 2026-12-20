@@ -1,0 +1,737 @@
+# go-wenyi-fluent
+
+A modern **WinUI 3 / Microsoft Fluent 2** component kit for
+[`github.com/dingtongbin/go-wenyi`](https://github.com/dingtongbin/go-wenyi), the
+public Go binding for the wenyi GUI runtime. It is a standalone, independent Go module
+(`github.com/dingtongbin/go-wenyi-fluent`, package `fluent`) built **only** on
+the public Go API of `go-wenyi`.
+
+The design target is **Windows 11 WinUI 3 built on Fluent 2**: official
+Fluent 2 color tokens ([`microsoft/fluentui`](https://github.com/microsoft/fluentui)
+`@fluentui/tokens@1.0.0-alpha.25`, token sources at commit
+`ec1e636931db09cf6e2138af77e8f6835ce9bc2e`, retrieved 2026-12-19), official
+Windows 11 WinUI 3 theme resource colors
+([`microsoft/microsoft-ui-xaml`](https://github.com/microsoft/microsoft-ui-xaml),
+commit `1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9`, retrieved 2026-12-19) for
+surfaces, chrome, focus and InfoBar severity brushes, WinUI 3 control geometry
+(24/32/40 control ramp, 20px medium check/radio indicators, 40×20 switches,
+Segoe Fluent Icons glyphs), Segoe UI Variable typography, and shared control
+recipes for geometry and visual states. Exact token values, metric sources and
+public-ABI fidelity notes are recorded in
+[`docs/fluent-design.md`](docs/fluent-design.md).
+
+- **No `Theme` type, theme switching API, ambient palette, ambient design,
+  global registry or global mutable state.** Everything a component needs is
+  derived from an explicit per-`Kit` `Design` value (palette + metrics + icon
+  map + font preferences). Callers can copy `WinUIDesign(palette)`, adjust
+  metrics, and create a locally customized Kit with `WithDesign`.
+- **Shared design mechanism, not per-component magic numbers.** Every control
+  resolves its height, padding, radius, typography role, icon size, gaps and
+  state colors from the `Design` metrics and control recipes
+  (`ButtonRecipe`, `InputRecipe`, `TabRecipe`, `ChoiceRecipe`,
+  `SwitchRecipe`). Same-size Buttons, TextBoxes, Checkboxes, Radios, Switches
+  and Sliders share the exact 24/32/40px height ramp.
+- **Real Windows system icon glyphs.** Icons resolve to Segoe Fluent Icons
+  (`SegoeIcons.ttf`, Windows 11), Segoe MDL2 Assets (`segmdl2.ttf`), or Segoe
+  UI Symbol (`seguisym.ttf`) when available; no Microsoft font binary is
+  bundled. When no icon font exists, icons fall back deterministically to
+  Unicode symbols, and checkbox marks fall back to vector drawing.
+- **Typography.** Regular text prefers Segoe UI Variable (`SegUIVar.ttf`) with
+  static Segoe UI (`segoeui.ttf`, `seguisb.ttf`, `segoeuib.ttf`) as the
+  weight/fallback chain; official Fluent line heights are preserved so text and
+  icons center optically inside fixed control heights.
+- Every interaction stays on native wenyi controls (hit testing, focus,
+  keyboard, IME, accessibility). Paint-only Canvas overlays and child
+  containers are used only where the public core cannot express Fluent accent
+  indicators directly. Core scrollbars are left at their unified defaults.
+- Pure Go, `CGO_ENABLED=0`, dynamic loading handled by `go-wenyi`
+  (`purego`).
+
+## Design sources
+
+| Source | What was adopted |
+| --- | --- |
+| `microsoft/fluentui` `packages/tokens/src` (`global/*`, `alias/*`, `themes/web/*`, `utils/shadows.ts`) via the resolved `webLightTheme` / `webDarkTheme` reference | 187 palette color tokens in `Palette`; official radii `0/2/4/6/8/12/16/24/32/40` + circular; spacing `2/4/6/8/10/12/16/20/24/32`; strokes `1/2/3/4px`; font sizes and line heights; 17 typography roles; `shadow2`–`shadow64` |
+| `microsoft/microsoft-ui-xaml` WinUI 3 resource dictionaries (`Common_themeresources_any.xaml`, `ContentDialog_themeresources.xaml`, `ToolTip_themeresources.xaml`, `InfoBar_themeresources.xaml` + `InfoBar.xaml`) at commit `1e1fac1ad0e21fcfe76effc7b2cfe8fc3d3738d9` | `Palette.WinUI()` explicit light/dark resource colors (text fills, layers, card fills/strokes, solid backgrounds, control fills/strokes, focus strokes, InfoBar severity backgrounds/icons verified in `testdata/winui3_resources_ref.json`); WinUI 3 InfoBar 48px min-height/chrome with 16px layered `F136` + `F13F`/`F13E`/`F13C`/`F13D` icons; ContentDialog `SolidBackgroundFillColorBase` + `LayerFillColorAlt` content layer + equal-width Primary-left/Secondary-right command space (max width 548); Tooltip 320px max width, 9/6/9/8 padding and `SurfaceStrokeColorFlyout` border; 2px outer + 1px inner double focus ring composition |
+| `packages/react-components/react-button` `useButtonStyles.styles.ts` | Button heights 24/32/40, min-widths 64/96/96, paddings, radius 4, icon sizes 16/20/24, icon gaps 4/6/6, primary/secondary/subtle/outline/transparent state colors, disabled styles |
+| `react-input`, `react-textarea` | Input heights 24/32/40, padding 8/12/18; TextArea min heights 40/52/64, max 200/260/320, padding 4/8, 6/12, 8/14; outline, invalid and 2px bottom focus underline |
+| `react-checkbox`, `react-radio`, `react-switch`, `react-slider` | Shared 24/32/40 control rows; WinUI 3 16/20/24 check/radio indicators; 40×20 medium and 32×16 small switches with 18/14px inset thumbs; 4/2px slider rails with 20/16/24px ringed thumbs; rail progress ends exactly at the thumb center |
+| `react-progress`, `react-spinner`, `react-badge` | 2/4px progress bars with brand/error/warning/success tones; 16–44px spinner arcs with 2/3/4px strokes; badge sizes 16/20/24/32 and filled/ghost/outline/tint looks |
+| `react-card`, `react-dialog`, `react-tabs`, `react-divider`, `react-field`, `react-tooltip` | Card 8/12/16 padding and 2/4/6 radii, appearance surfaces and shadow4→shadow8 hover; Dialog 480/548 width, 24px padding, radius 8, shadow64, Subtitle1 title, Body1 message (WinUI 3 content layer + equal-width command space); Tabs underline indicators with selected semibold labels; Divider colors/inset; Field label/hint/error; Tooltip radius 4, Caption1, WinUI 3 320px max width / 9/6/9/8 padding / flyout border |
+| WinUI 3 InfoBar / Fluent `react-message-bar` | WinUI 3 severity surfaces (`SystemFillColor*Background`) with 1px `CardStrokeColorDefault` border, 4px radius, 48px minimum height, 16px layered filled severity icon (`F136` circle + inverse inner glyph, deterministic outline fallback), Body1Strong title + Body1 primary-ink message that grows to wrap, 28px subtle dismiss IconButton (WinUI 3 template, not a line-for-line Fluent `MessageBar` port) |
+| Microsoft Segoe Fluent Icons glyph table; Segoe UI Variable | Official PUA icon mapping with Segoe MDL2 Assets / Segoe UI Symbol fallback tiers and deterministic Unicode fallback; text prefers `SegUIVar.ttf` with static Segoe UI fallback |
+
+`InfoBar` follows the WinUI 3 InfoBar template resources (severity surfaces and
+layered filled glyphs via `Palette.WinUI()`, with the palette brand accent
+standing in for the unexposed system accent color; documented in the design
+notes).
+
+## Requirements and staging the wenyi DLLs
+
+- Go 1.25+ (module requires `go 1.25.0` because `go-wenyi` does), Windows amd64
+  for this local milestone; no cgo.
+- `go.mod` uses the concurrent local binding through:
+
+  ```go.mod
+  require github.com/dingtongbin/go-wenyi v0.0.0
+  replace github.com/dingtongbin/go-wenyi => ../go-wenyi
+  ```
+
+- The wenyi shared library and its dependency must be discoverable by
+  `go-wenyi`. On this host they live in `D:\code\wenyi\build\shared`:
+  `libwenyi.dll`, `SDL3.dll`, `libfreetype-6.dll`, `libharfbuzz-0.dll`.
+
+  Set the environment for commands:
+
+  ```powershell
+  $env:CGO_ENABLED = "0"
+  $env:WENYI_LIBRARY = "D:\code\wenyi\build\shared\libwenyi.dll"
+  $env:PATH = "D:\code\wenyi\build\shared;" + $env:PATH
+  ```
+
+  Alternatively stage `libwenyi.dll` and `SDL3.dll` into an ignored `bin/`
+  directory (`WENYI_ROOT` or `LibraryPath` resolution in `go-wenyi`), or pass
+  `wenyi.AppOptions{LibraryPath: ...}`.
+
+- Fonts: text prefers `SegUIVar.ttf` (Segoe UI Variable, 400) and falls back
+  to static `segoeui.ttf`, `seguisb.ttf` (600) and `segoeuib.ttf` (700) from
+  `C:\Windows\Fonts` (or the directory given to `WithFontDir`) via
+  `App.LoadFontFile`. Icons try `SegoeIcons.ttf` (Segoe Fluent Icons), then
+  `segmdl2.ttf` (Segoe MDL2 Assets), then `seguisym.ttf` (Segoe UI Symbol).
+  Missing files are skipped: text degrades to the next face or wenyi's default
+  font, and icons degrade to deterministic Unicode symbols / vector checkbox
+  marks. No Microsoft font binaries are committed to this repository.
+
+## Installation and usage
+
+```go
+package main
+
+import (
+    "github.com/dingtongbin/go-wenyi"
+    fluent "github.com/dingtongbin/go-wenyi-fluent"
+)
+
+func main() {
+    app, err := wenyi.NewApp(wenyi.AppOptions{Width: 1200, Height: 840})
+    if err != nil { panic(err) }
+    defer app.Close()
+
+    // Explicit palette and fonts for this App. There is no global theme.
+    kit := fluent.New(fluent.WithPalette(fluent.LightPalette()))
+    if err := app.Use(kit); err != nil { panic(err) } // registers fluent.*
+
+    win, err := app.NewWindow(wenyi.WindowOptions{Title: "My app", Width: 1200, Height: 840, Show: true})
+    if err != nil { panic(err) }
+
+    p := kit.Palette()
+    _ = win.Root().SetStyle(wenyi.NewStyle().
+        Display(wenyi.DisplayColumn).WidthPercent(100).HeightPercent(100).
+        Background(p.Background2).Padding(24).Gap(16))
+
+    card := kit.Card(win.Root(), fluent.CardFilled, fluent.SizeMedium, fluent.Gap(12))
+    kit.Text(card, "Settings", fluent.Title3)
+    kit.Text(card, "This card uses official Fluent 2 tokens.", fluent.Body1)
+
+    row := kit.Row(card, fluent.Gap(8))
+    kit.Button(row, "Save", fluent.ButtonPrimary, fluent.OnClick(func(*wenyi.Element) {
+        // handle save
+    }))
+    kit.Button(row, "Cancel", fluent.ButtonSecondary)
+    kit.Checkbox(card, "Enable notifications", true)
+    kit.Switch(card, "Compact mode", false)
+    kit.ProgressBar(card, 0.62, fluent.Width(320))
+
+    // Registered component lookup and creation:
+    if _, ok := app.ComponentDef("fluent.button"); ok {
+        el, _ := app.CreateComponent("fluent.button", card, fluent.ButtonProps{
+            Label: "Created from registry", Appearance: fluent.ButtonOutline,
+        })
+        _ = el
+    }
+
+    _ = win.Commit(true)
+    _ = win.Run(wenyi.RunOptions{})
+}
+```
+
+`Kit` implements `wenyi.Kit`:
+
+- `New(options ...Option) *Kit` — default namespace `"fluent"`, explicit
+  `WinUIDesign(LightPalette())`, and system font directory.
+- `WithNamespace(string)`, `WithPalette(Palette)`, `WithDesign(Design)`,
+  `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
+  `IsDark()`, `Design()`.
+- `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
+  UI and icon fonts into that App and registers the 22 namespaced component
+  definitions through `app.RegisterComponent`; fails before registering
+  anything if a component name already exists. `app.Use(kit)` wraps this with
+  per-App duplicate kit checks and rollback.
+- `WithPalette(p Palette) *Kit` — derived Kit with a different explicit
+  palette while retaining metrics, icons and App fonts; the original Kit is
+  unchanged and no global state is touched.
+- `WithDesign(d Design) *Kit` — derived Kit with an explicit copied Design.
+- `LoadedFontVariants() []string` — variants loaded during the latest install
+  (for example `regular=SegUIVar.ttf`, `semibold=seguisb.ttf`,
+  `bold=segoeuib.ttf`, `icons=SegoeIcons.ttf`), or `regular=segoeui.ttf` when
+  only static Segoe UI is present.
+- `LoadedIconFont() string` — the loaded system icon font file name
+  (`SegoeIcons.ttf`, `segmdl2.ttf` or `seguisym.ttf`), or `""` when icons use
+  the deterministic fallback.
+- `ResolvedIconText(icon string) string` — deterministic fallback text for an
+  icon without an installed App (diagnostic helper).
+
+Light and dark palettes are value factories: `LightPalette()` returns
+`webLightTheme` values (`BrandBackground #0F6CBD`, background `#FFFFFF`,
+foreground `#242424`, …) and `DarkPalette()` returns `webDarkTheme` values
+(`BrandBackground #115EA3`, `CompoundBrandBackground #479EF5`, background
+`#292929`, …). Passing a modified palette copy to `WithPalette` changes only
+that Kit and the components it creates.
+
+## Design-system mechanism
+
+The kit is driven by one explicit value, `Design`, owned by each `Kit`:
+
+```go
+design := fluent.WinUIDesign(fluent.LightPalette()) // palette + WinUI 3 metrics + icons + fonts
+design.Metrics.Button.Sizes.Medium.Height = 36       // optional local adjustment
+design.Metrics.Input.Sizes.Medium.Height = 36        // keep matching controls aligned
+kit := fluent.New(fluent.WithDesign(design))
+```
+
+- `Design{Palette, Metrics, Icons, Fonts}` is a value copied into the Kit
+  (`WithDesign`, `Kit.WithDesign`, `Kit.Design`); there is no ambient or global
+  design, and no `Theme` abstraction.
+- `Metrics` (`WinUIMetrics()`) centralizes the shared ramps: 24/32/40 control
+  sizes, paddings, radii, typography roles/line boxes, 16/20/24 icon sizes,
+  focus ring width, choice indicator sizes, switch tracks/thumbs, slider
+  rails/thumbs, progress/spinner/badge/card/tabs/field/infobar/dialog/tooltip
+  recipes and elevation levels.
+- `ControlRecipe` / `ControlStates` (`Design.ButtonRecipe`, `InputRecipe`,
+  `TabRecipe`, `ChoiceRecipe`, `SwitchRecipe`) resolve each component's
+  geometry and its rest/hover/pressed/disabled/focus/invalid colors from the
+  palette, so components share one geometry and state vocabulary. Focus visuals
+  compose the WinUI 3 2px outer `colorStrokeFocus2` + 1px inner
+  `colorStrokeFocus1` double ring as a hidden paint-only overlay toggled by
+  native focus events; focus keeps the resting border width so layout and
+  labels never shift.
+- `Palette.WinUI()` returns the explicit Windows 11 WinUI 3 resource colors for
+  the palette's light or dark dictionary (surface layers, card strokes, solid
+  backgrounds, control fills/strokes, focus strokes, InfoBar severity
+  backgrounds/icons). It is a pure value derived from `Palette.Dark`; there is
+  no ambient theme or system lookup. WinUI 3's user-configurable system accent
+  is approximated by the explicit palette brand accent.
+- `IconSet` maps canonical `IconName` constants (for example `IconAdd`,
+  `IconEdit`, `IconDelete`, `IconMore`, `IconRefresh`, `IconDismiss`,
+  `IconInfo`, `IconWarning`, `IconError`, `IconSettings`, `IconSearch`,
+  `IconChevronDown`) to official Segoe Fluent Icons code points with
+  deterministic symbol fallbacks. `Icon(...)` also accepts legacy symbols
+  (`"＋"`, `"✎"`, `"⋯"`, `"↻"`, `"◐"`, `"✕"`, `"⌫"`) and literal text.
+- `FontSpec` lists the system font files tried during `Install`; `Typography`
+  exposes the 17 official Fluent roles and line heights.
+
+`Palette` and `Design` values are isolated per Kit; two Kits with different
+palettes, metrics or namespaces can coexist in one App and render independently.
+Core scrollbars are never restyled by the kit.
+
+## Runtime composition layer
+
+`Kit.InstallRuntime(app)` registers the Fluent components on the native
+`wenyi_app.h` application runtime (`app.Runtime().Components()`) and returns a
+`*fluent.RuntimeComponents` coarse facade. The legacy scene factories from
+`Kit.Install` / `app.Use` stay unchanged; the runtime layer is additive.
+
+- **Runtime component definitions.** 23 definitions are registered with
+  `wenyi.Runtime.Components().RegisterDefinition` using deterministic
+  `<namespace>.runtime/v1` IDs and props/state/slot schemas:
+  `text`, `button`, `iconbutton`, `textbox`, `textarea`, `checkbox`, `radio`,
+  `switch`, `toggle`, `slider`, `progressbar`, `spinner`, `badge`, `divider`,
+  `card`, `surface`, `row`, `column`, `field`, `infobar`, `tabs`, `dialog` and
+  `tooltip`. Builders receive `ComponentBuildContext`, compose native base
+  components with the Kit's recipes/icons/fonts, and expose stable prop keys
+  (`RuntimePropText`, `RuntimePropLabel`, `RuntimePropValue`,
+  `RuntimePropChecked`, `RuntimePropProgress`, `RuntimePropOpen`, …).
+- **Update policies.** Structural definitions (`text`, `button`, `iconbutton`,
+  `badge`, `divider`, `card`, `surface`, `row`, `column`, `field`, `infobar`,
+  `tabs`, `tooltip`) use `ComponentUpdateRebuild`: a batch `SetProps` rebuilds
+  the bounded subtree. Bind-first controls (`textbox`, `textarea`, `checkbox`,
+  `radio`, `switch`, `toggle`, `slider`, `progressbar`, `spinner`, `dialog`)
+  use `ComponentUpdateBindOnly`: initial props build the native control and
+  reactive updates go through native property bindings; explicit
+  `RequestRebuild` is still available. Avoid mixing `SetProps` rebuilds with
+  active bindings on the same component root.
+- **Coarse helpers.** Typed constructors mirror the direct Kit API and accept
+  the same option types: `rc.Text`, `rc.Button`, `rc.IconButton`, `rc.TextBox`,
+  `rc.TextArea`, `rc.Checkbox`, `rc.Radio`, `rc.Switch`, `rc.Toggle`,
+  `rc.Slider`, `rc.ProgressBar`, `rc.Spinner`, `rc.Badge`, `rc.Divider`,
+  `rc.Card`, `rc.Surface`, `rc.Row`, `rc.Column`, `rc.Field`, `rc.InfoBar`,
+  `rc.Tabs`, `rc.Dialog`, `rc.Tooltip`. `rc.CreateOn` creates from raw
+  `[]AppValue` plus `RuntimeHandlers`; `rc.UpdateProps` / `rc.SetProps` apply
+  one batch `ComponentSetProps`; `rc.ReconcileChildren` applies one batch
+  `ReconcileChildren` with retained keyed identities and new-key handlers in
+  creation order; `rc.Destroy`, `rc.Root`, `rc.Tick` and `rc.SelectTab` cover
+  coarse lifecycle/animation/controller actions. `rc.Tick(inst, dt)` advances
+  native Spinner rotation and indeterminate ProgressBar segment travel with one
+  coarse call per frame (no per-property Go writes).
+- **Handlers and local state.** Go callbacks live in `RuntimeHandlers`
+  (`OnClick`, `OnChange`, `OnTextChange`, `OnValueChange`, `OnTabSelect`,
+  `OnDismiss`, `OnConfirm`, `OnCancel`, `Tabs`, `Control`, `DialogBody`,
+  `Anchor`). Callback fields are read dynamically from native events;
+  configuration fields are snapshotted at build time (`RequestRebuild` after
+  `SetHandlers` changes them). `RuntimeStateTabIndex` and
+  `RuntimeStateDialogOpen` are schema-declared local-state keys; Tabs keeps its
+  selected index across rebuilds and Dialog records native open/close
+  lifecycle events. `RuntimeContextDialog` is provided as `true` by Dialog
+  instances for descendant definitions using `RequireContext`; Card and Dialog
+  declare named slots (`RuntimeSlotHeader/Body/Footer`, `RuntimeSlotBody/Actions`).
+- **Native Store bindings.** `rc.BindSlice(inst, prop, slice, key, flags)` and
+  `rc.BindSelector(inst, prop, selector, flags)` bind a store slice or lazy
+  selector directly to a native property of the instance root (for example
+  `PropText`, `PropVisible`, `PropChecked`, `PropValue`, `PropProgress`,
+  `PropOpen`). Updates happen inside native C++ store commits, not in Go
+  property loops.
+- **Lifecycle cleanup.** Every runtime instance gets a zero-dependency cleanup
+  effect that removes its Go metadata when destroyed by `Destroy`, keyed
+  reconciliation, parent destruction, page disposal or `App.Close`.
+  `RuntimeComponents.Stats()` counts coarse layer operations (`Builds`,
+  `SetProps`, `ReconcileChildren`, `BindSlice`, `BindSelector`, `Ticks`,
+  `Callbacks`) for audits; it is diagnostic only, not a state graph.
+
+```go
+rc, err := kit.InstallRuntime(app) // explicit per-App runtime definitions
+if err != nil { panic(err) }
+col := win.Root()
+row, _ := rc.Row(col, 0, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+rowRoot, _ := rc.Root(row)
+box, _ := rc.TextBox(rowRoot, 0, "Ada", fluent.Placeholder("Name"))
+slice, _ := app.Runtime().Store().CreateSlice(/* ... */)
+_, _ = rc.BindSlice(box, wenyi.PropText, slice, nameKey, 0)
+save, _ := rc.Button(rowRoot, 0, "Save", fluent.ButtonPrimary,
+    fluent.OnClick(func(*wenyi.Element) { /* coarse action */ }))
+_ = save
+```
+
+## Components
+
+Direct typed methods are the primary API; the same component types are also
+registered under `<namespace>.<component>` and accept the corresponding props
+struct (value or pointer) through `App.CreateComponent`.
+
+| Direct method (examples) | Registry name | Props type for registry |
+| --- | --- | --- |
+| `k.Text(parent, text, opts...)` | `fluent.text` | `TextProps` |
+| `k.Button(parent, label, opts...)`, `k.IconButton(parent, icon, opts...)` | `fluent.button` | `ButtonProps` |
+| `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
+| `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
+| `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
+| `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
+| `k.Switch(parent, label, checked, opts...)`, `k.Toggle(...)` | `fluent.switch`, `fluent.toggle` | `SwitchProps` |
+| `k.Slider(parent, value, opts...)` | `fluent.slider` | `SliderProps` |
+| `k.ProgressBar(parent, progress, opts...)` | `fluent.progressbar` | `ProgressBarProps` |
+| `k.Spinner(parent, opts...)` | `fluent.spinner` | `SpinnerProps` |
+| `k.Badge(parent, text, opts...)` | `fluent.badge` | `BadgeProps` |
+| `k.Divider(parent, opts...)` | `fluent.divider` | `DividerProps` |
+| `k.Card(parent, opts...)` | `fluent.card` | `CardProps` |
+| `k.Surface(parent, opts...)` | `fluent.surface` | `SurfaceProps` |
+| `k.Row(parent, opts...)` | `fluent.row` | `StackProps` |
+| `k.Column(parent, opts...)` | `fluent.column` | `StackProps` |
+| `k.Field(parent, label, control, opts...)` | `fluent.field` | `FieldProps` |
+| `k.InfoBar(parent, title, message, opts...)` | `fluent.infobar` | `InfoBarProps` |
+| `k.Tabs(parent, items, opts...)` | `fluent.tabs` | `TabsProps` |
+| `k.ContentDialog(parent, title, message, opts...)` | `fluent.dialog` | `DialogProps` |
+| `k.Tooltip(parent, text, opts...)` | `fluent.tooltip` | `TooltipProps` |
+
+Key options (all explicit value types implementing the relevant option
+interfaces):
+
+- Shared: `SizeSmall` / `SizeMedium` / `SizeLarge`,
+  `Width(px)`, `Height(px)`, `MinWidth(px)`, `MaxWidth(px)`,
+  `MinHeight(px)`, `MaxHeight(px)`, `Grow()`, `Gap(px)`, `Padding(v)`,
+  `PaddingHV(v, h)`, `PaddingTRBL(t, r, b, l)`, `Disabled()`, `Icon(name)`,
+  `OnSurface(color)`, `Background(color)`, `Border(width, color)`,
+  `Radius(px)`, `AlignItems(align)`, `JustifyContent(justify)`.
+- Button: `ButtonPrimary`, `ButtonSecondary`, `ButtonSubtle`,
+  `ButtonOutline`, `ButtonTransparent`, `AlignStart()` (left-align composed
+  icon+label content for navigation/list rows), `OnClick(func(*wenyi.Element))`.
+- Text: text roles (`Body1`, `Body1Strong`, `Body2`, `Caption1`, …,
+  `Title1`–`Title3`, `LargeTitle`, `Display`), `TextColor(color)`,
+  `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`.
+- TextBox / TextArea: `Placeholder(text)`, `ReadOnly()`, `Invalid()`,
+  `OnTextChange(func(string))` (receives the resulting full field text).
+- Checkbox / Radio / Switch: `OnChange(func(bool))`, `RadioGroup(id)`,
+  `Indeterminate()` (checkbox mixed indicator at creation).
+- Slider: `Min(v)`, `Max(v)`, `Step(v)`, `OnValueChange(func(float64))`.
+- ProgressBar: `Indeterminate()`, `Vertical()`, `ProgressThicknessMedium` /
+  `ProgressThicknessLarge`, `ProgressBrand` / `ProgressError` /
+  `ProgressWarning` / `ProgressSuccess`, `OnSurface(color)`,
+  `OnValueChange(func(float64))`.
+- Spinner: `SpinnerExtraTiny` (16), `SpinnerTiny` (20), `SpinnerExtraSmall`
+  (24), `SpinnerSmall` (28), `SpinnerMedium` (32), `SpinnerLarge` (36),
+  `SpinnerExtraLarge` (40), `SpinnerHuge` (44), `Inverted()`.
+- Badge: `BadgeBrand` / `BadgeDanger` / `BadgeSuccess` / `BadgeWarning` /
+  `BadgeSevere` / `BadgeImportant` / `BadgeInformative` / `BadgeSubtle`,
+  `BadgeFilled` / `BadgeTint` / `BadgeOutline` / `BadgeGhost`, shapes
+  `BadgeCircular` / `BadgeRounded` / `BadgeSquare`, `Icon(name)` (icons use the
+  Design icon set; old symbol glyphs remain accepted).
+- Card / Surface: `CardFilled` / `CardFilledAlternative` / `CardOutline` /
+  `CardSubtle`, `Elevation(level)` (official shadow levels 2/4/8/16/28/64),
+  `Interactive()`, `Selected(bool)`, `OnClick(func(*wenyi.Element))`.
+- Divider: `DividerDefault`, `DividerBrand`, `DividerSubtle`,
+  `DividerStrong`, `Vertical()`, `Inset()`.
+- Field: `Required()`, `Hint(text)`, `ErrorText(text)`.
+- InfoBar: `InfoBarInfo`, `InfoBarSuccess`, `InfoBarWarning`, `InfoBarDanger`,
+  `Dismissible()`, `OnDismiss(func(*wenyi.Element))`.
+- Tabs: `TabItem{Label, Icon, Content func(panel *wenyi.Element)}`,
+  `SelectTab(index)`, `OnTabSelect(func(int))`,
+  `TabsControl(func(*TabsController))`; `TabsController.Select(i)`,
+  `Selected()`, `Count()`.
+- ContentDialog: `DialogOpen(bool)`, `ConfirmLabel(text)`, `CancelLabel(text)`,
+  `HideConfirm()`, `HideCancel()`, `DialogBody(func(body *wenyi.Element))`,
+  `OnConfirm(fn)`, `OnCancel(fn)`, plus the `DismissDialog(el)` helper.
+  Open/close via the returned element's `SetOpen(bool)` / `Show()` / `Hide()`.
+- Tooltip: `Anchor(element)`, `TooltipDelay(ms)`, `Inverted()`,
+  `MaxWidth(px)`, `Elevation(level)`.
+
+Registry factories accept `nil`, the props struct value, or a pointer to it;
+any other options value returns a clear `unsupported options type` error.
+`App.Use` rejects duplicate kit names per App; two differently named Kits with
+different palettes can coexist in one App and remain isolated, and additional
+third-party kits (for example a `tiny` test kit) compose in the same tree.
+
+## Fidelity notes and limitations
+
+The kit targets official WinUI 3 / Fluent 2 geometry and tokens within the
+public wenyi C ABI. Known public-API limits are documented with exact causes in
+[`docs/fluent-design.md`](docs/fluent-design.md) §4. Summary:
+
+- Native Checkbox, Radio, Toggle, Range, ProgressBar fill and Spinner dots use
+  fixed neutral core colors; the kit paints Fluent accents with paint-only
+  Canvas overlays (checkbox/radio/switch/slider/spinner) or child layers
+  (progress surface bleed, rounded track and fill), keeping native hit testing,
+  focus, keyboard and accessibility on the parent control.
+  `OnSurface(color)` declares the opaque backdrop behind overlay-painted
+  controls (`Background1` by default), including the ProgressBar surface bleed.
+- Checkbox/Radio/Switch rows use the shared 24/32/40px control ramp with 16/20/24
+  indicators, 40×20 medium and 32×16 small switches. The WinUI 3 check/mixed
+  glyphs come from the loaded icon font; when no icon font is available they
+  fall back to vector Canvas marks. Overlay Canvas masks cover the core's fixed
+  intrinsic indicator/track nodes and compensate the internal flex gap so the
+  visible WinUI 3 geometry determines spacing.
+- Indeterminate ProgressBar segment travel (32% horizontal / 30% vertical over
+  a 1.2s linear cycle) is advanced by the runtime coarse ticker
+  (`rc.Tick`/`OnFrame`), because the core's indeterminate tick emits no event;
+  direct scene `Kit.ProgressBar` instances keep the static start phase, and
+  `SetIndeterminate` after creation is not observable. Slider overlays assume
+  an explicit width (default 240px) and `Grow()` sliders keep native visuals.
+  Spinner overlay size is fixed at creation.
+- Focus rings for Buttons, IconButtons, Tabs, interactive Cards, Checkbox,
+  Radio, Switch and Slider use a kit-composed WinUI 3 double ring (2px outer
+  `colorStrokeFocus2` + 1px inner `colorStrokeFocus1`) toggled by native focus
+  events, without shifting layout. The public focus event does not separate
+  keyboard from pointer focus, and inputs paint only their 2px bottom
+  brand/invalid focus underline as a paint-only overlay while keeping uniform
+  1px rest/hover/pressed/disabled/invalid borders (per-side border colors are
+  not expressible in `wy_style`).
+- Native Button labels are created with fixed dark ink; the kit pushes Fluent
+  text styles after creation. Icon+label Buttons/Tabs compose icon-font and
+  label-font children inside the native Button and compensate the core's
+  internal gap so the group is centered; icon-only Buttons use the icon font
+  directly. Transparent button fills use alpha 1/255 to avoid the core's
+  browser-gray fallback, and a 1px border is always explicit.
+- Inputs with `Invalid()` paint a Canvas error indicator (red disc with
+  on-brand exclamation) inside the right edge and reserve the right padding;
+  TextArea does the same at the top-right. Inputs keep uniform state border
+  colors on top/left/right and paint the bottom stroke (1px rest/hover/pressed/
+  disabled/invalid, 2px brand/invalid while focused) with a paint-only absolute
+  container inset by the corner radius; the host reserves the bottom border in
+  padding so the overlay stays inside the clipped padding box. Single-layer
+  shadows apply the official key layer.
+- InfoBar uses the WinUI 3 severity resource colors, 48px minimum height and
+  16px layered filled severity glyphs with a deterministic outline fallback;
+  WinUI 3's informational icon normally uses the user's system accent color,
+  which the public API does not expose, so the explicit palette brand accent is
+  used. ContentDialog uses the WinUI 3 `SolidBackgroundFillColorBase` /
+  `LayerFillColorAlt` layers and a 24px padded command space with equal-width
+  stretched Primary (left) and Secondary (right) buttons; transition animations
+  and Mica/Acrylic backdrop materials are not available in the public style
+  API. Tooltip uses the WinUI 3 320px max width, 9/6/9/8 padding and
+  `SurfaceStrokeColorFlyout` border.
+- Text wraps only when its style width is explicit; `Kit.Text` uses `width:
+  100%` in vertical containers. Long native Tooltip copy may still not wrap.
+  The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
+  1px `CardStrokeColorDefaultSolid` hairline, no resting shadow) rather than
+  backdrop materials.
+- Windows system icon fonts are loaded per App when present (`SegoeIcons.ttf`,
+  `segmdl2.ttf`, `seguisym.ttf`); no Microsoft font binaries are bundled. If no
+  icon font loads, named icons render deterministic Unicode symbols (for
+  example `+`, `✎`, `…`, `↻`, `✕`) with the label font.
+- Text prefers Segoe UI Variable (`SegUIVar.ttf`) with static Segoe UI weights
+  (`segoeui.ttf`, `seguisb.ttf`, `segoeuib.ttf`) as fallback; without those
+  files the kit uses wenyi's default font and weight contrast is lost.
+- Dialog scrim covers the dialog's parent content box (parent dialogs to a
+  full-window container for a full-window scrim). Tabs destroy/rebuild the
+  active panel lazily because hidden nodes still occupy layout in the core.
+  Native Badge is replaced by a Row+Text composition for correct label ink.
+  Native Divider spans the full available axis; use `Inset()` for 12px insets.
+- Contextual symbols such as checkbox check marks, radio rings, switch tracks,
+  slider rails and spinner arcs are geometric Canvas shapes (with the checkbox
+  glyph using the icon font where available); they are not hand-drawn icon
+  approximations. Core scrollbars remain at unified wenyi defaults.
+
+## Demo: `examples/fluent-gallery`
+
+A WinUI 3-style Fluent 2 component gallery driven by the native application
+runtime. It is organized as a documentation-style gallery rather than a loose
+card wall: a persistent app bar (brand, live AppStore status, Reset, New item,
+light/dark palette action and a `中 / EN` language toggle), a 240px left
+navigation pane with grouped `GET STARTED` / `COMPONENTS` / `PATTERNS`
+sections, scrollable content with page headers and a single shared
+example-card template, and a responsive 1/2/3-column grid (breakpoints at
+1000px and 1180px; the app bar drops the brand tag and tightens the status
+column below 1000px so all actions stay visible). Every page is documented
+in [`docs/gallery.md`](docs/gallery.md); its 13 sections are:
+
+| Section (`--section` id) | Content |
+| --- | --- |
+| `overview` | Purpose page: six interactive quick-entry cards, design principles, and a live workspace tile with bound status, quota value/progress, palette, runtime/font summary and navigation actions. |
+| `foundations` | Brand/neutral/status token palettes with live hex, display/body typography samples, icon library with loaded-font note, radii and elevation `Surface` samples. |
+| `buttons` | Appearance × size matrix (24/32/40), icon+label and icon-only buttons, disabled appearances. |
+| `inputs` | TextBox sizes and states (default, placeholder, read-only, disabled), TextArea sizes, required/invalid Fields with hints and errors. |
+| `selection` | Checkbox (checked, unchecked, mixed, disabled, sizes), Radio groups, Switches plus runtime Toggle alias, shared 24/32/40 control ramp. |
+| `sliders` | Bound storage-quota slider with selector percentage, size ramp, disabled and stepped ranges. |
+| `progress` | Determinate tone/thickness matrix, bound stepped progress, runtime-tick animated indeterminate bar and vertical bars, 16–44px spinner ladder with inverted spinner. |
+| `badges` | 7-color × 4-appearance badge matrix, sizes/shapes/icons, horizontal/vertical/inset dividers. |
+| `infobars` | WinUI 3 severity surfaces and layered filled icons for info/success/warning/danger tones, wrapping messages, persistent (non-dismissible) status. |
+| `collections` | Underline Tabs with lazy panels and scoped bindings, keyed badge collection via `ReconcileChildren` with Add item/Reset flow. |
+| `overlays` | Bound ContentDialog trigger/state (WinUI 3 content layer + equal-width Create/Cancel command space), anchored default/delayed/inverted tooltips. |
+| `form` | Form pattern: profile fields, validation, choices, quota slider, Save/Discard/Reset actions, live preview and live form-state summary (2:1 layout on wide windows, stacked below). |
+| `status` | Sync & status pattern: bound quota slider/progress, ticking spinners, timer-bound Update channel bar, dismissible InfoBar notice. |
+
+The demo installs explicit primary and alternate-palette kits on the runtime
+(`InstallRuntime`), registers a `/gallery` route whose page builder composes
+runtime components, and owns visible state in an AppStore slice with
+transactions. Native property bindings (`BindSlice`/`BindSelector`) update the
+app-bar and workspace status, profile inputs, live preview title/visibility,
+checkbox/radio/switch states, quota slider/progress bars, form-state values,
+step/update progress and dialog open/body state inside native commits. The
+keyed badge collection uses `ReconcileChildren`; dialog Create appends a store
+item and reconciles one batch; Reset updates the store and reconciles back; an
+owner-thread page task timer advances the Status pattern's Update bar. The
+palette action swaps explicit primary/alternate Kit runtime definitions and
+rebuilds the view on the next frame while preserving section, tab and store
+state. All 23 runtime component definitions are instantiated across the
+sections. No theme/global palette is introduced and core scrollbars remain at
+unified defaults.
+
+**Config (`github.com/dingtongbin/go-wenyi/config`).** Gallery startup owns a
+typed config service whose live values live in its own native AppStore slice
+(`config.DefaultSliceID`, distinct from `gallery.state`), with the schema:
+
+| Key | Kind | Default | Validation | Env (`WENYI_GALLERY_` prefix) |
+| --- | --- | --- | --- | --- |
+| `ui.locale` | string | `en` | `en` or `zh-Hans` | `WENYI_GALLERY_UI_LOCALE` |
+| `ui.section` | string | `overview` | known section id | `WENYI_GALLERY_UI_SECTION` |
+| `ui.items` | int64 | `6` | `1..32` | `WENYI_GALLERY_UI_ITEMS` |
+
+Layers resolve in ascending precedence: defaults < JSON file (`--config
+<file.json>`, flat object keyed by the same keys) < environment < explicit
+overrides. CLI flags `--locale`, `--section` and `--tab` are passed as typed
+overrides; `--section` wins over `--tab`, and an explicit `--tab 0` overrides
+the config file. Invalid files, environment values or flags fail startup with
+exit code 2 and leave no service slice behind; `cfg.Reload()` applies all
+layers in one native transaction and rolls back completely on invalid input.
+
+**i18n (`github.com/dingtongbin/go-wenyi/i18n`).** The gallery owns one
+`i18n.Service` per App (its own native locale slice) and loads embedded
+catalogs `catalogs/en.json` and `catalogs/zh-Hans.json` covering every visible
+string: shell actions, navigation groups and labels, all 13 section headers,
+tile titles/purposes, labels, buttons, hints/errors, dialogs, tooltips, status
+messages and formatted/plural output. All prose is accessed through an
+instance-owned localizer (`localizer.go`); `copy.go` keeps only structural
+IDs/icon/key metadata and there is no package-global locale or copy state.
+Interpolation and `TranslatePlural` drive formats such as item counts
+(`1 item` / `6 items`, `1 个项目` / `6 个项目`) and dynamic status descriptors.
+The app-bar `中 / EN` action calls `SetLocale` in one native transaction; the
+service subscription stages one deferred view rebuild that preserves the
+gallery store, selected section and tab, while selectors depending on the
+native locale slice update bound preview/status/state text inside the commit.
+The Windows fallback font chain (`msyh.ttc`) renders Chinese through wenyi's
+system fallback discovery; long Chinese descriptions wrap and the responsive
+app bar keeps all actions inside the window.
+
+These are Go-side services layered on the public wenyi application runtime;
+they add no C ABI symbols and are not part of the wenyi core. Catalog/locale
+limits (BCP47-like tag subset, stdlib-only formatting, simplified plural
+rules, owner-thread confinement) are documented in
+[`go-wenyi/i18n/doc.go`](https://github.com/dingtongbin/go-wenyi/blob/main/i18n/doc.go)
+and
+[`go-wenyi/config/doc.go`](https://github.com/dingtongbin/go-wenyi/blob/main/config/doc.go).
+
+Headless captures for every section in both palettes and both locales
+(software renderer, deterministic 1/60s animation ticks, 6 frames):
+
+```powershell
+$env:CGO_ENABLED = "0"
+$env:WENYI_LIBRARY = "D:\code\wenyi\build\shared\libwenyi.dll"
+$env:PATH = "D:\code\wenyi\build\shared;" + $env:PATH
+
+go build -o artifacts/fluent-gallery.exe ./examples/fluent-gallery
+$sections = "overview","foundations","buttons","inputs","selection","sliders",
+  "progress","badges","infobars","collections","overlays","form","status"
+foreach ($locale in "en","zh-Hans") {
+  foreach ($palette in "light","dark") {
+    foreach ($section in $sections) {
+      .\artifacts\fluent-gallery.exe --headless --frames 6 --palette $palette `
+        --renderer software --locale $locale --section $section `
+        --capture "artifacts/gallery-$locale-$palette-$section.bmp" `
+        --tree "artifacts/gallery-$locale-$palette-$section.json"
+    }
+  }
+}
+.\artifacts\fluent-gallery.exe --headless --frames 6 --palette light `
+  --renderer software --locale zh-Hans --section overlays --dialog `
+  --capture artifacts/gallery-zh-Hans-light-overlays-dialog.bmp `
+  --tree artifacts/gallery-zh-Hans-light-overlays-dialog.json
+```
+
+Useful flags: `--config <file.json>`, `--locale en|zh-Hans` (default from
+config, else `en`), `--section <id|index>` (initial section; IDs in the table
+above or indices 0–12; overrides `--tab` and config), `--tab 0|1|2` (legacy
+alias: 0 Overview, 1 Form pattern, 2 Sync & status; explicit value overrides
+config), `--palette light|dark`, `--frames N`, `--width`, `--height`,
+`--scale`, `--renderer auto|software|gpu`, `--gpu-driver d3d12|vulkan`,
+`--capture file.bmp`, `--tree file.json`, `--dialog` (open the ContentDialog
+for captures), `--seconds N` (auto-exit in visible mode, 0 runs until closed).
+On Windows the visible GPU path defaults to D3D12 to avoid the extra Intel
+Vulkan driver memory for full-size retained targets; pass `--gpu-driver
+vulkan` to use the framework default backend explicitly. Invalid config/CLI
+input exits with status 2 and an error message.
+
+Visible interactive mode (default without `--headless`): opens a native window
+titled `Fluent 2 Gallery · wenyi` (localized per active locale) using the auto
+renderer; use `--renderer software` or `--renderer gpu` to force one. For a
+visible HighDPI window the core window contract uses the monitor's real
+display scale for physical pixels and logical layout; `--scale` is intended
+for deterministic headless captures or explicit content-scale overrides, not
+to force a 1x upscaled desktop window.
+Interactions include switching sections from the sidebar, editing
+profile/fields (live preview title updates from a store selector), storage
+slider (updates the Sync & status pattern percentage/progress), profile
+checkbox/radios/switches, buttons updating the app-bar status, lazy Tabs
+panels, ContentDialog open/create/cancel (Create appends a keyed item),
+dismissible InfoBars, tooltip anchors on hover, spinner rotation, progress
+stepping, timer-driven Update channel progress, the `中 / EN` action switching
+the owned i18n service in one native transaction and rebuilding all localized
+copy while preserving section/tab/store state, responsive reflow on window
+resize and a palette action that rebuilds the runtime content with the
+explicit alternate Kit (light ↔ dark; no global theme state).
+
+The `artifacts/` directory is ignored; captured screenshots/trees are local
+evidence and are not committed.
+
+## Tests
+
+```powershell
+$env:CGO_ENABLED = "0"
+$env:WENYI_LIBRARY = "D:\code\wenyi\build\shared\libwenyi.dll"
+$env:PATH = "D:\code\wenyi\build\shared;" + $env:PATH
+
+go test ./...
+go vet ./...
+```
+
+The test suite runs headless with the software renderer and covers:
+
+- exact official token conformance (all 187 palette fields light/dark, radii,
+  spacing, strokes, font sizes/line heights/weights, 17 typography roles, six
+  shadow levels) against `testdata/fluent_theme_ref.json`, plus
+  `Palette.WinUI()` light/dark resource colors against
+  `testdata/winui3_resources_ref.json`;
+- WinUI 3 polish regressions (`polish_test.go`): double focus-ring pixel colors
+  for Buttons/Checkbox without layout or label shifts, InfoBar severity
+  surfaces/icons in both palettes, ContentDialog equal-width Primary-left /
+  Secondary-right command space and resource layers, Tooltip chrome, and
+  indeterminate ProgressBar segment travel under one coarse runtime `rc.Tick`;
+- the WinUI 3 design-system mechanism: shared 24/32/40 control ramp across
+  Button/TextBox/Checkbox/Radio/Switch/Slider, recipe state colors from both
+  palettes, icon map completeness/alias/legacy/PUA resolution, deterministic
+  symbol fallbacks, Design normalization, caller-copy isolation, custom metrics
+  per Kit and two differently designed Kits coexisting in one App;
+- icon-font loading (`SegoeIcons.ttf` / `segmdl2.ttf` / `seguisym.ttf`),
+  Segoe UI Variable preference with static fallback, missing-font fallback;
+- structural alignment and centering: icon+label Button group centering and
+  disabled ink, Input/TextArea text vertical centering and 2px focus underline,
+  Tabs icon/label/underline centering and selected semibold ink, medium row
+  height/center equality;
+- kit defaults/options, duplicate and partial installation rejection, per-App
+  registry isolation, `WithPalette` derivation and palette isolation between
+  kits in one App;
+- registry creation for all 22 components with nil/value/pointer options,
+  rejection of unsupported options and unknown names, callbacks, and mixed
+  composition with a second tiny kit in the same App;
+- component geometry, programmatic callbacks/toggles/values, Canvas overlay
+  accent pixels in light and dark palettes, slider/progress/spinner updates,
+  tabs lazy panel switching, ContentDialog open/close with scrim, tooltip
+  styles/open state, card/badge/field/info bar rendering and wrapping, headless
+  frame runs and BMP capture;
+- the Fluent runtime composition layer: definition registration/isolation,
+  typed runtime create helpers, update policies (batch `SetProps` rebuild vs
+  bind-only), store/slice/selector native bindings updating props inside
+  commits with zero Go `SetProps`/rebuild/rebind operations (coarse audit),
+  handler dispatch/toggle/slider callbacks, one-call keyed
+  `ReconcileChildren` identity/removal/duplicate rejection, Tabs local state
+  + effects, Dialog open-state binding/context provider, Card slots and
+  cleanup-effect metadata teardown;
+- config integration: typed schema validation, defaults < JSON file <
+  `WENYI_GALLERY_*` environment < explicit CLI overrides, `--tab 0` tracking +
+  `--section` precedence, native config/i18n/gallery slice ID isolation,
+  startup locale/section/item-count use, invalid config exit-code-2
+  classification, and `Reload` rollback leaving config and gallery state
+  untouched;
+- i18n integration: embedded en/zh-Hans catalog key/placeholder parity,
+  source audit for hardcoded visible literals and literal key coverage,
+  `copy.go` structural-only audit, interpolation/plural formats, all 13
+  sections in Chinese with no English leak or missing keys, locale toggle
+  transaction + native subscription + deferred rebuild preserving store state,
+  section/tab selection and dynamic status/preview/dialog/tooltip/state
+  updates, selector locale dependencies, idle-frame no-sync audit, and narrow
+  app-bar clipping checks; details are recorded in
+  [`docs/gallery.md`](docs/gallery.md).
+- the redesigned runtime-driven gallery: section catalog/flag mapping, native
+  sidebar navigation across all 13 sections, page and tile rendering, runtime
+  definition audit (all 23 definitions instantiated), AppStore transactions
+  driving bound controls/form state/live preview, Save/Reset/dialog
+  Create/Cancel interactions, keyed badge creation/retention/reset, lazy Tabs
+  panel binding cleanup, palette switch with the explicit alternate runtime
+  kit and dark/light pixel checks, timer-driven Update bar updates,
+  indeterminate ProgressBar segment animation through coarse `advance(dt)`
+  ticks, responsive 1/2/3-column grid and committed scroll geometry, dialog
+  scrim pixels, overlay tooltip metadata, source-level audit forbidding direct
+  per-property element writes, and software/both-palette BMP pixel checks;
+- invalid TextBox/TextArea validation icons in light/dark palettes.
+
+Text typing/keyboard pointer injection is not exposed by `go-wenyi`'s public
+Go API at this time; tests exercise the same callbacks through programmatic
+actions (`Activate`, `Toggle`, `SetChecked`, `SetValue`, `SetProgress`, `Tick`).
+The runtime gallery exercises text callbacks through store handlers because
+keystroke injection is unavailable. See `docs/fluent-design.md` §4 for the
+public ABI gaps.
+
+## Community
+
+- [Contributing](CONTRIBUTING.md) - development, tests and pull-request process.
+- [Governance](GOVERNANCE.md) - roles and decision making.
+- [AI contribution policy](AI_POLICY.md) - authorship and merge gates.
+- [Maintainers](MAINTAINERS.md) - current maintainers and review routing.
+- [Release policy](RELEASES.md) - versioning and compatibility.
+- [Security](SECURITY.md) - private vulnerability reporting.
+- [Code of conduct](CODE_OF_CONDUCT.md) - community behavior and enforcement.
+- [Support](SUPPORT.md) - support scope and issue guidance.
+- [Changelog](CHANGELOG.md) - user-visible changes.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). This is an independent
+external project; it is not part of the wenyi repository or an official
+Microsoft package. Fluent 2 token values originate from `microsoft/fluentui`
+(`@fluentui/tokens`, MIT); see `testdata/README.md`.

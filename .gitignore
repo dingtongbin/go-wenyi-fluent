@@ -1,0 +1,32 @@
+# Build output and staged native runtime
+/bin/
+/build/
+/out/
+/dist/
+
+# Generated captures, trees and other local evidence
+/artifacts/
+*.bmp
+*.png
+*.log
+*.test
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.o
+*.obj
+*.pdb
+
+# Go tooling
+/coverage.out
+/cover.html
+
+# Editor and OS files
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
