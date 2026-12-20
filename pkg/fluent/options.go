@@ -233,9 +233,9 @@ type alignStartOption struct{}
 
 func (o alignStartOption) applyButton(p *ButtonProps) { p.AlignStart = true }
 
-// AlignStart left-aligns a Button's composed icon and label content inside
-// the button instead of optically centering it. Leading padding and state
-// colors still come from the shared Button recipe; this is intended for
+// AlignStart left-aligns a Button's label (and leading icon, when present)
+// inside the button instead of optically centering it. Leading padding and
+// state colors still come from the shared Button recipe; this is intended for
 // full-width navigation rows and list-style actions.
 func AlignStart() alignStartOption { return alignStartOption{} }
 

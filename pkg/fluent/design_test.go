@@ -481,6 +481,198 @@ func TestButtonAlignStartLeftAlignsComposedContent(t *testing.T) {
 	}
 }
 
+func TestButtonAlignStartLeftAlignsPlainLabel(t *testing.T) {
+	sizes := []struct {
+		name        string
+		size        fluent.Size
+		height      float32
+		paddingLeft float32
+	}{
+		{"small", fluent.SizeSmall, 24, 8},
+		{"medium", fluent.SizeMedium, 32, 12},
+		{"large", fluent.SizeLarge, 40, 16},
+	}
+	appearances := []struct {
+		name       string
+		appearance fluent.ButtonAppearance
+	}{
+		{"primary", fluent.ButtonPrimary},
+		{"secondary", fluent.ButtonSecondary},
+		{"subtle", fluent.ButtonSubtle},
+		{"outline", fluent.ButtonOutline},
+		{"transparent", fluent.ButtonTransparent},
+	}
+	for _, sz := range sizes {
+		t.Run(sz.name, func(t *testing.T) {
+			app := newTestApp(t, 720, 420)
+			kit := fluent.New()
+			if err := app.Use(kit); err != nil {
+				t.Fatal(err)
+			}
+			p := kit.Palette()
+			win := newTestWindow(t, app, 720, 420)
+			root := resetRoot(t, win, p.Background2)
+			row := kit.Row(root, fluent.Padding(16), fluent.Gap(24), fluent.AlignItems(wenyi.AlignStart))
+			alignedCol := kit.Column(row, fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+			centeredCol := kit.Column(row, fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+			type buttonCase struct {
+				appearance  fluent.ButtonAppearance
+				aligned     *wenyi.Element
+				centered    *wenyi.Element
+				label       string
+				centerLabel string
+				debugRoot   string
+				centerRoot  string
+			}
+			cases := make([]buttonCase, 0, len(appearances))
+			for _, ap := range appearances {
+				label := "Aligned " + sz.name + " " + ap.name
+				centerLabel := "Centered " + sz.name + " " + ap.name
+				debugRoot := "align." + sz.name + "." + ap.name
+				centerRoot := "center." + sz.name + "." + ap.name
+				aligned := kit.Button(alignedCol, label, ap.appearance, sz.size,
+					fluent.AlignStart(), fluent.Width(142), fluent.DebugName(debugRoot))
+				centered := kit.Button(centeredCol, centerLabel, ap.appearance, sz.size,
+					fluent.Width(142), fluent.DebugName(centerRoot))
+				cases = append(cases, buttonCase{ap.appearance, aligned, centered, label, centerLabel, debugRoot, centerRoot})
+			}
+			autoLabel := "Auto " + sz.name
+			auto := kit.Button(alignedCol, autoLabel, fluent.ButtonSubtle, sz.size, fluent.AlignStart())
+			disabledLabel := "Disabled " + sz.name
+			disabled := kit.Button(alignedCol, disabledLabel, fluent.ButtonSecondary, sz.size,
+				fluent.Disabled(), fluent.AlignStart(), fluent.Width(142))
+			commit(t, win)
+			if err := row.Err(); err != nil {
+				t.Fatalf("layout errors: %v", err)
+			}
+			tree := readTree(t, win)
+			names := debugNameSet(tree)
+			for _, c := range cases {
+				br := layoutOf(t, c.aligned)
+				if br.W != 142 || !near(float64(br.H), float64(sz.height), 0.01) {
+					t.Errorf("%s aligned size = %vx%v, want 142x%v", c.debugRoot, br.W, br.H, sz.height)
+				}
+				labelNode := tree.findTextNode(c.label)
+				if labelNode == nil {
+					t.Fatalf("%s label node missing", c.debugRoot)
+				}
+				lr := nodeRect(labelNode)
+				wantX := float64(br.X + 1 + sz.paddingLeft)
+				if !near(float64(lr.X), wantX, 0.75) {
+					t.Errorf("%s label X = %v, want leading padding X %v (button X %v, padding %v)",
+						c.debugRoot, lr.X, wantX, br.X, sz.paddingLeft)
+				}
+				if lr.X >= br.X+br.W/2 {
+					t.Errorf("%s label X = %v is not in the left half of %v-wide button", c.debugRoot, lr.X, br.W)
+				}
+				if !near(float64(lr.Y+lr.H/2), float64(br.Y+br.H/2), 0.75) {
+					t.Errorf("%s label center Y = %v, button center Y = %v", c.debugRoot, lr.Y+lr.H/2, br.Y+br.H/2)
+				}
+				for _, want := range []string{
+					c.debugRoot, c.debugRoot + ".content", c.debugRoot + ".label", c.debugRoot + ".focusring.outer",
+				} {
+					if !names[want] {
+						t.Errorf("%s tree missing debug name %q", c.debugRoot, want)
+					}
+				}
+				if names[c.debugRoot+".icon"] {
+					t.Errorf("%s plain label button unexpectedly has an icon node", c.debugRoot)
+				}
+
+				cr := layoutOf(t, c.centered)
+				if cr.W != 142 || !near(float64(cr.H), float64(sz.height), 0.01) {
+					t.Errorf("%s centered size = %vx%v, want 142x%v", c.centerRoot, cr.W, cr.H, sz.height)
+				}
+				centerNode := tree.findTextNode(c.centerLabel)
+				if centerNode == nil {
+					t.Fatalf("%s label node missing", c.centerRoot)
+				}
+				cnr := nodeRect(centerNode)
+				if !near(float64(cnr.X+cnr.W/2), float64(cr.X+cr.W/2), 0.75) {
+					t.Errorf("%s default label center X = %v, button center X = %v", c.centerRoot, cnr.X+cnr.W/2, cr.X+cr.W/2)
+				}
+				if !near(float64(cnr.Y+cnr.H/2), float64(cr.Y+cr.H/2), 0.75) {
+					t.Errorf("%s default label center Y = %v, button center Y = %v", c.centerRoot, cnr.Y+cnr.H/2, cr.Y+cr.H/2)
+				}
+			}
+
+			ar := layoutOf(t, auto)
+			if !near(float64(ar.H), float64(sz.height), 0.01) {
+				t.Errorf("auto aligned height = %v, want %v", ar.H, sz.height)
+			}
+			autoNode := tree.findTextNode(autoLabel)
+			if autoNode == nil {
+				t.Fatalf("auto aligned label missing")
+			}
+			if wantX := float64(ar.X + 1 + sz.paddingLeft); !near(float64(nodeRect(autoNode).X), wantX, 0.75) {
+				t.Errorf("auto aligned label X = %v, want %v", nodeRect(autoNode).X, wantX)
+			}
+
+			dr := layoutOf(t, disabled)
+			if dr.W != 142 || !near(float64(dr.H), float64(sz.height), 0.01) {
+				t.Errorf("disabled aligned size = %vx%v, want 142x%v", dr.W, dr.H, sz.height)
+			}
+			disabledNode := tree.findTextNode(disabledLabel)
+			if disabledNode == nil {
+				t.Fatalf("disabled aligned label missing")
+			}
+			dlr := nodeRect(disabledNode)
+			if wantX := float64(dr.X + 1 + sz.paddingLeft); !near(float64(dlr.X), wantX, 0.75) {
+				t.Errorf("disabled aligned label X = %v, want %v", dlr.X, wantX)
+			}
+			if got := nodeTextColor(disabledNode); got != p.ForegroundDisabled {
+				t.Errorf("disabled aligned label color = %+v, want ForegroundDisabled %+v", got, p.ForegroundDisabled)
+			}
+		})
+	}
+}
+
+func TestButtonAlignStartPlainLabelFocusRing(t *testing.T) {
+	app := newTestApp(t, 520, 220)
+	kit := fluent.New()
+	if err := app.Use(kit); err != nil {
+		t.Fatal(err)
+	}
+	p := kit.Palette()
+	win := newTestWindow(t, app, 520, 220)
+	root := resetRoot(t, win, p.Background2)
+	col := kit.Column(root, fluent.Padding(20), fluent.Gap(12), fluent.AlignItems(wenyi.AlignStart))
+	btn := kit.Button(col, "Focus aligned", fluent.ButtonPrimary, fluent.AlignStart(), fluent.Width(220))
+	commit(t, win)
+	if err := col.Err(); err != nil {
+		t.Fatalf("layout errors: %v", err)
+	}
+	beforeRect := layoutOf(t, btn)
+	beforeLabel := nodeRect(readTree(t, win).findTextNode("Focus aligned"))
+	if err := btn.Focus(); err != nil {
+		t.Fatalf("focus aligned button: %v", err)
+	}
+	commit(t, win)
+	afterRect := layoutOf(t, btn)
+	afterLabel := nodeRect(readTree(t, win).findTextNode("Focus aligned"))
+	if afterRect != beforeRect {
+		t.Errorf("focus changed aligned button layout %+v -> %+v", beforeRect, afterRect)
+	}
+	if !near(float64(afterLabel.X-beforeLabel.X), 0, 0.01) || !near(float64(afterLabel.Y-beforeLabel.Y), 0, 0.01) {
+		t.Errorf("focus shifted aligned label %v -> %v", beforeLabel, afterLabel)
+	}
+	img := capture(t, win)
+	y := int(afterRect.Y + afterRect.H/2)
+	x := int(afterRect.X)
+	if got := img.at(x, y); !colorNear(got, p.StrokeFocus2, 2) {
+		t.Errorf("aligned outer focus ring = %+v, want StrokeFocus2 %+v", got, p.StrokeFocus2)
+	}
+	if got := img.at(x+1, y); !colorNear(got, p.StrokeFocus2, 2) {
+		t.Errorf("aligned outer focus ring 2px = %+v, want StrokeFocus2", got)
+	}
+	if got := img.at(x+2, y); !colorNear(got, p.StrokeFocus1, 2) {
+		t.Errorf("aligned inner focus ring = %+v, want StrokeFocus1 %+v", got, p.StrokeFocus1)
+	}
+	if got := img.at(x+3, y); !colorNear(got, p.BrandBackground, 2) {
+		t.Errorf("aligned fill inside focus ring = %+v, want BrandBackground", got)
+	}
+}
+
 func TestResolvedIconTextDeterministicFallback(t *testing.T) {
 	kit := fluent.New()
 	cases := map[string]string{

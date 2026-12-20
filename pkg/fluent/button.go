@@ -25,8 +25,9 @@ type ButtonProps struct {
 	Height     float32
 	Grow       bool
 	Disabled   bool
-	// AlignStart left-aligns composed icon/label content for navigation rows.
-	// The default keeps the WinUI 3 centered action-button alignment.
+	// AlignStart left-aligns a Button's icon and label content (plain label or
+	// composed icon+label) for navigation rows. The default keeps the WinUI 3
+	// centered action-button alignment.
 	AlignStart bool
 	OnClick    func(*wenyi.Element)
 	// DebugName overrides the component root debug name.
@@ -106,17 +107,21 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		resolved = k.resolveIcon(icon, fonts)
 	}
 	composed := hasIcon && props.Label != ""
+	// The core always centers the native Button label slot. A plain label with
+	// AlignStart therefore uses the same growing content row as composed
+	// icon+label buttons so the text can align to the leading recipe padding.
+	contentRow := composed || (props.AlignStart && props.Label != "" && !hasIcon)
 	nativeLabel := props.Label
-	if composed {
+	if contentRow {
 		nativeLabel = ""
 	} else if hasIcon {
 		nativeLabel = resolved.Text
 	}
 	padLeft := recipe.PaddingLeft
-	if composed {
+	if contentRow {
 		// The empty native label slot still creates one buttonCoreGap before
-		// our content row; fold it into the leading padding so the icon+label
-		// group is centered exactly like a native single-label button.
+		// our content row; fold it into the leading padding so the content
+		// starts at the recipe's leading padding.
 		if padLeft > buttonCoreGap {
 			padLeft -= buttonCoreGap
 		} else {
@@ -173,7 +178,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	_ = el.SetTextStyle(nativeStyle)
 
 	var contentIcon, contentLabel *wenyi.Element
-	if composed {
+	if contentRow {
 		contentStyle := wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
@@ -183,15 +188,19 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		if props.AlignStart {
 			// Native Button centers its content slot in every state; a
 			// growing, leading-justified content row fills that slot so the
-			// icon and label align to the recipe's leading padding.
-			contentStyle = contentStyle.FlexGrow(1)
+			// content aligns to the recipe's leading padding. Shrinking keeps a
+			// fixed-width button narrower than its content leading-aligned
+			// instead of centering the overflow.
+			contentStyle = contentStyle.FlexGrow(1).FlexShrink(1)
 		}
 		content := wenyi.NewRow(el, contentStyle)
 		setElementDebugName(content, debugChildName(debugRoot, "content"))
-		contentIcon = wenyi.NewText(content, resolved.Text,
-			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
-			iconStyle(initialColor))
-		setElementDebugName(contentIcon, debugChildName(debugRoot, "icon"))
+		if hasIcon {
+			contentIcon = wenyi.NewText(content, resolved.Text,
+				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+				iconStyle(initialColor))
+			setElementDebugName(contentIcon, debugChildName(debugRoot, "icon"))
+		}
 		contentLabel = wenyi.NewText(content, props.Label,
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 			textStyle)
@@ -221,9 +230,11 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		case hover:
 			color = colors.Hover.Foreground
 		}
-		if composed {
+		if contentLabel != nil {
 			_ = contentLabel.SetTextStyle(roleStyle(recipe.Role, color, fonts))
-			_ = contentIcon.SetTextStyle(iconStyle(color))
+			if contentIcon != nil {
+				_ = contentIcon.SetTextStyle(iconStyle(color))
+			}
 			_ = el.SetTextStyle(roleStyle(recipe.Role, color, fonts))
 			return
 		}

@@ -266,9 +266,12 @@ type Design struct {
 - Icons are real glyph nodes with the loaded icon font. Icon+label Buttons and
   Tabs compose a centered icon-font node and label-font node inside the native
   control (compensating the core's fixed 6px internal Button gap in the leading
-  padding). `AlignStart()` switches composed icon+label content to a growing
-  leading-justified row for navigation/list rows while keeping the same recipe
-  padding and centered vertical metrics; IconButtons use the icon-font label
+  padding). `AlignStart()` switches composed icon+label content and plain
+  label-only buttons to a growing leading-justified content row for
+  navigation/list rows while keeping the same recipe padding and centered
+  vertical metrics; the core always centers the native Button label slot, so a
+  plain label with `AlignStart()` composes a `.content` row containing a
+  `.label` node. IconButtons use the icon-font label
   directly; Badges/InfoBars use
   separate icon and text nodes. Checkbox check/mixed marks use the icon font
   glyph when loaded and fall back to deterministic vector marks otherwise.
@@ -382,7 +385,12 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    is added as a child; the leading padding is reduced by that 6px core gap so
    the visual icon+label group stays exactly centered inside the button box.
    Icon-only buttons and tabs put the icon glyph directly into the native label
-   slot using the icon font handle.
+   slot using the icon font handle. The core's intrinsic Button style forces
+   the host to center its content, so a plain label-only Button with
+   `AlignStart()` also composes a growing, shrinking content row (without an
+   icon) containing a `.label` node; the row fills the native slot and aligns
+   the text to the recipe's leading padding. Plain Buttons without `AlignStart()`
+   keep the native centered label slot.
 6. **Per-side border colors, double focus rings and multi-layer effects.**
    `wy_style` has one `border_color` and per-side `border_width` values.
    TextBox/TextArea outline states therefore use a uniform
@@ -605,7 +613,9 @@ software rendering: kit installation, recorded Segoe UI Variable / Segoe UI and
 icon-font variants, missing-font fallback, duplicate rejection and rollback,
 per-App isolation, palette/design isolation and derived kits, registry
 value/pointer/nil options and rejections, mixed composition with a second tiny
-kit, icon+label Button group centering and disabled ink, Input/TextArea text
+kit, icon+label Button group centering and disabled ink, `AlignStart()`
+plain-label leading alignment across sizes/appearances with centered default
+alignment and focus-ring stability, Input/TextArea text
 centering with focused accent outlines and 2px bottom focus underlines plus 1px
 rest/hover/pressed/disabled/invalid side edges in light/dark palettes
 (normal, small, large, invalid, read-only, secure and disabled fields),
@@ -692,7 +702,7 @@ are derived from the explicit `Kit` namespace and each component's props/options
 
   | Component | Composed child debug names |
   | --- | --- |
-  | `Button` | `.content`, `.icon`, `.label`, `.focusring.outer`, `.focusring.inner` |
+  | `Button` | `.content`, `.icon`, `.label`, `.focusring.outer`, `.focusring.inner` (plain `AlignStart` labels compose `.content` + `.label`; default plain labels stay in the core's unnamed native slot) |
   | `IconButton` | `.focusring.outer`, `.focusring.inner` |
   | `TextBox` / `TextArea` | `.underline`, `.invalid-icon` |
   | `Checkbox` | `.overlay`, `.mark` (icon-font mark), `.focusring.outer`, `.focusring.inner` |

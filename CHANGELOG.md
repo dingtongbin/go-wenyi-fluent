@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Button `AlignStart()` now left-aligns plain label-only buttons (issue #21):
+  previously only composed icon+label buttons moved while the native label
+  slot stayed centered. Plain labels with `AlignStart()` now compose the same
+  growing, shrinking leading-justified content row (without an icon), keeping
+  the recipe's leading padding, sizes, appearances, hover/pressed/disabled
+  colors, focus ring and deterministic `.content`/`.label` debug names. Default
+  plain labels and composed icon+label alignment are unchanged.
 - FileListView and interactive Card ignore capture-phase duplicate deliveries
   of raw pointer, wheel and key events (issue #17): each physical event is
   handled once on the target/bubble pass, so a single click records one press
