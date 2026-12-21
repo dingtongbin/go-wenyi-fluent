@@ -6,6 +6,18 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- InfoBar responsive horizontal layout and action slot (issue #60): added
+  `InfoBarHorizontal(bool)` / `InfoBarHorizontalMode()`,
+  `InfoBarHorizontalBreakpoint(px)`, `InfoBarAction(func(*wenyi.Element))`,
+  `InfoBarOnModeChange(func(InfoBarLayoutMode))`,
+  `InfoBarControl(func(*InfoBarController))` (`Mode`, `Horizontal`,
+  `Responsive`, `SetResponsive`/`SetHorizontal`, `Width`, `SetWidth`,
+  `Refresh`), `InfoBarLayoutMode` (`InfoBarLayoutStacked`/
+  `InfoBarLayoutHorizontal`) and `InfoBarMetrics` horizontal gap/action gap/
+  breakpoint (480 comfortable, 420 compact), inline wide title/message layout
+  with stacked narrow fallback, action slot with action-before-dismiss focus
+  order, explicit message wrap width preserving wrapping height, overlay
+  alignment, headless tests and docs.
 - TeachingTip / Coachmark component (issue #58): added `Kit.TeachingTip` /
   `Kit.Coachmark` / `fluent.teachingtip` / `fluent.coachmark` returning a typed
   `*TeachingTip` wrapper with `TeachingTipProps`/`CoachmarkProps`/

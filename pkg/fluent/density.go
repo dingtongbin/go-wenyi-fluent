@@ -283,15 +283,18 @@ func CompactMetrics() Metrics {
 		RequiredMarker: " *",
 	}
 	m.InfoBar = InfoBarMetrics{
-		MinHeight:   40,
-		PaddingV:    SpacingS,
-		PaddingH:    SpacingM,
-		IconSize:    16,
-		IconGap:     12,
-		TextGap:     SpacingXXS,
-		DismissSize: 24,
-		Radius:      RadiusMedium,
-		BorderWidth: StrokeThin,
+		MinHeight:            40,
+		PaddingV:             SpacingS,
+		PaddingH:             SpacingM,
+		IconSize:             16,
+		IconGap:              12,
+		TextGap:              SpacingXXS,
+		DismissSize:          24,
+		Radius:               RadiusMedium,
+		BorderWidth:          StrokeThin,
+		HorizontalGap:        6,
+		ActionGap:            8,
+		HorizontalBreakpoint: 420,
 	}
 	m.Dialog = DialogMetrics{
 		DefaultWidth:   420,

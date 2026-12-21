@@ -446,15 +446,18 @@ type FieldMetrics struct {
 
 // InfoBarMetrics defines the WinUI 3 InfoBar / Fluent MessageBar recipe.
 type InfoBarMetrics struct {
-	MinHeight   float32
-	PaddingV    float32
-	PaddingH    float32
-	IconSize    float32
-	IconGap     float32
-	TextGap     float32
-	DismissSize float32
-	Radius      float32
-	BorderWidth float32
+	MinHeight            float32
+	PaddingV             float32
+	PaddingH             float32
+	IconSize             float32
+	IconGap              float32
+	TextGap              float32
+	DismissSize          float32
+	Radius               float32
+	BorderWidth          float32
+	HorizontalGap        float32
+	ActionGap            float32
+	HorizontalBreakpoint float32
 }
 
 // DialogMetrics defines the ContentDialog recipe.
@@ -887,15 +890,18 @@ func WinUIMetrics() Metrics {
 		},
 
 		InfoBar: InfoBarMetrics{
-			MinHeight:   48,
-			PaddingV:    SpacingM,
-			PaddingH:    SpacingL,
-			IconSize:    16,
-			IconGap:     14,
-			TextGap:     SpacingXXS,
-			DismissSize: 28,
-			Radius:      RadiusMedium,
-			BorderWidth: StrokeThin,
+			MinHeight:            48,
+			PaddingV:             SpacingM,
+			PaddingH:             SpacingL,
+			IconSize:             16,
+			IconGap:              14,
+			TextGap:              SpacingXXS,
+			DismissSize:          28,
+			Radius:               RadiusMedium,
+			BorderWidth:          StrokeThin,
+			HorizontalGap:        8,
+			ActionGap:            12,
+			HorizontalBreakpoint: 480,
 		},
 
 		Dialog: DialogMetrics{

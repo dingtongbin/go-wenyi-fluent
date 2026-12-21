@@ -59,7 +59,13 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	create("fluent.field", fluent.FieldProps{Label: "Field", Hint: "Hint", Control: func(slot *wenyi.Element) {
 		_, _ = app.CreateComponent("fluent.textbox", slot, fluent.TextBoxProps{Value: "slot value"})
 	}})
-	create("fluent.infobar", fluent.InfoBarProps{Title: "Info", Message: "Body", Tone: fluent.InfoBarInfo})
+	create("fluent.infobar", fluent.InfoBarProps{
+		Title: "Info", Message: "Body", Tone: fluent.InfoBarInfo,
+		Horizontal: true,
+		Action: func(action *wenyi.Element) {
+			_, _ = app.CreateComponent("fluent.button", action, fluent.ButtonProps{Label: "Details"})
+		},
+	})
 	create("fluent.tabs", fluent.TabsProps{Tabs: []fluent.TabItem{
 		{Label: "One", Content: func(panel *wenyi.Element) {
 			_ = wenyi.NewText(panel, "first panel", wenyi.NewStyle(), wenyi.NewTextStyle())

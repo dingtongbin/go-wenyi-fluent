@@ -67,7 +67,11 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		kit.TextBox(slot, "slot")
 	}, fluent.Hint("hint")))
 	add("listview", kit.ListView(col, fluent.Items("one", "two"), fluent.Height(72)))
-	add("infobar", kit.InfoBar(col, "Title", "Message", fluent.Dismissible()))
+	add("infobar", kit.InfoBar(col, "Title", "Message", fluent.Dismissible(),
+		fluent.InfoBarHorizontal(true),
+		fluent.InfoBarAction(func(action *wenyi.Element) {
+			kit.Button(action, "Action", fluent.DebugName("fluent.infobar.action.button"))
+		})))
 	add("tabs", kit.Tabs(col, []fluent.TabItem{{
 		Label: "One",
 		Icon:  fluent.IconAdd,
@@ -267,6 +271,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.field", "fluent.field.label", "fluent.field.slot", "fluent.field.message",
 		"fluent.listview",
 		"fluent.infobar", "fluent.infobar.texts", "fluent.infobar.title", "fluent.infobar.message",
+		"fluent.infobar.action", "fluent.infobar.action.button",
 		"fluent.infobar.dismiss", "fluent.infobar.dismiss.button",
 		"fluent.tabs", "fluent.tabs.strip", "fluent.tabs.tab[0]", "fluent.tabs.tab[0].button",
 		"fluent.tabs.tab[0].content", "fluent.tabs.tab[0].icon", "fluent.tabs.tab[0].label",

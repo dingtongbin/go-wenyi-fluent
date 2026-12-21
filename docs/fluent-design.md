@@ -464,7 +464,7 @@ Design metrics.
 | `Surface` | Column container | Background1, radius 8, padding 16, shadow4 defaults from CardMetrics |
 | `Row`, `Column` | native `Row`, `Column` | Plain flex stacks with spacing/background/border/radius/grow options |
 | `Field` | Column composition | Body1Strong label with 2px vertical padding, 2px margin-bottom and optional `*`, Caption1 hint, Caption1 `PaletteRedForeground1` error text, 4px control-slot gap |
-| `InfoBar` | Column composition with absolute semantic icon + dismiss | Windows 11 WinUI 3 InfoBar: `Palette.WinUI()` severity surface (`SystemFillColor*Background`, informational `SystemFillColorAttentionBackground`), 1px `CardStrokeColorDefault` border, 4px radius, 48px minimum height, 12/16 padding, 16px layered icon (`F136` filled circle in the severity/palette accent color plus `F13F`/`F13E`/`F13C`/`F13D` inner glyph in `TextFillColorInverse`, falling back to the deterministic outline icon without an icon font), Body1Strong title and Body1 message in `TextFillColorPrimary` inside a stretched text column so wrapping grows the surface, 28px subtle dismiss icon button |
+| `InfoBar` | Column composition with absolute semantic icon + dismiss; optional responsive horizontal title/message row and action slot | Windows 11 WinUI 3 InfoBar: `Palette.WinUI()` severity surface (`SystemFillColor*Background`, informational `SystemFillColorAttentionBackground`), 1px `CardStrokeColorDefault` border, 4px radius, 48px minimum height, 12/16 padding, 16px layered icon (`F136` filled circle in the severity/palette accent color plus `F13F`/`F13E`/`F13C`/`F13D` inner glyph in `TextFillColorInverse`, falling back to the deterministic outline icon without an icon font), Body1Strong title and Body1 message in `TextFillColorPrimary` inside a stretched text column so wrapping grows the surface, optional `InfoBarHorizontal(true)` responsive inline title/message row when the available width reaches the breakpoint (480 comfortable / 420 compact) with stacked fallback below it, optional `InfoBarAction` custom action slot placed before the dismiss button in focus order (trailing in horizontal mode, below right-aligned in stacked mode), 28px subtle dismiss icon button, explicit Width/Grow auto-width and `InfoBarController` Refresh/SetWidth/SetResponsive |
 | `Tabs` | native `Button` strip + lazy panel | Tab sizes 28/44/54, padding 6/6, 12/10, 16/10, underline heights 2/3/3px, insets 6/12px, regular→semibold selected roles (Caption1→Caption1Strong, Body1→Body1Strong, Body2→Subtitle2), real icon-font tab icons, WinUI 3 double focus ring overlay, brand underline states, controller and callback |
 | `ContentDialog` | native `Modal` + scrim Container | Windows 11 WinUI 3 ContentDialog: width 480 (max 548), `SolidBackgroundFillColorBase` body and command space, `LayerFillColorAlt` content layer separated by a 1px `CardStrokeColorDefault` bottom border, 1px `SurfaceStrokeColorDefault` border, radius 8, shadow64, 24px padding, Subtitle1 title, Body1 message/body in `TextFillColorPrimary`, 24px padded command space with equal-width stretched Primary (left) and Secondary (right) 32px buttons separated by 8px, scrim `BackgroundOverlay` synced with open/close events; Escape/backdrop dismissal enabled; `OnConfirm`/`OnCancel` driven once by native Modal Confirmed/Canceled activation events across footer buttons, Escape, backdrop, Enter, accessibility and programmatic Confirm/Cancel (SetOpen(false) closes without callbacks) |
 | `Tooltip` | native `Tooltip` | Background1/Foreground1 or BackgroundStatic/ForegroundStaticInverted inverted, radius 4, WinUI 3 padding 6/9/8/9, Caption1, max-width 320, 1px `SurfaceStrokeColorFlyout` border, shadow8 key layer, anchor/delay support |
@@ -692,16 +692,24 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     event.
 17. **InfoBar uses a stretched text column and approximates the system accent.**
     Because the core measures a wrapping Text child inside a flex Row at
-    max-content width, the WinUI 3 InfoBar keeps its title/message Text nodes as
-    direct children of the stretched root column (with left/right padding
-    reserving the 16px icon and 28px dismiss slots) and places the layered 16px
-    icon (`F136` circle plus inner severity glyph) and subtle dismiss IconButton
-    as absolute overlays. Wrapped messages therefore grow the surface height
-    correctly. WinUI 3's informational icon uses `SystemFillColorAttentionBrush`
-    (the user's system accent color), which is not exposed by the public wenyi
-    API; the kit uses the explicit palette brand accent instead. WinUI 3's
-    horizontal InfoBarPanel mode (title and message inline when wide) is not
-    reproduced; title and message always stack with a 2px gap.
+    max-content width, the default WinUI 3 InfoBar keeps its title/message Text
+    nodes as direct children of the stretched root column (with left/right
+    padding reserving the 16px icon and 28px dismiss slots) and places the
+    layered 16px icon (`F136` circle plus inner severity glyph) and subtle
+    dismiss IconButton as absolute overlays. Wrapped messages therefore grow the
+    surface height correctly. `InfoBarHorizontal(true)` switches the `.texts`
+    container (a generic Container so the explicit DisplayRow can override the
+    intrinsic column display) to an inline title/message/action row when the
+    available width reaches the responsive breakpoint, and assigns the message
+    an explicit wrap width derived from the available inner width, estimated
+    title/action widths and gaps so wrapped messages still grow the surface
+    height; narrower widths fall back to the stacked column and explicit Width,
+    `InfoBarController.SetWidth` and `Refresh` recompute the mode. The optional
+    `InfoBarAction` slot is composed in flow before the dismiss overlay so Tab
+    order is action then dismiss. WinUI 3's informational icon uses
+    `SystemFillColorAttentionBrush` (the user's system accent color), which is
+    not exposed by the public wenyi API; the kit uses the explicit palette brand
+    accent instead.
 18. **WinUI 3 system accent, Mica/Acrylic and app-window chrome are out of
     scope.** The public wenyi style API paints solid fills and one outer shadow
     layer; it exposes no backdrop blur, noise texture, Mica/Acrylic host
@@ -1043,6 +1051,12 @@ dismiss reasons and callback ordering, focus restore/outside-click/trap/auto-
 focus policies, non-dismissible policy, close button omission, coachmark step
 Next/Previous/SetStep/callbacks/SetTitle/SetBody/step label override, Coachmark
 alias/compact metrics and registry value/pointer/nil options/debug names.
+`infobar_test.go` verifies responsive InfoBar horizontal inline title/message
+layout, narrow stacked fallback, controller Mode/Horizontal/Responsive/
+SetResponsive/SetWidth/Refresh and custom breakpoints, InfoBarAction
+trailing/stacked placement and action-before-dismiss Tab order, wrapping
+messages growing horizontal surface height, overlay alignment, dismiss
+callback/hide, all severity tones and compact responsive metrics.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
@@ -1141,7 +1155,7 @@ are derived from the explicit `Kit` namespace and each component's props/options
   | `Divider` | `.host` (inset wrapper; returned divider keeps the root name) |
   | `Card` | `.focusring.outer`, `.focusring.inner` (interactive cards) |
   | `Field` | `.label`, `.slot`, `.message` |
-  | `InfoBar` | `.texts`, `.title`, `.message`, `.icon` or `.icon.circle`/`.icon.inner`, `.dismiss`, `.dismiss.button` |
+  | `InfoBar` | `.texts`, `.title`, `.message`, `.action`, `.icon` or `.icon.circle`/`.icon.inner`, `.dismiss`, `.dismiss.button` |
   | `Tabs` | `.strip`, `.tab[i]`, `.tab[i].button`, `.tab[i].content`, `.tab[i].icon`, `.tab[i].label`, `.tab[i].underline`, `.panel[i]` |
   | `ContentDialog` | `.scrim`, `.content`, `.title`, `.message`, `.body`, `.actions`, `.confirm`, `.cancel` |
   | `FileListView` | `.canvas` |
