@@ -6,6 +6,17 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- NotificationManager / Toast component (issue #52): added
+  `Kit.NotificationManager`/`Kit.Toast` /
+  `fluent.notificationmanager`/`fluent.toast` returning a typed
+  `*NotificationManager` wrapper with `Toast`/`ToastProps`/
+  `NotificationManagerProps`/`NotificationManagerOption` (corner, max visible
+  queue/stack policy, default timeout, progress toggle, pause-on-hover, width,
+  dismiss label, show/action/dismiss callbacks, controller), severity tones,
+  title/message/action/icon, dismiss button, timeout/progress animation,
+  reduced-motion static progress, bounded non-overlapping corner stacking,
+  polite/assertive Status/Alert live-region roles, deterministic dismiss
+  reasons, compact `ToastMetrics`, headless tests and docs.
 - Popover / Flyout component (issue #51): added `Kit.Popover`/`Kit.Flyout` /
   `fluent.popover`/`fluent.flyout` returning a typed `*Popover` wrapper with
   `PopoverProps`/`FlyoutProps`, arbitrary content hosting, anchor element or

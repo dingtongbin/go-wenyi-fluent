@@ -355,5 +355,20 @@ func CompactMetrics() Metrics {
 		Offset:      6,
 		ArrowSize:   8,
 	}
+	m.Toast = ToastMetrics{
+		Width:          320,
+		Padding:        8,
+		Gap:            8,
+		Radius:         6,
+		BorderWidth:    StrokeThin,
+		Elevation:      ShadowLevel16,
+		IconSize:       16,
+		Margin:         12,
+		Spacing:        6,
+		ProgressHeight: 3,
+		DismissSize:    24,
+		ActionHeight:   24,
+		ActionPaddingH: 6,
+	}
 	return m
 }

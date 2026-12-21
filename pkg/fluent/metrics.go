@@ -37,6 +37,7 @@ type Metrics struct {
 	Menu       MenuMetrics
 	CommandBar CommandBarMetrics
 	Popover    PopoverMetrics
+	Toast      ToastMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -574,6 +575,24 @@ type PopoverMetrics struct {
 	ArrowSize   float32
 }
 
+// ToastMetrics defines Toast/NotificationManager card geometry, corner margin
+// and stack spacing.
+type ToastMetrics struct {
+	Width          float32
+	Padding        float32
+	Gap            float32
+	Radius         float32
+	BorderWidth    float32
+	Elevation      int
+	IconSize       float32
+	Margin         float32
+	Spacing        float32
+	ProgressHeight float32
+	DismissSize    float32
+	ActionHeight   float32
+	ActionPaddingH float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -888,6 +907,22 @@ func WinUIMetrics() Metrics {
 			Elevation:   ShadowLevel16,
 			Offset:      8,
 			ArrowSize:   10,
+		},
+
+		Toast: ToastMetrics{
+			Width:          360,
+			Padding:        12,
+			Gap:            10,
+			Radius:         8,
+			BorderWidth:    StrokeThin,
+			Elevation:      ShadowLevel16,
+			IconSize:       20,
+			Margin:         16,
+			Spacing:        8,
+			ProgressHeight: 3,
+			DismissSize:    28,
+			ActionHeight:   24,
+			ActionPaddingH: 8,
 		},
 	}
 }

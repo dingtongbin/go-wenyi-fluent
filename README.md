@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 57 namespaced scene-factory
+  UI and icon fonts into that App and registers the 59 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -481,6 +481,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.CommandBar(parent, opts...)` | `fluent.commandbar` | `CommandBarProps` |
 | `k.Popover(parent, opts...)` | `fluent.popover` | `PopoverProps` |
 | `k.Flyout(parent, opts...)` | `fluent.flyout` | `FlyoutProps` (alias of `PopoverProps`) |
+| `k.NotificationManager(parent, opts...)` | `fluent.notificationmanager` | `NotificationManagerProps` |
+| `k.Toast(parent, opts...)` | `fluent.toast` | `ToastProps` (alias of `NotificationManagerProps`) |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1045,6 +1047,47 @@ interfaces):
   layout resizes. Escape/selection restore the previously focused element (or
   anchor); outside click dismissal leaves focus on the clicked control and a
   non-dismissible popover keeps focus inside.
+- NotificationManager / Toast (`Kit.NotificationManager`/`Kit.Toast` return
+  `*fluent.NotificationManager`): `Toast{ID, Title, Message, Tone, Icon,
+  ActionLabel, OnAction, HideDismiss, DismissLabel, TimeoutMS, Live,
+  OnDismiss}` with `ToastTone` aliases (`ToastInformative`/`ToastSuccess`/
+  `ToastWarning`/`ToastError`, also `ToastInfo`/`ToastDanger`; `ToastTone` is an
+  alias of `InfoBarTone`), `ToastLive` (`ToastPolite` default, `ToastAssertive`
+  default for Warning/Error), `ToastDismissReason` (`ToastDismissTimeout`,
+  `ToastDismissManual`, `ToastDismissAction`, `ToastDismissClear`) and
+  `ToastCorner` (`ToastTopLeft`, `ToastTopRight` default, `ToastBottomLeft`,
+  `ToastBottomRight`; `ToastCorner*` aliases). Manager options:
+  `NotificationLabel(label)`, `NotificationCorner(corner)`,
+  `NotificationMaxVisible(n)` (default 3; 1 is a strict FIFO queue, larger
+  values stack), `NotificationTimeout(ms)` (default 5000; negative persistent),
+  `NotificationShowProgress(bool)` (default true), `NotificationPauseOnHover(
+  bool)` (default true), `NotificationWidth(px)`, `NotificationDismissLabel(
+  label)` (default "Dismiss notification"), `NotificationOnShow(func(id))`,
+  `NotificationOnAction(func(id))`, `NotificationOnDismiss(func(id,
+  reason))`, `NotificationControl(func(*NotificationManagerController))`
+  (`Show`, `Dismiss`, `Clear`, `ActiveCount`, `QueuedCount`, `ActiveIDs`,
+  `QueuedIDs`, `Animation`, `Tick`, `Reposition`, `Corner`, `SetCorner`,
+  `MaxVisible`) and `DebugName(name)`. The wrapper exposes `Element`, `Show`,
+  `Dismiss`, `Clear`, `ActiveCount`, `QueuedCount`, `TotalCount`, `ActiveIDs`,
+  `QueuedIDs`, `Animation`, `Tick`, `Reposition`, `Corner` and `SetCorner`.
+  `Toast.TimeoutMS` 0 uses the manager default, negative is persistent, positive
+  overrides; ids are generated `toast-1`, `toast-2`, ... when empty and
+  duplicates receive deterministic `-2` suffixes. Active cards stack from the
+  configured corner inward without overlap (oldest to newest within the stack
+  block, top corners top-down, bottom corners bottom-anchored), stay inside the
+  viewport and leave overflow toasts queued when the next card would not fit.
+  Cards use `Background1`/`Stroke2`/shadow16, a severity or custom icon,
+  Body1Strong title, Body1 message, optional subtle action button, optional
+  dismiss IconButton, and a bottom progress bar whose fill opacity animates
+  linearly over the timeout (static with reduced motion); hovering a card
+  pauses/resumes the timeout and progress when PauseOnHover is on. Polite
+  toasts use the Status role (assertive toasts use Alert) with title/message
+  name/description, documented as live-region semantics. Auto-dismiss,
+  manual/action/clear dismissal, Toast.OnDismiss and manager OnDismiss reasons
+  are deterministic; action clicks call Toast.OnAction then manager OnAction
+  then dismiss with `ToastDismissAction`. Timeout animations advance with
+  `App.Frame`/`Window.Run`; controller `Tick(seconds)` advances manual fallback
+  timeouts when a native animation could not be created.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1342,6 +1385,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   outside-click/Escape policies, focus trap/restore, scroll repositioning and
   controller `Reposition` after resizes. No theme or ambient state is added;
   the 23-definition runtime table is unchanged.
+- NotificationManager / Toast (`Kit.NotificationManager`, `Kit.Toast` /
+  `fluent.notificationmanager`, `fluent.toast`) host transient toast cards under
+  the scene root at a configured corner with severity tones, title/message,
+  action and dismiss buttons, timeout/progress animation, FIFO queue/stack
+  policy bounded by the viewport, hover pause, reduced-motion static progress,
+  deterministic dismiss reasons/callbacks and polite/assertive Status/Alert
+  live-region roles. No theme or ambient state is added; the 23-definition
+  runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1580,17 +1631,18 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 57 scene-factory components (including
-  `fluent.popover`, `fluent.flyout`, `fluent.commandbar`, `fluent.menubar`,
-  `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
-  `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
-  `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
-  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
-  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
-  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
-  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
-  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
-  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 59 scene-factory components (including
+  `fluent.notificationmanager`, `fluent.toast`, `fluent.popover`,
+  `fluent.flyout`, `fluent.commandbar`, `fluent.menubar`, `fluent.menu`,
+  `fluent.tagpicker`, `fluent.peoplepicker`, `fluent.colorpicker`,
+  `fluent.timepicker`, `fluent.calendar`, `fluent.datepicker`,
+  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
+  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
+  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
+  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
+  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
+  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
+  `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1742,6 +1794,17 @@ The test suite runs headless with the software renderer and covers:
   restoration, empty-content surface trap, modal scrim/Dialog role/default trap,
   nested popovers with nested traps and single-Escape layering, Reposition
   after window resize and scroll-ancestor repositioning;
+- NotificationManager / Toast (`toast_test.go`): top-right stack/queue order,
+  max-visible promotion, non-overlap/right-margin/bounds geometry, Status/
+  Alert live-region roles and title/description, custom polite override,
+  HideDismiss, action/dismiss/progress child nodes, persistent vs auto timeout
+  animations, manual dismiss button and controller Dismiss, action callback
+  order, Clear active+queued reasons, duplicate/generated ids, bottom-right
+  corner reposition, timeout progress opacity animation, hover pause/resume
+  with App.Frame, MaxVisible 1 queue timeout promotion, ShowProgress(false),
+  persistent timeout, reduced-motion static progress with compact ToastMetrics
+  and compact card geometry, small-viewport height-bounded promotion/bounds,
+  and Toast alias debug name;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom
