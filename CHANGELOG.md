@@ -6,6 +6,35 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- View3D type 26 and MediaView type 29 Fluent components (issue #26):
+  added `Kit.View3D` / `fluent.view3d` returning a typed `*fluent.View3D`
+  wrapper over the public native View3D component and go-wenyi 3D resource
+  helpers, with explicit local options (`View3DCamera`, `View3DClearColor`/
+  `Background`, `View3DMSAA`, `View3DDepth`, `View3DPicking`,
+  `View3DRenderScale`, `View3DContinuous`, shared geometry/`DebugName`),
+  callbacks (`OnView3DCameraChanged`, `OnView3DTransformChanged`,
+  `OnView3DPicked`), default 320×240 host, wrapper properties/actions/
+  queries/subscriptions and instance/resource helpers (`NewMesh`,
+  `NewMaterial`, `NewInstance`, `AddMeshInstance`, add/remove/clear/count/
+  transform, `PickAt`, `PickInstanceAt`, `QueryCamera`, `ViewBounds`,
+  `View3DCaps`, `Repaint`). Added `Kit.MediaView` / `fluent.mediaview`
+  returning a typed `*fluent.MediaView` wrapper over public MediaView with
+  explicit local options (`MediaSource`, `MediaControlsVisible`,
+  `MediaAutoplay`, `MediaLoop`, `MediaVolume`, `MediaMuted`,
+  `MediaPlaybackRate`, `MediaAudioOnly`, `MediaBackgroundColor`/`Background`,
+  `MediaControlColor`, `MediaTrackColor`, `MediaAccentColor`,
+  `MediaControlHeight`, shared geometry/`DebugName`), all seven coarse
+  callbacks (`OnMediaStateChanged`, `OnMediaMetadataChanged`,
+  `OnMediaPositionChanged`, `OnMediaEnded`, `OnMediaError`,
+  `OnMediaBuffering`, `OnMediaBackendUnavailable`), default 320×200 host,
+  typed property/action/query/subscription helpers, and graceful missing-core
+  `MediaStateError`/structured `StatusUnsupported` diagnostics. No theme,
+  package-global state, codec, audio backend or media-core export is added.
+  Added deterministic headless tests for options/debug names/registry,
+  View3D software render/pick/events/resources, MediaView unavailable fallback
+  and test-only fixture-core playback (compiled into a temporary DLL or
+  `WENYI_MEDIA_CORE_FIXTURE`, isolated subprocess; no product dependency), plus
+  docs updates.
 - Button `AlignStart()` now left-aligns plain label-only buttons (issue #21):
   previously only composed icon+label buttons moved while the native label
   slot stayed centered. Plain labels with `AlignStart()` now compose the same

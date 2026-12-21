@@ -33,6 +33,8 @@ func (o debugNameOption) applyListView(p *ListViewProps)       { p.DebugName = s
 func (o debugNameOption) applyFileList(p *fileListOptions)     { p.debugName = string(o) }
 func (o debugNameOption) applyTerm(p *TermProps)               { p.DebugName = string(o) }
 func (o debugNameOption) applyContextMenu(p *ContextMenuProps) { p.DebugName = string(o) }
+func (o debugNameOption) applyView3D(p *View3DProps)           { p.DebugName = string(o) }
+func (o debugNameOption) applyMediaView(p *MediaViewProps)     { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption      = debugNameOption("")
@@ -60,6 +62,8 @@ var (
 	_ FileListOption    = debugNameOption("")
 	_ TermOption        = debugNameOption("")
 	_ ContextMenuOption = debugNameOption("")
+	_ View3DOption      = debugNameOption("")
+	_ MediaViewOption   = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

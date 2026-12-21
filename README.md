@@ -177,7 +177,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 24 namespaced scene-factory
+  UI and icon fonts into that App and registers the 27 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -265,9 +265,11 @@ Core scrollbars are never restyled by the kit.
   components with the Kit's recipes/icons/fonts, and expose stable prop keys
   (`RuntimePropText`, `RuntimePropLabel`, `RuntimePropValue`,
   `RuntimePropChecked`, `RuntimePropProgress`, `RuntimePropOpen`, …). The 23
-  definitions above are the runtime-definition table; `Kit.Term` and the
-  registered scene factory `fluent.term` are available alongside them without
-  changing the runtime definition table.
+  definitions above are the runtime-definition table; `Kit.Term`,
+  `Kit.ContextMenu`, `Kit.View3D` and `Kit.MediaView` and their registered
+  scene factories (`fluent.term`, `fluent.contextmenu`, `fluent.view3d`,
+  `fluent.mediaview`) are available alongside them without changing the
+  runtime definition table.
 - **Update policies.** Structural definitions (`text`, `button`, `iconbutton`,
   `badge`, `divider`, `card`, `surface`, `row`, `column`, `field`, `infobar`,
   `tabs`, `tooltip`) use `ComponentUpdateRebuild`: a batch `SetProps` rebuilds
@@ -360,6 +362,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Tooltip(parent, text, opts...)` | `fluent.tooltip` | `TooltipProps` |
 | `k.Term(parent, opts...)` | `fluent.term` | `TermProps` |
 | `k.ContextMenu(parent, opts...)` | `fluent.contextmenu` | `ContextMenuProps` |
+| `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
+| `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
 Key options (all explicit value types implementing the relevant option
 interfaces):
@@ -462,6 +466,48 @@ interfaces):
   after updating selection, with scene-space x/y suitable for
   `ContextMenu.OpenAt`. Left-click, double-click, scrolling and keyboard
   behavior are unchanged.
+- View3D (`wenyi` type 26, `Kit.View3D` returns `*fluent.View3D`):
+  explicit local viewport options `Width`/`Height` (default 320×240),
+  `MinWidth`/`MinHeight`, `Grow`, `Padding`, `View3DCamera` (default
+  `wenyi.DefaultCamera()`), `View3DClearColor` (or shared `Background`),
+  `View3DMSAA` (native 1/4, default 4), `View3DDepth` (default on),
+  `View3DPicking` (default on), `View3DRenderScale` (default 1),
+  `View3DContinuous` (default off), callbacks `OnView3DCameraChanged`,
+  `OnView3DTransformChanged(func(instance uint64))`,
+  `OnView3DPicked(func(instance uint64, index int))` and `DebugName`. The
+  typed wrapper forwards `SetCamera`/`Camera`, `SetClearColor`/`ClearColor`,
+  `SetMSAA`/`MSAA`, `SetDepth`/`Depth`, `SetPicking`/`Picking`,
+  `SetRenderScale`/`RenderScale`, `SetContinuous`/`Continuous`,
+  `InstanceCount`/`LastInstance`, instance add/remove/clear/set and
+  `SetInstanceTransform`, `Repaint`, `PickAt`/`PickInstanceAt`,
+  `QueryCamera`/`ViewBounds`/`View3DCaps`, post-creation subscriptions and
+  resource helpers `NewMesh`/`NewMaterial`/`NewInstance`/`AddMeshInstance`
+  over the public `go-wenyi` App resource API (caller owns resources;
+  `AddMeshInstance` destroys the instance if attachment fails). Tree kind is
+  `"view3d"`. All state is per-element; no palette/theme derivation and the
+  23-definition runtime table is unchanged.
+- MediaView (`wenyi` type 29, `Kit.MediaView` returns `*fluent.MediaView`):
+  explicit local options `Width`/`Height` (default 320×200),
+  `MinWidth`/`MinHeight`, `Grow`, `Padding`, `MediaSource`,
+  `MediaControlsVisible` (default on), `MediaAutoplay`, `MediaLoop`,
+  `MediaVolume` (default native 1; explicit `MediaVolume(0)` silences),
+  `MediaMuted`, `MediaPlaybackRate`, `MediaAudioOnly`,
+  `MediaBackgroundColor` (or shared `Background`), `MediaControlColor`,
+  `MediaTrackColor`, `MediaAccentColor`, `MediaControlHeight` (native
+  `[20,120]`, default 36), callbacks `OnMediaStateChanged`,
+  `OnMediaMetadataChanged`, `OnMediaPositionChanged`, `OnMediaEnded`,
+  `OnMediaError`, `OnMediaBuffering`, `OnMediaBackendUnavailable` and
+  `DebugName`. Colors zero values keep native defaults and are never derived
+  from the Kit palette. The typed wrapper forwards source/state/position/
+  duration/volume/muted/loop/autoplay/rate/controls/audio-only/backend/
+  explicit-color/control-height properties, actions (`Play`, `Pause`, `Stop`,
+  `Toggle`, `SeekTo`, `SeekRelative`, `SetVolumeAction`, `Mute`, `ToggleMute`,
+  `Reload`), queries (`QueryState`, `QueryPosition`, `QueryDuration`,
+  `QueryBackend`/`Backend`) and subscription methods. No codec, audio device
+  or media-core export is bound; libwenyi loads the optional external core and
+  a missing backend leaves a valid component in `MediaStateError` with
+  structured `StatusUnsupported` errors and backend-unavailable diagnostics.
+  Tree kind is `"media_view"`; the 23-definition runtime table is unchanged.
 
 Every Fluent component root and kit-composed child carries a deterministic,
 language-independent `debug_name` in `Window.DumpTree()` output: roots default
@@ -584,6 +630,27 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   bundled monospace face), so pass an explicit `TermFont` handle if a
   monospace face is loaded. `fluent.term` is registered in the scene factory
   registry; the 23-definition runtime table is unchanged.
+- `Kit.View3D` wraps the public native View3D component (type 26) and the
+  public `go-wenyi` 3D resource helpers (`App.NewMesh`, `App.NewMaterial`,
+  `App.NewInstance`). Geometry, camera/render state, picking, accessibility,
+  software/GPU painting and resource lifetime stay in wenyi/go-wenyi; the kit
+  only supplies explicit local options, default 320×240 host geometry,
+  callbacks and typed forwarding methods. Instances/resources are created and
+  destroyed through the public API, not by kit-owned hidden state. 3D
+  animation, GPU/real-device 3D and non-Windows adapters remain outside this
+  kit's headless-software verification; `fluent.view3d` is registered in the
+  scene factory registry and the 23-definition runtime table is unchanged.
+- `Kit.MediaView` wraps the public native MediaView component (type 29) with
+  explicit local transport/color options and callbacks. The kit ships no codec,
+  audio backend or media-core export and derives no colors from the Kit
+  palette; playback is delegated by libwenyi to an optional external media
+  core (`WENYI_MEDIA_CORE` or platform default discovery). A missing core
+  leaves the component valid in `MediaStateError` with structured errors and a
+  backend-unavailable callback. Real codecs, audio devices, real media files
+  and real-device GPU playback are not claimed; deterministic Windows headless
+  software tests cover the unavailable fallback and the test-only fixture core
+  when available. `fluent.mediaview` is registered in the scene factory
+  registry and the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -796,10 +863,22 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 25 scene-factory components (including
-  `fluent.term` and `fluent.contextmenu`) with nil/value/pointer options,
-  rejection of unsupported options and unknown names, callbacks, and mixed
-  composition with a second tiny kit in the same App;
+- registry creation for all 27 scene-factory components (including
+  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
+  `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
+  options and unknown names, callbacks, and mixed composition with a second
+  tiny kit in the same App;
+- View3D and MediaView Fluent wrappers: explicit option/property round-trips,
+  default/custom debug names, registry props, typed wrapper resource helpers
+  and instance/transform/camera/pick callbacks, headless software View3D pixel
+  coverage/clear color/pick/query checks, MediaView unavailable-core fallback
+  with structured errors/backend-unavailable callbacks and explicit colors,
+  plus deterministic fixture-core playback (frames, position callback/seek/
+  loop/ended/error/buffering, pointer transport controls and keyboard) in an
+  isolated subprocess. The fixture is compiled test-only from wenyi's
+  `media/tests/media_core_fixture.cpp` with `g++`/`CXX` into a temporary DLL or
+  supplied through `WENYI_MEDIA_CORE_FIXTURE`; if neither is available the
+  fixture test skips explicitly with that requirement documented;
 - component geometry, programmatic callbacks/toggles/values, Canvas overlay
   accent pixels in light and dark palettes, slider/progress/spinner updates,
   tabs lazy panel switching, ContentDialog open/close with scrim, tooltip

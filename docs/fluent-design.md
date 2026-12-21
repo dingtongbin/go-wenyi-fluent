@@ -315,6 +315,8 @@ Design metrics.
 | `ListView` | native `List` | Kit density ramp 28/32/36px fixed row heights (medium 32 centered on WinUI 3 compact `ListViewItemMinHeight` 32; default WinUI 3 is 40), Body1 `Foreground1` row text style from explicit palette/fonts, `Background1` surface, 240px default viewport height, full-width (`width:100%`) or explicit `Width`, `Grow` flex fill, `Padding`/`Background`/`Border`/`Radius` options; `Items`, `SelectItem`, `OnSelect`, `ItemHeight` options and public `AppendItem`/`RemoveItem`/`ClearItems`/`SetItemText`/`Select`/`SelectedIndex`/`ScrollTo` on the returned List; host hover/pressed fills use `SubtleBackgroundHover`/`SubtleBackgroundPressed` and a bordered list swaps its border to `StrokeFocus2` on focus without shifting layout; row rendering/virtualization stays in native List |
 | `Term` | native `Term` (type 27) | Explicit local terminal component: default 80x24 grid at 8x16 cells, 14px font using the Kit's loaded regular font when available (`TermFont` overrides with an explicit handle), host size derived from columns*cellWidth x rows*cellHeight unless `Width`/`Height` are set, options for scrollback limit, auto-fit, reflow, scrollbar visibility, OSC 52 clipboard, selection mode, explicit local background/foreground/cursor/cursor-text/selection/search/link/link-hover/link-hover-background/scrollbar-thumb colors, explicit palette entries 0..255, and coarse output/title/bell/clipboard/resize/link/search callbacks. Colors are component-local options only (zero keeps native defaults); they are not derived from the Kit `Palette` and no theme is added. Parsing, grid, scrollback, selection, search, input encoding, rendering and accessibility stay in native Term; `Kit.Term` returns the public `*wenyi.Element` so all Term action/query helpers are available. Registered as scene factory `fluent.term` |
 | `ContextMenu` | native `ContextMenu` (type 28) | Plain popup menu over native placement clamping, pointer/keyboard navigation, dismissal and accessibility. Default local style: 4px padding, `Background1` surface, 1px `Stroke2` border, 4px radius, Body1 `Foreground1` text, 32px rows; `Background`/`Border`/`Radius`/`TextColor`/`ItemHeight` override explicit local values. Rows come from `ContextMenuItem` values through the native data-provider contract (disabled/separator flags, per-item accessibility name/height); activation/dismissal callbacks map native events. Registered as scene factory `fluent.contextmenu` |
+| `View3D` | native `View3D` (type 26) | Explicit local 3D viewport: default 320×240 host (Width/Height/MinWidth/MinHeight/Grow/Padding options), `View3DCamera` (default `wenyi.DefaultCamera()`), `View3DClearColor` or shared `Background`, `View3DMSAA` (native 1/4, default 4), `View3DDepth` (default enabled), `View3DPicking` (default enabled), `View3DRenderScale` (native default 1), `View3DContinuous` (default off) and `OnView3DCameraChanged`/`OnView3DTransformChanged`/`OnView3DPicked` callbacks. `Kit.View3D` returns a typed `*View3D` wrapper forwarding camera/color/MSAA/depth/picking/render-scale/continuous properties, instance add/remove/clear/count/transform helpers, pick/query helpers (`PickAt`, `PickInstanceAt`, `QueryCamera`, `ViewBounds`, `View3DCaps`), subscriptions and public-API resource helpers (`NewMesh`, `NewMaterial`, `NewInstance`, `AddMeshInstance`). No palette/theme derivation; registered as scene factory `fluent.view3d` |
+| `MediaView` | native `MediaView` (type 29) | Explicit local audio/video player: default 320×200 host with shared geometry options, `MediaSource`, `MediaControlsVisible` (default on), `MediaAutoplay`, `MediaLoop`, `MediaVolume`, `MediaMuted`, `MediaPlaybackRate`, `MediaAudioOnly`, explicit local `MediaBackgroundColor`/`MediaControlColor`/`MediaTrackColor`/`MediaAccentColor`/`MediaControlHeight` (zero keeps native defaults, never derived from `Palette`), and state/metadata/position/ended/error/buffering/backend-unavailable callbacks. `Kit.MediaView` returns a typed `*MediaView` wrapper with properties, play/pause/stop/toggle/seek/seek-relative/volume/mute/reload actions, property/query/backend helpers and subscription methods. Playback is delegated by libwenyi to an optional external media core; missing cores leave a valid component in `MediaStateError` with structured errors. Registered as scene factory `fluent.mediaview` |
 
 ## 4. Public wenyi core behaviors and documented fidelity gaps
 
@@ -586,9 +588,38 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (24 definitions); the separate
+    factory registry includes `fluent.term` (27 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
+21. **View3D uses explicit local viewport options, not palette/theme colors.**
+    `Kit.View3D` wraps the plain native View3D component (type 26) and the
+    public go-wenyi resource tier. It supplies a 320×240 default host
+    (overridable by Width/Height/MinWidth/MinHeight/Grow/Padding), an explicit
+    camera (default `wenyi.DefaultCamera()`), explicit clear color, MSAA,
+    depth/picking toggles, render scale, continuous mode and coarse
+    camera/transform/picked callbacks. Zero MSAA/render-scale/clear-color
+    values keep native defaults rather than deriving from the Kit palette; no
+    theme or ambient state is created. Resources are created/destroyed only
+    through the public go-wenyi `App.NewMesh`/`NewMaterial`/`NewInstance`
+    APIs (forwarded by the wrapper helpers); instance/subtree lifetime and
+    rendering stay in wenyi. 3D animation, GPU/real-device 3D and
+    non-Windows adapters are not claimed by the kit's headless-software tests.
+22. **MediaView uses explicit local player options and an external media core.**
+    `Kit.MediaView` wraps the plain native MediaView component (type 29). Its
+    320×200 default host, source/controls/autoplay/loop/volume/muted/rate/
+    audio-only options, explicit local background/control/track/accent colors
+    and control height, and all seven coarse callbacks are component-local
+    values; zero colors/control height keep native defaults and nothing is
+    derived from the Kit palette or any theme. The kit ships no codec, audio
+    device, media-core export or worker threads: libwenyi loads the optional
+    external core (`WENYI_MEDIA_CORE` or platform default discovery). A
+    missing/mismatched core leaves the component valid in `MediaStateError`,
+    surfaces structured `StatusUnsupported` action errors and emits the
+    backend-unavailable callback; real codecs/files/audio devices/GPU
+    playback remain empirical core work outside this kit. Fixture-core
+    playback tests are deterministic and Windows/headless only; when no
+    compiler or fixture path is available the fixture subtest skips
+    explicitly with the `WENYI_MEDIA_CORE_FIXTURE` requirement documented.
 
 ## 5. Verification
 
@@ -606,8 +637,8 @@ colors from both palettes.
 
 The external tests (`kit_test.go`, `registry_test.go`, `components_test.go`,
 `design_test.go`, `inputs_validation_test.go`, `input_focus_test.go`,
-`runtime_test.go`, `polish_test.go`, `listview_test.go`, `term_test.go`) and the
-gallery integration tests
+`runtime_test.go`, `polish_test.go`, `listview_test.go`, `term_test.go`,
+`view3d_test.go`, `mediaview_test.go`) and the gallery integration tests
 (`examples/fluent-gallery/gallery_test.go`) exercise `wenyi.App` with headless
 software rendering: kit installation, recorded Segoe UI Variable / Segoe UI and
 icon-font variants, missing-font fallback, duplicate rejection and rollback,
@@ -645,6 +676,26 @@ reset, accessibility lines/cells, explicit local color/palette options with no
 Kit palette/theme derivation or cross-term/global leakage, all seven callback
 options, deterministic `fluent.term`/custom debug names, and structured
 invalid-parent/stale-handle errors.
+
+`view3d_test.go` verifies the View3D wrapper and `fluent.view3d` registry
+factory: explicit camera/clear-color/MSAA/depth/picking/render-scale/continuous
+options, wrapper property mutations and native validation errors, default and
+custom debug names with tree kind `"view3d"`, registry value/pointer/nil/
+rejected options, public resource helpers (mesh/material/instance creation and
+cleanup), camera/transform/picked callbacks, headless software pixel coverage
+and clear-color capture, read-only vs action picking queries, bounds/caps
+queries and instance add/remove/clear helpers.
+`mediaview_test.go` verifies the MediaView wrapper and `fluent.mediaview`
+registry factory: missing-core fallback with `MediaStateError`, structured
+`StatusUnsupported` action errors and backend-unavailable callbacks, all
+explicit local options/colors/control height and wrapper property/action/query
+forwarding, default/custom debug names and tree kind `"media_view"`, registry
+value/pointer/nil/rejected options, and — with the deterministic fixture core
+compiled into a temporary DLL from wenyi's test-only `media_core_fixture.cpp`
+(or `WENYI_MEDIA_CORE_FIXTURE`) in an isolated subprocess — first/next frame
+pixels, seek/relative seek/rate/loop/ended/stop, error and buffering
+transitions, all seven callbacks, pointer transport controls and keyboard
+shortcuts, and backend query snapshots.
 
 The runtime layer tests additionally verify deterministic definition
 registration/isolation, batch `SetProps` rebuilds vs bind-only props, native
@@ -688,7 +739,8 @@ are derived from the explicit `Kit` namespace and each component's props/options
 - **Root names.** With no override, a component root is named
   `<namespace>.<component>`; the default namespace is `fluent`, producing
   `fluent.button`, `fluent.iconbutton`, `fluent.textbox`, `fluent.tabs`,
-  `fluent.dialog`, `fluent.term`, `fluent.filelist`, and so on. `Toggle` uses
+  `fluent.dialog`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d`,
+  `fluent.mediaview`, `fluent.filelist`, and so on. `Toggle` uses
   `fluent.toggle`; `IconButton` uses `fluent.iconbutton`. A `Kit` created with
   `WithNamespace("acme")` defaults to `acme.<component>`.
 - **Explicit override.** The shared `DebugName(name)` option implements every
@@ -719,6 +771,9 @@ are derived from the explicit `Kit` namespace and each component's props/options
   | `ContentDialog` | `.scrim`, `.content`, `.title`, `.message`, `.body`, `.actions`, `.confirm`, `.cancel` |
   | `FileListView` | `.canvas` |
   | `Term` | (none; the native Term node owns its internal canvas) |
+  | `ContextMenu` | (none; the native popup node owns its item rows) |
+  | `View3D` | (none; the native View3D node owns its viewport child) |
+  | `MediaView` | (none; the native MediaView node owns its internal canvas) |
 
 - **Canvas overlay hosts.** The public `go-wenyi` `Canvas` type has no
   debug-name setter (`Element.SetDebugName` is the only public setter). Each
