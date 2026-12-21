@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- TreeView component (issue #62): added `Kit.TreeView` / `fluent.treeview` with
+  `TreeNode`/`TreeViewProps`/`TreeViewOption`/`TreeViewController` and
+  `TreeSelectionMode` (single/multi), hierarchical nodes with icons, trailing
+  tint badges, disabled nodes, initial/expanded IDs, lazy expansion callback,
+  roving Up/Down/Home/End/Left/Right/Enter/Space keyboard semantics,
+  List/ListItem a11y fallback states with Level descriptions, bounded virtual
+  row-slot pool over native ScrollArea with top/bottom spacers, controller
+  selection/expansion/focus/scroll/refresh API, compact `TreeViewMetrics`,
+  headless tests and docs.
 - Tabs closable, overflow and keyboard semantics (issue #61): extended
   `TabItem` with `Closable`/`CloseLabel`, `TabsProps`/options with
   `TabsClosable`/`Closable()`, `OnTabClose`/`TabsOnClose`,

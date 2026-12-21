@@ -166,6 +166,14 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		fluent.TeachingTipTitle("Coachmark"),
 		fluent.TeachingTipStep(0, 2),
 	).Element())
+	add("treeview", kit.TreeView(col,
+		fluent.TreeViewNodes(
+			fluent.TreeNode{ID: "root", Label: "Root", Icon: fluent.IconFolder, Expanded: true, Children: []fluent.TreeNode{
+				{ID: "child", Label: "Child", Badge: "3"},
+			}},
+		),
+		fluent.Height(140),
+	))
 
 	wantRoots := map[string]string{
 		"text":                "fluent.text",
@@ -236,6 +244,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"breadcrumb":          "fluent.breadcrumb",
 		"teachingtip":         "fluent.teachingtip",
 		"coachmark":           "fluent.coachmark",
+		"treeview":            "fluent.treeview",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -343,6 +352,11 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.teachingtip.arrow",
 		"fluent.coachmark", "fluent.coachmark.surface", "fluent.coachmark.title",
 		"fluent.coachmark.step", "fluent.coachmark.body",
+		"fluent.treeview", "fluent.treeview.scroll", "fluent.treeview.content",
+		"fluent.treeview.spacer.top", "fluent.treeview.rows", "fluent.treeview.spacer.bottom",
+		"fluent.treeview.row[0]", "fluent.treeview.row[0].content", "fluent.treeview.row[0].chevron",
+		"fluent.treeview.row[0].icon", "fluent.treeview.row[0].label",
+		"fluent.treeview.row[1]", "fluent.treeview.row[1].badge", "fluent.treeview.row[1].badge.text",
 	)
 
 	// The same tree committed again keeps identical debug names.

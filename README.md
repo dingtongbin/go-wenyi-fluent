@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 65 namespaced scene-factory
+  UI and icon fonts into that App and registers the 66 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -489,6 +489,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Breadcrumb(parent, opts...)` | `fluent.breadcrumb` | `BreadcrumbProps` |
 | `k.TeachingTip(parent, opts...)` | `fluent.teachingtip` | `TeachingTipProps` |
 | `k.Coachmark(parent, opts...)` | `fluent.coachmark` | `CoachmarkProps` (alias of `TeachingTipProps`) |
+| `k.TreeView(parent, opts...)` | `fluent.treeview` | `TreeViewProps` |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1262,6 +1263,40 @@ interfaces):
   placement and clamping after programmatic resizes (surface width/height are
   clamped to the work area). No theme or ambient state is added; the
   23-definition runtime table is unchanged.
+- TreeView (`Kit.TreeView` returns `*wenyi.Element`):
+  `TreeViewNodes(nodes ...TreeNode)` where nodes carry `ID`, `Label`,
+  `A11yName`, `Icon`, `Badge`, `BadgeColor`, `Children`, `Lazy`, `Expanded`,
+  `Disabled`; `TreeViewLabel(label)` (List name default "Tree"),
+  `TreeViewSelectionMode(TreeViewSingleSelection/TreeViewMultipleSelection)` or
+  `TreeViewMultiSelect(bool)`, `TreeViewExpandedIDs(ids...)`,
+  `TreeViewOnSelectionChange(func(ids []string))`,
+  `TreeViewOnExpandedChange(func(id string, expanded bool))`,
+  `TreeViewOnLazyExpand(func(id string) []TreeNode)`,
+  `TreeViewOnActivate(func(id string))`,
+  `TreeViewControl(func(*TreeViewController))`, shared `Width`, `Height`,
+  `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight`, `Grow`, `Background`,
+  `Border`, `Radius`, `DebugName` and `TreeViewProps` for the registry. Default
+  height is 240 comfortable / 200 compact; rows are 32/28px high with 16/14px
+  indentation, 12/10px chevron, 16/14px icon, trailing 20/18px tint badge,
+  fixed row height and a bounded virtual row-slot pool inside a native
+  scrolling ScrollArea with top/bottom spacers (only viewport rows plus
+  overscan exist regardless of tree size; debug names `.row[slot]` identify
+  rendered virtual slots). Expansion/collapse and lazy child loading rebuild
+  the flattened visible rows without destroying rows; lazy callback runs once
+  per lazy node on first expansion and returned children become loaded.
+  Disabled nodes render disabled ink, are skipped by pointer/keyboard
+  navigation and selection, and keep layout stable. Roving single-Tab-stop
+  focus supports Up/Down (skip disabled), Home/End, Left (collapse or parent),
+  Right (expand or first enabled child), Enter (toggle expandable / select leaf
+  + OnActivate) and Space (select/toggle); single selection follows focus,
+  multiple selection toggles on click/Space/Enter. Controller methods:
+  `SelectedIDs`, `SelectedID`, `Select`, `ToggleSelect`, `ClearSelection`,
+  `IsSelected`, `Expand`, `Collapse`, `ToggleExpanded`, `IsExpanded`, `Focus`,
+  `ScrollTo`, `FocusedID`, `VisibleRowCount`, `NodeCount`, `Refresh`. The
+  current wenyi core A11yRole enum has no Tree/TreeItem roles, so the root uses
+  List and rows use ListItem with Expanded/Selected/Disabled flags, ValueNow
+  and a "Level N" description until upstream adds tree roles. No theme or
+  ambient state is added; the 23-definition runtime table is unchanged.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1613,6 +1648,13 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   coachmark step state/callbacks, controller content/placement/step control and
   compact `TeachingTipMetrics`. No theme or ambient state is added; the
   23-definition runtime table is unchanged.
+- TreeView (`Kit.TreeView` / `fluent.treeview`) renders hierarchical nodes with
+  expand/collapse chevrons, leading icons, trailing tint badges, single/multi
+  selection, lazy child loading, disabled-node skipping, roving keyboard
+  navigation, a bounded virtual row pool over a native scrolling ScrollArea,
+  List/ListItem a11y fallback states, controller selection/expansion/focus/
+  scroll/refresh API and compact `TreeViewMetrics`. No theme or ambient state
+  is added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1866,11 +1908,22 @@ The test suite runs headless with the software renderer and covers:
   hidden tabs, overflow Menu items/activation/focus/Expanded state, controller
   SetWidth/Refresh after resize, TabsOverflow(false), TabsScrollable alias and
   compact close/overflow geometry;
+- TreeView (`treeview_test.go`): hierarchical nodes, icons, trailing tint
+  badges, disabled rows, List/ListItem a11y roles/flags/ValueNow/Level
+  descriptions, roving focus, Up/Down skip-disabled, Home/End, Left collapse/
+  parent, Right expand/first-child, Enter expand/leaf activation + OnActivate,
+  Space selection, chevron-vs-row pointer clicks, single/multiple selection and
+  controller Select/ToggleSelect/ClearSelection, lazy callback once/children
+  fixed-row layout/collapse-reuse/empty lazy nodes, controller
+  Expand/Collapse/Toggle/Focus/ScrollTo, 2000-node bounded virtual row pool,
+  native ScrollArea MaxOffset/ScrollTo/scroll-event window updates, compact
+  row/indent/badge metrics and registry value/pointer/nil options/debug names;
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 65 scene-factory components (including
-  `fluent.teachingtip`, `fluent.coachmark`, `fluent.breadcrumb`,
+- registry creation for all 66 scene-factory components (including
+  `fluent.treeview`, `fluent.teachingtip`, `fluent.coachmark`,
+  `fluent.breadcrumb`,
   `fluent.navigationview`, `fluent.drawer`,
   `fluent.overlaydrawer`,
   `fluent.notificationmanager`,

@@ -420,5 +420,17 @@ func CompactMetrics() Metrics {
 		Offset:      6,
 		CloseSize:   28,
 	}
+	m.TreeView = TreeViewMetrics{
+		RowHeight:     28,
+		Indent:        14,
+		ChevronSize:   10,
+		IconSize:      14,
+		Gap:           4,
+		PaddingH:      6,
+		BadgeHeight:   18,
+		Radius:        4,
+		BorderWidth:   StrokeThin,
+		DefaultHeight: 200,
+	}
 	return m
 }
