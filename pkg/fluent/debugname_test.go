@@ -128,6 +128,12 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		fluent.CommandBarItem{Label: "Save", Icon: fluent.IconSave},
 		fluent.CommandBarItem{Label: "More", Secondary: true},
 	)))
+	add("popover", kit.Popover(col, fluent.PopoverContent(func(content *wenyi.Element) {
+		kit.Text(content, "Popover")
+	})).Element())
+	add("flyout", kit.Flyout(col, fluent.PopoverContent(func(content *wenyi.Element) {
+		kit.Text(content, "Flyout")
+	})).Element())
 
 	wantRoots := map[string]string{
 		"text":            "fluent.text",
@@ -188,6 +194,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"menu":            "fluent.menu",
 		"menubar":         "fluent.menubar",
 		"commandbar":      "fluent.commandbar",
+		"popover":         "fluent.popover",
+		"flyout":          "fluent.flyout",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -267,6 +275,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.commandbar", "fluent.commandbar.item[0]", "fluent.commandbar.item[0].content",
 		"fluent.commandbar.item[0].icon", "fluent.commandbar.item[0].label",
 		"fluent.commandbar.overflow", "fluent.commandbar.overflow.icon",
+		"fluent.popover", "fluent.popover.surface", "fluent.popover.content", "fluent.popover.scrim",
+		"fluent.flyout", "fluent.flyout.surface", "fluent.flyout.content",
 	)
 
 	// The same tree committed again keeps identical debug names.

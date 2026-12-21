@@ -6,6 +6,14 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Popover / Flyout component (issue #51): added `Kit.Popover`/`Kit.Flyout` /
+  `fluent.popover`/`fluent.flyout` returning a typed `*Popover` wrapper with
+  `PopoverProps`/`FlyoutProps`, arbitrary content hosting, anchor element or
+  point, four-side placement with flip/clamp, offset, optional arrow, modal
+  scrim, configurable light-dismiss/outside-click/Escape/focus-trap/restore/
+  auto-focus policies, open/close/open-change/dismissed callbacks, scroll
+  repositioning and controller Reposition, nested overlay stacking, compact
+  `PopoverMetrics`, headless tests and docs.
 - CommandBar component (issue #50): added `Kit.CommandBar` /
   `fluent.commandbar` with `CommandBarItem`/`CommandBarProps`/`CommandBarOption`
   (`CommandBarItems`, `CommandBarLabel`, `CommandBarIconOnly`,

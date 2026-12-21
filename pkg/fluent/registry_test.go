@@ -153,6 +153,20 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Width:     320,
 		DebugName: "registry.commandbar",
 	})
+	create("fluent.popover", fluent.PopoverProps{
+		Label: "Registry popover",
+		Content: func(content *wenyi.Element) {
+			_, _ = app.CreateComponent("fluent.text", content, fluent.TextProps{Text: "Popover content"})
+		},
+		DebugName: "registry.popover",
+	})
+	create("fluent.flyout", fluent.FlyoutProps{
+		Label: "Registry flyout",
+		Content: func(content *wenyi.Element) {
+			_, _ = app.CreateComponent("fluent.button", content, fluent.ButtonProps{Label: "Flyout action"})
+		},
+		DebugName: "registry.flyout",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

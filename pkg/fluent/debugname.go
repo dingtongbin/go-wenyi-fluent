@@ -62,6 +62,7 @@ func (o debugNameOption) applyPicker(p *TagPickerProps)                { p.Debug
 func (o debugNameOption) applyMenu(p *MenuProps)                       { p.DebugName = string(o) }
 func (o debugNameOption) applyMenuBar(p *MenuBarProps)                 { p.DebugName = string(o) }
 func (o debugNameOption) applyCommandBar(p *CommandBarProps)           { p.DebugName = string(o) }
+func (o debugNameOption) applyPopover(p *PopoverProps)                 { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption          = debugNameOption("")
@@ -118,6 +119,7 @@ var (
 	_ MenuOption            = debugNameOption("")
 	_ MenuBarOption         = debugNameOption("")
 	_ CommandBarOption      = debugNameOption("")
+	_ PopoverOption         = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's
