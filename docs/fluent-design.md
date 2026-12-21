@@ -416,13 +416,14 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    containers (2px outer `colorStrokeFocus2` plus 1px inner `colorStrokeFocus1`)
    toggled by `OnFocusChange` for Buttons, IconButtons, Tabs, interactive Cards,
    Checkbox, Radio, Switch and Slider; the native focus state keeps the resting
-   border width so focus never shifts layout. Limits: the public focus event
-   does not distinguish keyboard focus from pointer focus (no `:focus-visible`
-   equivalent), the ring overlay resizes from `Layout()` when focus arrives and
-   refreshes on hover/press while focused rather than on a synchronous resize
-   event, and `Style.Shadow` still supports one outer shadow layer (elevations
-   apply the official key layer while `ShadowSpec` exposes both ambient and key
-   layers).
+   border width so focus never shifts layout. The ring follows the native
+   `WY_COMPONENT_STATE_FOCUS_VISIBLE` state (`Element.FocusVisible()`): mouse
+   clicks keep logical focus without a keyboard ring, while keyboard and
+   programmatic focus paint the double ring. Limits: the ring overlay resizes
+   from `Layout()` when focus arrives and refreshes on hover/press while
+   focused rather than on a synchronous resize event, and `Style.Shadow` still
+   supports one outer shadow layer (elevations apply the official key layer
+   while `ShadowSpec` exposes both ambient and key layers).
 7. **Text wrapping requires an explicit style width.** The wenyi text painter
    computes wrap width as zero when `style.width` is `AUTO`, even if layout
    stretched the node. `Kit.Text` therefore applies `width: 100%` inside
@@ -724,10 +725,9 @@ This pass closed the validation disc, the WinUI 3 double focus ring (kit
 overlay), WinUI 3 resource chrome for InfoBar/ContentDialog/Tooltip, and
 runtime-tick indeterminate ProgressBar travel. Remaining public-API visual
 limits are recorded in §4 rather than claimed as fixed: per-side input border
-colors, focus-visible vs pointer focus, direct-scene indeterminate animation
-(no tick event outside the runtime layer), native Tooltip wrapping, WinUI 3
-system accent/Mica/Acrylic/app-window chrome, and ContentDialog transition
-animation.
+colors, direct-scene indeterminate animation (no tick event outside the runtime
+layer), native Tooltip wrapping, WinUI 3 system accent/Mica/Acrylic/app-window
+chrome, and ContentDialog transition animation.
 
 ## 6. Component debug names
 

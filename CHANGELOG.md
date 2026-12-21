@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Focus rings now follow the native focus-visible state (issue #36): mouse
+  clicks keep logical focus without painting the WinUI double ring, while
+  keyboard/programmatic focus shows it on Buttons, IconButtons, Tabs,
+  interactive Cards, Checkbox, Radio, Switch and Slider; text inputs keep the
+  Fluent focus underline for pointer focus as designed. Added light/dark
+  pixel/behavior coverage for every interactive control and updated the
+  fidelity notes.
 - View3D type 26 and MediaView type 29 Fluent components (issue #26):
   added `Kit.View3D` / `fluent.view3d` returning a typed `*fluent.View3D`
   wrapper over the public native View3D component and go-wenyi 3D resource
