@@ -427,6 +427,11 @@ interfaces):
   `HideConfirm()`, `HideCancel()`, `DialogBody(func(body *wenyi.Element))`,
   `OnConfirm(fn)`, `OnCancel(fn)`, plus the `DismissDialog(el)` helper.
   Open/close via the returned element's `SetOpen(bool)` / `Show()` / `Hide()`.
+  Escape and backdrop dismissal are enabled; `OnConfirm` fires once on the
+  Primary footer button, Enter on a focused Modal, native `Confirm()` or an
+  accessibility activate; `OnCancel` fires once on the Secondary/Close footer
+  button, Escape, a backdrop click or native `Cancel()`; programmatic
+  `SetOpen(false)` closes and hides the scrim without invoking either callback.
 - Tooltip: `Anchor(element)`, `TooltipDelay(ms)`, `Inverted()`,
   `MaxWidth(px)`, `Elevation(level)`.
 - Term (`wenyi` type 27): `TermCols(cols)`, `TermRows(rows)`,

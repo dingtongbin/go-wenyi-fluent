@@ -17,8 +17,14 @@ type DialogProps struct {
 	HideCancel   bool
 	HideConfirm  bool
 	Body         func(body *wenyi.Element)
-	OnConfirm    func(*wenyi.Element)
-	OnCancel     func(*wenyi.Element)
+	// OnConfirm runs once per confirm action: the Primary footer button,
+	// Enter on a focused Modal, native Confirm() or an accessibility activate.
+	OnConfirm func(*wenyi.Element)
+	// OnCancel runs once per cancel action: the Secondary/Close footer button,
+	// Escape, a backdrop click, native Cancel() or programmatic Cancel().
+	// Programmatic SetOpen(false) closes the dialog and hides the scrim without
+	// invoking OnConfirm or OnCancel.
+	OnCancel func(*wenyi.Element)
 	// DebugName overrides the component root debug name.
 	DebugName string
 }
@@ -104,7 +110,15 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 	modalStyle = p.applyShadow(modalStyle, metrics.Elevation)
 	el := wenyi.NewModal(parent, "", "", modalStyle, roleStyle(Body1, res.TextPrimary, fonts))
 	setElementDebugName(el, debugRoot)
+	// WinUI 3 ContentDialog dismisses on Escape and on a backdrop click. The
+	// native Modal exposes those policies as explicit properties; both route
+	// through WY_ACTION_CANCEL and emit WY_EVENT_CANCELED before WY_EVENT_CLOSED.
+	_ = el.SetCloseOnEscape(true)
+	_ = el.SetCloseOnBackdrop(true)
 
+	// closeHandled prevents a duplicate confirm/cancel activation from firing
+	// the Fluent callback twice during one open cycle.
+	var closeHandled bool
 	// Top content layer: LayerFillColorAlt over the dialog base with a 1px
 	// bottom separator (CardStrokeColorDefault) like the WinUI 3 template.
 	content := wenyi.NewColumn(el, wenyi.NewStyle().
@@ -170,9 +184,14 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 			k.Button(actions, label, ButtonPrimary, Width(buttonWidth),
 				DebugName(debugChildName(debugRoot, "confirm")),
 				OnClick(func(*wenyi.Element) {
-					_ = el.SetOpen(false)
-					if props.OnConfirm != nil {
-						props.OnConfirm(el)
+					// Route through the native Modal confirm action so the
+					// activation event is the single source for OnConfirm and
+					// the footer button can never double-fire the callback.
+					if err := el.Confirm(); err != nil {
+						_ = el.SetOpen(false)
+						if props.OnConfirm != nil {
+							props.OnConfirm(el)
+						}
 					}
 				}))
 		}
@@ -184,19 +203,59 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 			k.Button(actions, label, ButtonSecondary, Width(buttonWidth),
 				DebugName(debugChildName(debugRoot, "cancel")),
 				OnClick(func(*wenyi.Element) {
-					_ = el.SetOpen(false)
-					if props.OnCancel != nil {
-						props.OnCancel(el)
+					// Route through the native Modal cancel action so Escape,
+					// backdrop clicks, the footer button and programmatic
+					// Cancel share one OnCancel path without double firing.
+					if err := el.Cancel(); err != nil {
+						_ = el.SetOpen(false)
+						if props.OnCancel != nil {
+							props.OnCancel(el)
+						}
 					}
 				}))
 		}
 	}
 
-	if scrim.Valid() {
-		lifecycle := wenyi.EventClassMask(eventClassLifecycle)
-		_, _ = el.Subscribe(lifecycle, eventOpened, func(wenyi.Event) { _ = scrim.SetVisible(true) })
-		_, _ = el.Subscribe(lifecycle, eventClosed, func(wenyi.Event) { _ = scrim.SetVisible(false) })
-	}
+	lifecycle := wenyi.EventClassMask(eventClassLifecycle)
+	activation := wenyi.EventClassMask(wenyi.EventClassActivation)
+	_, _ = el.Subscribe(lifecycle, eventOpened, func(wenyi.Event) {
+		closeHandled = false
+		if scrim.Valid() {
+			_ = scrim.SetVisible(true)
+		}
+	})
+	_, _ = el.Subscribe(lifecycle, eventClosed, func(wenyi.Event) {
+		closeHandled = false
+		if scrim.Valid() {
+			_ = scrim.SetVisible(false)
+		}
+	})
+	// Native Modal activation events are the single callback source: the
+	// confirm/cancel footer buttons invoke WY_ACTION_CONFIRM/WY_ACTION_CANCEL,
+	// Escape and backdrop clicks invoke WY_ACTION_CANCEL, Enter or an a11y
+	// activate on the modal invokes WY_ACTION_CONFIRM, and programmatic
+	// Confirm()/Cancel() invoke the matching action. Programmatic
+	// SetOpen(false) emits only WY_EVENT_CLOSED, so it closes and hides the
+	// scrim without firing either callback. closeHandled guards duplicate
+	// activation delivery for one open cycle.
+	_, _ = el.Subscribe(activation, wenyi.EventConfirmed, func(wenyi.Event) {
+		if closeHandled || !el.Open() {
+			return
+		}
+		closeHandled = true
+		if props.OnConfirm != nil {
+			props.OnConfirm(el)
+		}
+	})
+	_, _ = el.Subscribe(activation, wenyi.EventCanceled, func(wenyi.Event) {
+		if closeHandled || !el.Open() {
+			return
+		}
+		closeHandled = true
+		if props.OnCancel != nil {
+			props.OnCancel(el)
+		}
+	})
 	if props.Open {
 		_ = el.SetOpen(true)
 	}

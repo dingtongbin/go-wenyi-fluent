@@ -761,16 +761,19 @@ type dialogConfirmOption struct{ fn func(*wenyi.Element) }
 
 func (o dialogConfirmOption) applyDialog(p *DialogProps) { p.OnConfirm = o.fn }
 
-// OnConfirm registers a callback invoked when the dialog confirm button is
-// activated.
+// OnConfirm registers a callback invoked once per confirm action: the primary
+// footer button, Enter on a focused Modal, native Confirm() or an
+// accessibility activate.
 func OnConfirm(fn func(*wenyi.Element)) dialogConfirmOption { return dialogConfirmOption{fn: fn} }
 
 type dialogCancelOption struct{ fn func(*wenyi.Element) }
 
 func (o dialogCancelOption) applyDialog(p *DialogProps) { p.OnCancel = o.fn }
 
-// OnCancel registers a callback invoked when the dialog cancel button is
-// activated.
+// OnCancel registers a callback invoked once per cancel action: the
+// secondary/close footer button, Escape, a backdrop click, native Cancel() or
+// programmatic Cancel(). Programmatic SetOpen(false) closes without invoking
+// OnConfirm or OnCancel.
 func OnCancel(fn func(*wenyi.Element)) dialogCancelOption { return dialogCancelOption{fn: fn} }
 
 type hideCancelOption struct{}

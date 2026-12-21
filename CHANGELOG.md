@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- ContentDialog native close paths (issue #59): enabled native Modal
+  Escape/backdrop dismissal and routed `OnConfirm`/`OnCancel` through the
+  native Modal Confirmed/Canceled activation events so footer buttons, Escape,
+  backdrop clicks, Enter, accessibility activation and programmatic
+  `Confirm()`/`Cancel()` invoke each callback exactly once per close cycle;
+  programmatic `SetOpen(false)` closes and hides the scrim without firing
+  callbacks. Added headless coverage for every close path and updated docs.
 - Focus rings now follow the native focus-visible state (issue #36): mouse
   clicks keep logical focus without painting the WinUI double ring, while
   keyboard/programmatic focus shows it on Buttons, IconButtons, Tabs,
