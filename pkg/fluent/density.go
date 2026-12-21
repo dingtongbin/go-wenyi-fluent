@@ -432,5 +432,18 @@ func CompactMetrics() Metrics {
 		BorderWidth:   StrokeThin,
 		DefaultHeight: 200,
 	}
+	m.DataGrid = DataGridMetrics{
+		RowHeight:          28,
+		HeaderHeight:       32,
+		DefaultColumnWidth: 120,
+		MinColumnWidth:     40,
+		MaxColumnWidth:     0,
+		CellPaddingH:       6,
+		CellPaddingV:       2,
+		DefaultHeight:      200,
+		BorderWidth:        StrokeThin,
+		Radius:             4,
+		ResizeHandleWidth:  6,
+	}
 	return m
 }

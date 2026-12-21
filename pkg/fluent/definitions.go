@@ -22,7 +22,7 @@ func componentNames() []string {
 		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
 		"colorpicker", "tagpicker", "peoplepicker", "menu", "menubar", "commandbar",
 		"popover", "flyout", "notificationmanager", "toast", "drawer", "overlaydrawer",
-		"navigationview", "breadcrumb", "teachingtip", "coachmark", "treeview",
+		"navigationview", "breadcrumb", "teachingtip", "coachmark", "treeview", "datagrid",
 	}
 }
 
@@ -538,6 +538,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildTreeView(parent, props, fonts), nil
+		}),
+		mk("datagrid", "read-only data grid table", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[DataGridProps](ns, "datagrid", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildDataGrid(parent, props, fonts), nil
 		}),
 	}
 }

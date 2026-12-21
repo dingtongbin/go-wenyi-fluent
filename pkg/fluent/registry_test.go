@@ -235,6 +235,15 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Height:    180,
 		DebugName: "registry.treeview",
 	})
+	create("fluent.datagrid", fluent.DataGridProps{
+		Columns: []fluent.DataGridColumn{
+			{ID: "name", Header: "Name", Width: 160},
+			{ID: "size", Header: "Size", Width: 80, Align: wenyi.AlignEnd},
+		},
+		Rows:      [][]string{{"alpha.txt", "12 KB"}, {"beta.txt", "48 KB"}},
+		Height:    140,
+		DebugName: "registry.datagrid",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

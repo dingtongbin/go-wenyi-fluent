@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- DataGrid / Table base component (issue #63): added `Kit.DataGrid` /
+  `fluent.datagrid` with `DataGridColumn`/`DataGridProps`/`DataGridOption`/
+  `DataGridController`/`DataGridSelectionMode` (row/cell/none), stable clamped
+  column widths, ellipsis/wrapped cells and variable row heights, focusable
+  sortable-ready headers, pointer resize handles with min/max and
+  `OnColumnResize`, virtualized rows in native ScrollArea, row/cell selection
+  with roving arrow/Home/End/Enter/Space navigation and callbacks,
+  empty/loading states, controller selection/focus/scroll/column-width/loading/
+  refresh API, compact `DataGridMetrics`, headless tests and docs.
 - TreeView component (issue #62): added `Kit.TreeView` / `fluent.treeview` with
   `TreeNode`/`TreeViewProps`/`TreeViewOption`/`TreeViewController` and
   `TreeSelectionMode` (single/multi), hierarchical nodes with icons, trailing

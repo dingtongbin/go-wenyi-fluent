@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 66 namespaced scene-factory
+  UI and icon fonts into that App and registers the 67 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -490,6 +490,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.TeachingTip(parent, opts...)` | `fluent.teachingtip` | `TeachingTipProps` |
 | `k.Coachmark(parent, opts...)` | `fluent.coachmark` | `CoachmarkProps` (alias of `TeachingTipProps`) |
 | `k.TreeView(parent, opts...)` | `fluent.treeview` | `TreeViewProps` |
+| `k.DataGrid(parent, opts...)` | `fluent.datagrid` | `DataGridProps` |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1297,6 +1298,44 @@ interfaces):
   List and rows use ListItem with Expanded/Selected/Disabled flags, ValueNow
   and a "Level N" description until upstream adds tree roles. No theme or
   ambient state is added; the 23-definition runtime table is unchanged.
+- DataGrid (`Kit.DataGrid` returns `*wenyi.Element`):
+  `DataGridColumns(cols ...DataGridColumn)` where columns carry `ID`, `Header`,
+  `Width`, `MinWidth`, `MaxWidth`, `Align`, `HeaderAlign`, `Wrap`, `Sortable`,
+  `Resizable`; `DataGridRows(rows ...[]string)`; `DataGridLabel(label)` (List
+  name default "Data grid"); `DataGridSelectionRow`/`DataGridSelectionCell`/
+  `DataGridSelectionNone` (implement `DataGridOption` directly; default row),
+  `DataGridSelectedRow(row)`, `DataGridSelectedCell(row, col)`,
+  `DataGridRowHeight(px)`, `DataGridHeaderHeight(px)`, `DataGridLoading(bool)`,
+  `DataGridEmptyText(text)` ("No rows"), `DataGridLoadingText(text)`
+  ("Loading..."), `DataGridOnSelectionChange(func(row, col int))` /
+  `DataGridOnSelect`, `DataGridOnHeaderClick(func(col int))`,
+  `DataGridOnColumnResize(func(col int, width float32))`,
+  `DataGridOnCellActivate(func(row, col int))`,
+  `DataGridControl(func(*DataGridController))`, shared `Width`, `Height`,
+  `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight`, `Grow`, `Background`,
+  `Border`, `Radius`, `DebugName` and `DataGridProps` for the registry. Column
+  widths default to 140/120 comfortable/compact and clamp to MinWidth/MaxWidth
+  (default min 48/40, max unlimited); non-wrapping cells render single-line
+  with ellipsis, wrapping cells grow affected row heights via deterministic
+  line estimation (base row height 32/28, header 36/32). The header row contains
+  focusable header Buttons (Enter/Space/pointer activates `Sortable` headers
+  and invokes `OnHeaderClick`) and Resizable pointer resize handles (drag
+  within min/max, `OnColumnResize`); the body uses a native vertical ScrollArea
+  with top/bottom spacers and a bounded virtual row-slot pool, rendering only
+  viewport rows and their cells for large datasets. Selection supports row or
+  cell mode with roving single-Tab-stop cell focus, pointer selection,
+  arrow/Home/End/Enter/Space grid navigation, selected row/cell fills, hover/
+  pressed states and `OnSelectionChange(row, col)` (col -1 for row selection;
+  -1/-1 for none). Loading replaces rows with a Spinner and loading text;
+  empty rows show the empty text; toggling loading preserves selection. The
+  controller exposes `SelectedRow`, `SelectedCol`, `SelectRow`, `SelectCell`,
+  `ClearSelection`, `FocusedCell`, `FocusCell`, `ScrollToCell`, `ColumnWidth`,
+  `SetColumnWidth`, `RowCount`, `ColumnCount`, `RenderedRowCount`, `Loading`,
+  `SetLoading` and `Refresh`. The current wenyi core A11yRole enum has no
+  Grid/GridCell/ColumnHeader roles; the root uses List, body cells use ListItem
+  with Row/Column descriptions and Selected/ValueNow, and header cells use
+  Button roles until upstream adds grid roles. No theme or ambient state is
+  added; the 23-definition runtime table is unchanged.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1657,6 +1696,13 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   List/ListItem a11y fallback states, controller selection/expansion/focus/
   scroll/refresh API and compact `TreeViewMetrics`. No theme or ambient state
   is added; the 23-definition runtime table is unchanged.
+- DataGrid (`Kit.DataGrid` / `fluent.datagrid`) renders read-only tabular data
+  with stable/clamped column widths, ellipsis or wrapped variable-height rows,
+  sortable-ready focusable headers, pointer-resizable columns, virtualized rows
+  in a native scrolling ScrollArea, row/cell selection with keyboard grid
+  navigation, empty/loading states, controller width/selection/focus/scroll
+  control and compact `DataGridMetrics`. No theme or ambient state is added;
+  the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1920,11 +1966,22 @@ The test suite runs headless with the software renderer and covers:
   Expand/Collapse/Toggle/Focus/ScrollTo, 2000-node bounded virtual row pool,
   native ScrollArea MaxOffset/ScrollTo/scroll-event window updates, compact
   row/indent/badge metrics and registry value/pointer/nil options/debug names;
+- DataGrid (`datagrid_test.go`): column widths/alignment/ellipsis and wrapped
+  variable row heights, List/Button a11y fallback roles/descriptions/flags,
+  row and cell selection via pointer/keyboard/controller with documented
+  callbacks, arrow/Home/End/Enter/Space navigation and OnCellActivate,
+  sortable header Enter/pointer activation and non-sortable ignore, pointer
+  resize handles/min-max clamping/controller SetColumnWidth/reflow without
+  losing selection, empty/loading states with spinner/text and selection
+  preservation across loading toggles, 2000-row bounded virtual row/cell
+  materialization with ScrollToCell/FocusCell/native ScrollTo, compact
+  metrics and registry value/pointer/nil options/debug names;
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 66 scene-factory components (including
-  `fluent.treeview`, `fluent.teachingtip`, `fluent.coachmark`,
+- registry creation for all 67 scene-factory components (including
+  `fluent.datagrid`, `fluent.treeview`, `fluent.teachingtip`,
+  `fluent.coachmark`,
   `fluent.breadcrumb`,
   `fluent.navigationview`, `fluent.drawer`,
   `fluent.overlaydrawer`,
