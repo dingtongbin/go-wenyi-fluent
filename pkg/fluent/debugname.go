@@ -54,6 +54,8 @@ func (o debugNameOption) applyCompoundButton(p *CompoundButtonProps)   { p.Debug
 func (o debugNameOption) applyHyperlinkButton(p *HyperlinkButtonProps) { p.DebugName = string(o) }
 func (o debugNameOption) applyDropdown(p *DropdownProps)               { p.DebugName = string(o) }
 func (o debugNameOption) applyCombobox(p *ComboboxProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applyCalendar(p *CalendarProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applyDatePicker(p *DatePickerProps)           { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption          = debugNameOption("")
@@ -102,6 +104,8 @@ var (
 	_ HyperlinkButtonOption = debugNameOption("")
 	_ DropdownOption        = debugNameOption("")
 	_ ComboboxOption        = debugNameOption("")
+	_ CalendarOption        = debugNameOption("")
+	_ DatePickerOption      = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

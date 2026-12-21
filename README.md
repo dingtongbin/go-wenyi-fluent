@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 46 namespaced scene-factory
+  UI and icon fonts into that App and registers the 48 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -437,6 +437,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.HyperlinkButton(parent, label, opts...)` | `fluent.hyperlinkbutton` | `HyperlinkButtonProps` |
 | `k.Dropdown(parent, opts...)` | `fluent.dropdown` | `DropdownProps` |
 | `k.Combobox(parent, opts...)` | `fluent.combobox` | `ComboboxProps` |
+| `k.Calendar(parent, opts...)` | `fluent.calendar` | `CalendarProps` |
+| `k.DatePicker(parent, opts...)` | `fluent.datepicker` | `DatePickerProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
@@ -570,6 +572,51 @@ interfaces):
   TextInput role with Expanded/Disabled flags and the popup uses List/ListItem
   roles (wenyi has no dedicated combobox role); empty and loading rows use
   Status role; invalid uses PaletteRedBorder2 + validation icon.
+- Calendar: `CalendarValue(date)`, `CalendarToday(date)` (deterministic today
+  override), `CalendarDisplay(year, month)`, `CalendarMin(date)`,
+  `CalendarMax(date)`, `CalendarDisabledDates(dates...)`,
+  `CalendarDisabledWeekdays(weekdays...)`, `CalendarFirstDayOfWeek(day)`
+  (default Sunday), `CalendarWeekdayLabels(labels...)` (7 labels indexed by
+  `time.Weekday`), `CalendarMonthLabels(labels...)` (12 labels),
+  `CalendarDateFormat(func(time.Time) string)` (accessible date label
+  default "January 2, 2006"), `CalendarRangeStart(date)`,
+  `CalendarRangeEnd(date)`, `CalendarRangeMode(bool)`, `OnCalendarSelect(
+  func(time.Time))`, `OnCalendarRangeChange(func(start, end time.Time))`,
+  `OnCalendarDisplayChange(func(year, month int))`, `CalendarControl(
+  func(*CalendarController))` (`Selected`, `SetSelected`, `Display`,
+  `SetDisplay`, `NextMonth`, `PrevMonth`, `NextYear`, `PrevYear`, `Today`,
+  `Range`, `Count`), `CalendarLabel(label)` (Group name default "Calendar"),
+  plus `Width`/`MinWidth`/`Grow()` and `DebugName(name)`. Dates are date-only
+  (time-of-day/location ignored, normalized to UTC midnight). The fixed
+  six-week grid renders 42 adjacent-month-inclusive day buttons with
+  today/selected/range/disabled styling and Selected/Disabled a11y flags under
+  a List role with ListItem day roles; header prev/next year and month buttons
+  plus roving-focus keyboard grid navigation (arrows, Home/End week bounds,
+  PageUp/PageDown month rollover with day clamping including leap years,
+  Shift+PageUp/PageDown year) are covered.
+- DatePicker: `DatePickerValue(date)`, `DatePickerToday(date)`,
+  `DatePickerMin(date)`, `DatePickerMax(date)`,
+  `DatePickerDisabledDates(dates...)`, `DatePickerDisabledWeekdays(weekdays...)`,
+  `DatePickerFirstDayOfWeek(day)`, `DatePickerWeekdayLabels(...)`,
+  `DatePickerMonthLabels(...)`, `DatePickerDateFormat(fn)`,
+  `DatePickerFormat(layout)` (Go layout default "2006-01-02"),
+  `DatePickerPlaceholder(text)` (default "Select a date"),
+  `DatePickerLabel(label)` (default "Date"), `DatePickerClearLabel(label)`
+  (default "Clear date"), `OnDatePickerChange(func(time.Time))` (parsed value
+  changes including clearing to zero), shared `OnTextChange(func(string))`,
+  `DatePickerControl(func(*DatePickerController))` (`Value`, `SetValue`,
+  `Text`, `SetText`, `Open`, `SetOpen`, `Close`), plus shared `Size`,
+  `Width`/`MinWidth`/`MaxWidth`/`Height`, `Grow()`, `Disabled()`, `Invalid()`,
+  `DebugName(name)` and compact density support. Typing parses the formatted
+  date live; valid dates update the value and emit `OnDatePickerChange`, empty
+  text clears, and invalid text or min/max/disabled-date violations show the
+  error border/validation icon without changing the last valid value. The
+  conditional clear action empties the field and emits zero; Down/Up/Enter or
+  clicking the field/calendar icon opens a clamped/flipped scene-root absolute
+  Calendar popup with the same date rules; selection fills the formatted text,
+  closes the popup and restores input focus; Escape/Tab/outside click dismiss
+  the popup predictably. The input uses the TextInput role with Expanded/
+  Disabled flags; the popup calendar uses Group/List/ListItem roles.
 - Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
   `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
   `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
@@ -1029,6 +1076,17 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   states, keyboard/outside-click handling and ListItem a11y roles are covered
   by headless tests. No theme or ambient state is added; the 23-definition
   runtime table is unchanged.
+- Calendar and DatePicker: `Kit.Calendar` is a fixed six-week month grid of
+  native day Buttons with roving focus (one Tab stop, arrows/Home/End/PageUp/
+  PageDown/Shift+PageUp/PageDown navigation across months/years), today/
+  selected/range/disabled rules and localization hooks; `Kit.DatePicker` is a
+  formatted editable native Input with live parse/validation, conditional
+  clear action and a scene-root absolute Calendar popup using the same
+  documented public absolute-layout fallback as Dropdown/Combobox
+  (`dingtongbin/wenyi#55`) with clamped/flipped placement, Escape/Tab/outside
+  dismissal and input focus restoration. Dates are normalized to UTC
+  midnight date-only values; no theme or ambient state is added and the
+  23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1267,14 +1325,14 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 46 scene-factory components (including
-  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
-  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
-  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
-  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
-  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
-  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
-  `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 48 scene-factory components (including
+  `fluent.calendar`, `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
+  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
+  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
+  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
+  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
+  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
+  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1348,6 +1406,18 @@ The test suite runs headless with the software renderer and covers:
   revert and focus restoration/Tab focus move, free-text Enter/Tab/controller
   commits and exact-option selection, controller methods, compact heights and
   registry props/rejection;
+- Calendar and DatePicker (`calendar_datepicker_test.go`): six-week grid
+  layout, weekday/date a11y labels, today/selected/outside-month colors,
+  pointer selection, arrow/Home/End/PageUp/PageDown keyboard grid including
+  leap-year Jan 31 -> Feb 29 rollover, header month/year navigation, min/max/
+  disabled-date/weekday rules, range highlight and range-mode ordering,
+  localization hooks (Monday-first, custom weekday/month/date labels),
+  controller methods; DatePicker formatting/parsing, clear action and zero
+  value emission, invalid/out-of-range/disabled-date validation styling and
+  value preservation, popup open/anchor/clamped placement, Escape/Tab/outside
+  click dismissal and focus restoration, calendar selection filling the input,
+  disabled calendar dates, custom format, compact sizing and registry props/
+  rejection;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

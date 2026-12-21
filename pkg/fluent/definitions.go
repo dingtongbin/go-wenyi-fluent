@@ -19,7 +19,7 @@ func componentNames() []string {
 		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating", "tag",
 		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
 		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
-		"hyperlinkbutton", "dropdown", "combobox",
+		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker",
 	}
 }
 
@@ -395,6 +395,20 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildCombobox(parent, props, fonts), nil
+		}),
+		mk("calendar", "month calendar", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[CalendarProps](ns, "calendar", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildCalendar(parent, props, fonts), nil
+		}),
+		mk("datepicker", "date picker", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[DatePickerProps](ns, "datepicker", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildDatePicker(parent, props, fonts), nil
 		}),
 	}
 }

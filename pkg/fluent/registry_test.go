@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
 	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
@@ -113,6 +114,8 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	create("fluent.combobox", fluent.ComboboxProps{
 		Items: []fluent.ComboboxItem{{Label: "One"}, {Label: "Two"}},
 	})
+	create("fluent.calendar", fluent.CalendarProps{Value: time.Date(2024, 2, 29, 0, 0, 0, 0, time.UTC)})
+	create("fluent.datepicker", fluent.DatePickerProps{Value: time.Date(2024, 2, 29, 0, 0, 0, 0, time.UTC)})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {
