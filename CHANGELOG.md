@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- High-contrast palette (issue #31): added `HighContrastPalette()`,
+  `HighContrastPaletteFromSystem(theme)`, `HighContrastDesign()`,
+  `Palette.IsHighContrast()` and high-contrast `Palette.WinUI()` resource
+  chrome with opaque surfaces, white ink/borders, yellow brand/focus accent,
+  bright status colors and high-contrast hover/pressed/selected/disabled
+  states. Added WCAG contrast recipe tests, fixed system-color fixtures and
+  headless high-contrast component captures; updated docs.
 - Standalone Icon primitive (issue #29): added `Kit.Icon` /
   `fluent.icon` with `IconProps`/`IconOption` (`Size` 16/20/24 ramp or
   `IconSize`, semantic `IconRole` colors or explicit `IconColor`, `Disabled`,

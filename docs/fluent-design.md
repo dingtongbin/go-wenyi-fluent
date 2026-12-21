@@ -172,6 +172,25 @@ uses its explicit palette brand accent (`BrandBackground` in light,
 `CompoundBrandBackground` in dark) for informational icons and controls. This
 is documented as a remaining fidelity gap in §4.
 
+### High-contrast palette
+
+`HighContrastPalette()` is an explicit Palette value (Name `highContrast`) with
+opaque black surfaces, white `Foreground1`/`Foreground2`/`Foreground3` ink and
+white `Stroke1`/`StrokeAccessible` borders, a yellow `#FFD700` brand/focus
+accent, `ForegroundOnBrand` chosen for contrast on the accent, high-contrast
+hover `#1F1F1F`, pressed `#333333` and selected `#005A9E` fills, disabled ink
+`#A6A6A6`, bright success `#00FF00` / warning `#FFFF00` / danger `#FF6B6B`
+status foregrounds, and bright or deep severity fills selected so the shared
+`ForegroundOnBrand` token stays readable on every badge/status fill.
+`HighContrastPaletteFromSystem(theme)` maps fixed `wenyi.SystemTheme`
+Background/Surface/Text/Accent values into the same palette shape (choosing
+contrasting fallback ink/accent for zero fields and deriving `Dark` from the
+background luminance). `HighContrastDesign()` returns `WinUIDesign` with the
+default high-contrast palette. `Palette.WinUI()` returns opaque high-contrast
+WinUI resource chrome (surfaces/borders/severity icons) when
+`Palette.IsHighContrast()` is true. These are pure values passed explicitly to
+`WithPalette`/`WithDesign`; no system lookup or ambient theme exists.
+
 ### Geometry, spacing, strokes, radii
 
 Official tokens are exported as Go constants in `tokens.go`: radii
@@ -686,6 +705,13 @@ roles and explicit colors in light/dark palettes, disabled ink, regular/filled
 variants with deterministic fallback symbols, custom Design glyphs/symbols, RTL
 mirror transform without layout change, decorative-hidden vs semantic Image-role
 accessibility metadata, registry props and deterministic debug names.
+`highcontrast_internal_test.go` verifies WCAG contrast ratios for the
+high-contrast palette, button/input/choice/switch/badge state recipes and
+WinUI chrome, fixed `HighContrastPaletteFromSystem` dark/light/zero fallback
+fixtures and `HighContrastDesign`; `highcontrast_test.go` renders
+representative controls, invalid input, InfoBar severities, focus rings and a
+ContentDialog in high contrast and verifies accent fills, visible borders and
+bright severity icons.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
