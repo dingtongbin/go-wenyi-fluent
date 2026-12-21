@@ -221,6 +221,13 @@ func CompactMetrics() Metrics {
 		IconGap:     SpacingXXS,
 		BorderWidth: StrokeThin,
 	}
+	m.Tag = TagMetrics{
+		Small:       TagSize{Height: 20, PaddingH: 6, IconSize: 12, Radius: RadiusMedium, Role: Caption1},
+		Medium:      TagSize{Height: 24, PaddingH: 8, IconSize: 14, Radius: RadiusMedium, Role: Body1},
+		Large:       TagSize{Height: 28, PaddingH: 10, IconSize: 16, Radius: RadiusMedium, Role: Body1},
+		IconGap:     SpacingXXS,
+		BorderWidth: StrokeThin,
+	}
 	m.Card = CardMetrics{
 		Small:            CardSize{Padding: SpacingSNudge, Radius: RadiusSmall},
 		Medium:           CardSize{Padding: SpacingS, Radius: RadiusMedium},

@@ -69,6 +69,9 @@ func TestWinUIMetricsControlRampConsistency(t *testing.T) {
 	if m.Tabs.Medium.Height != 44 || m.Tabs.Medium.UnderlineHeight != 3 || m.Tabs.Medium.UnderlineInset != 12 {
 		t.Errorf("medium tabs metrics = %+v", m.Tabs.Medium)
 	}
+	if m.Tag.Medium.Height != 28 || m.Tag.Small.Height != 24 || m.Tag.Large.Height != 32 {
+		t.Errorf("tag metrics = %+v, want 24/28/32 heights", m.Tag)
+	}
 	if m.ListView.Small.ItemHeight != 28 || m.ListView.Medium.ItemHeight != 32 ||
 		m.ListView.Large.ItemHeight != 36 || m.ListView.DefaultHeight != 240 {
 		t.Errorf("listview metrics = %+v, want 28/32/36 row ramp and 240 default height", m.ListView)
