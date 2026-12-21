@@ -44,6 +44,8 @@ func (o debugNameOption) applyAvatar(p *AvatarProps)           { p.DebugName = s
 func (o debugNameOption) applyPresence(p *PresenceProps)       { p.DebugName = string(o) }
 func (o debugNameOption) applyPersona(p *PersonaProps)         { p.DebugName = string(o) }
 func (o debugNameOption) applySkeleton(p *SkeletonProps)       { p.DebugName = string(o) }
+func (o debugNameOption) applyExpander(p *ExpanderProps)       { p.DebugName = string(o) }
+func (o debugNameOption) applyAccordion(p *AccordionProps)     { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption      = debugNameOption("")
@@ -82,6 +84,8 @@ var (
 	_ PresenceOption    = debugNameOption("")
 	_ PersonaOption     = debugNameOption("")
 	_ SkeletonOption    = debugNameOption("")
+	_ ExpanderOption    = debugNameOption("")
+	_ AccordionOption   = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

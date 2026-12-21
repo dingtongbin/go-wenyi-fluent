@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 36 namespaced scene-factory
+  UI and icon fonts into that App and registers the 38 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -439,6 +439,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.PresenceBadge(parent, state, opts...)` | `fluent.presence` | `PresenceProps` |
 | `k.Persona(parent, name, secondary, opts...)` | `fluent.persona` | `PersonaProps` |
 | `k.Skeleton(parent, opts...)` | `fluent.skeleton` | `SkeletonProps` |
+| `k.Expander(parent, header, opts...)` | `fluent.expander` | `ExpanderProps` |
+| `k.Accordion(parent, items, opts...)` | `fluent.accordion` | `AccordionProps` |
 | `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
 | `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
 | `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
@@ -527,6 +529,23 @@ interfaces):
   valid value and restores the formatted value on blur, Enter or a step
   action. The native input uses the TextInput role with accessible value and
   Increment/Decrement button names (wenyi has no separate spinbutton role).
+
+- Expander / Accordion: `Expander(parent, header, opts...)` supports
+  `Expanded(bool)`, `ExpanderControlled(bool)` (activation emits
+  `OnExpandedChange` without mutating state until the controller applies it),
+  `ExpanderBody(func(*wenyi.Element))` (lazy rebuild/destroy),
+  `ExpanderHeaderExtra(fn)`, `Icon(name)`, `OnExpandedChange(func(bool))`,
+  `ExpanderControl(func(*ExpanderController))` (`Expanded`, `SetExpanded`,
+  `Toggle`), shared `Disabled()`, `Width`, `MinWidth`, `Grow`, `DebugName`.
+  Headers are native buttons with Enter/Space activation, Left/Right
+  collapse/expand, focus ring, rotating chevron and Expanded/Disabled a11y
+  flags. `Accordion(parent, items, opts...)` takes `AccordionItem{Header, Icon,
+  Body, Expanded, Disabled}` with `AccordionItems(...)`, `AccordionSingle()`
+  (closes siblings), `AccordionControlled(bool)`,
+  `OnAccordionChange(func(index int, expanded bool))`,
+  `AccordionControl(func(*AccordionController))` (`Count`, `Expanded`,
+  `SetExpanded`, `Toggle`) and shared geometry/debug options; compact density
+  uses 40px headers and 10px padding.
 
 - Skeleton / Shimmer: `SkeletonRectangle`, `SkeletonCircle`, `SkeletonText`
   shapes; shared `Width(px)`, `Height(px)`, `Radius(px)`; `SkeletonShimmer()`
@@ -1113,13 +1132,14 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 36 scene-factory components (including
-  `fluent.skeleton`, `fluent.avatar`, `fluent.presence`, `fluent.persona`,
-  `fluent.tag`, `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`,
-  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
-  `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
-  options and unknown names, callbacks, and mixed composition with a second
-  tiny kit in the same App;
+- registry creation for all 38 scene-factory components (including
+  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
+  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
+  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
+  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`) with
+  nil/value/pointer options, rejection of unsupported options and unknown
+  names, callbacks, and mixed composition with a second tiny kit in the same
+  App;
 - input slots (`input_slots_test.go`): leading/trailing icon slots,
   conditional clear button, accessible trailing action button, invalid
   indicator clearance, disabled/read-only/empty states, compact metrics, RTL
@@ -1154,6 +1174,11 @@ The test suite runs headless with the software renderer and covers:
   pause/hide, reduced-motion static fallback, compact density rhythm,
   SkeletonText/SkeletonListRow/SkeletonCard helpers, registry props and debug
   names;
+- Expander/Accordion (`expander_test.go`): click and Enter/Space/Left/Right
+  toggle, lazy body rebuild/destroy, chevron rotation transform, expanded/
+  disabled a11y flags, disabled/controlled/compact Expander, single vs
+  multiple Accordion modes, disabled items, controlled requests, controller
+  methods, registry props and debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

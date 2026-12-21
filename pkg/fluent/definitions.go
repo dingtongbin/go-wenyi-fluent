@@ -17,7 +17,7 @@ func componentNames() []string {
 		"card", "surface", "row", "column", "field",
 		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
 		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating", "tag",
-		"avatar", "persona", "presence", "skeleton",
+		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
 	}
 }
 
@@ -323,6 +323,20 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildSkeleton(parent, props), nil
+		}),
+		mk("expander", "collapsible section", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ExpanderProps](ns, "expander", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildExpander(parent, props, fonts), nil
+		}),
+		mk("accordion", "accordion group", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[AccordionProps](ns, "accordion", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildAccordion(parent, props, fonts), nil
 		}),
 	}
 }

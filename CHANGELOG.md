@@ -6,6 +6,14 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Accordion / Expander components (issue #57): added `Kit.Expander` /
+  `fluent.expander` (header button, icon/extra content, rotating chevron,
+  Enter/Space/Left/Right keyboard behavior, lazy body rebuild/destroy,
+  disabled/controlled/uncontrolled state, controller and Expanded/Disabled
+  a11y flags) and `Kit.Accordion` / `fluent.accordion` (single/multiple
+  expanded modes, controlled requests, disabled items, controller and
+  callbacks), with `Metrics.Expander` comfortable/compact geometry. Added
+  headless tests and docs.
 - Skeleton / Shimmer loading placeholders (issue #67): added `Kit.Skeleton` /
   `fluent.skeleton` with rectangle/circle/text shapes, explicit sizes/radius
   and colors, `SkeletonShimmer` native-clock pulsing animation (Window.Run/

@@ -69,6 +69,9 @@ func TestWinUIMetricsControlRampConsistency(t *testing.T) {
 	if m.Tabs.Medium.Height != 44 || m.Tabs.Medium.UnderlineHeight != 3 || m.Tabs.Medium.UnderlineInset != 12 {
 		t.Errorf("medium tabs metrics = %+v", m.Tabs.Medium)
 	}
+	if m.Expander.HeaderHeight != 48 || m.Expander.PaddingH != 12 || m.Expander.ChevronSize != 16 {
+		t.Errorf("expander metrics = %+v, want header 48 / padding 12 / chevron 16", m.Expander)
+	}
 	if m.Skeleton.TextHeight != 12 || m.Skeleton.CircleSize != 32 || m.Skeleton.LineGap != 8 {
 		t.Errorf("skeleton metrics = %+v, want 12/32/8", m.Skeleton)
 	}
