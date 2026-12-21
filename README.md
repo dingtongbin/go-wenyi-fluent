@@ -200,7 +200,13 @@ Light and dark palettes are value factories: `LightPalette()` returns
 foreground `#242424`, …) and `DarkPalette()` returns `webDarkTheme` values
 (`BrandBackground #115EA3`, `CompoundBrandBackground #479EF5`, background
 `#292929`, …). Passing a modified palette copy to `WithPalette` changes only
-that Kit and the components it creates.
+that Kit and the components it creates. `HighContrastPalette()` returns an
+explicit high-contrast value (opaque black surfaces, white ink and borders,
+yellow brand/focus accent, bright success/warning/danger states) and
+`HighContrastPaletteFromSystem(theme)` maps fixed `wenyi.SystemTheme`
+high-contrast color facts into the same explicit value; `HighContrastDesign()`
+wraps the default high-contrast palette in `WinUIDesign`. All are pure values
+with no ambient theme.
 
 ## Design-system mechanism
 
@@ -583,6 +589,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   programmatic focus, so the underline visibly joins the side borders;
   unfocused rest/hover/pressed/disabled/invalid states keep uniform 1px state
   borders (per-side border colors are not expressible in `wy_style`).
+- High-contrast palette (`HighContrastPalette()`,
+  `HighContrastPaletteFromSystem(theme)`, `HighContrastDesign()`): opaque
+  black surfaces, white text/strokes, yellow brand/focus accent, bright
+  severity fills/icons and visible borders for buttons, inputs, selection
+  controls, tabs, cards, badges, InfoBars, dialogs and tooltips. The palette is
+  an explicit value passed to `WithPalette`/`WithDesign`; there is no system
+  theme lookup or global state. `Palette.IsHighContrast()` identifies it and
+  `Palette.WinUI()` returns matching opaque high-contrast chrome.
 - Native Button labels are created with fixed dark ink; the kit pushes Fluent
   text styles after creation. Icon+label Buttons/Tabs compose icon-font and
   label-font children inside the native Button and compensate the core's
@@ -872,6 +886,13 @@ The test suite runs headless with the software renderer and covers:
   palettes, icon map completeness/alias/legacy/PUA resolution, deterministic
   symbol fallbacks, Design normalization, caller-copy isolation, custom metrics
   per Kit and two differently designed Kits coexisting in one App;
+- high-contrast palette (`highcontrast_internal_test.go`,
+  `highcontrast_test.go`): WCAG contrast ratios for text, disabled ink,
+  brand/focus rings, visible borders, button/input states, checkbox/radio/
+  switch colors, all badge color/appearance combinations and WinUI InfoBar/
+  dialog/tooltip resources; fixed `HighContrastPaletteFromSystem` dark/light/
+  fallback fixtures; headless high-contrast rendering of buttons, invalid
+  input, selection controls, tabs, cards, InfoBars, focus rings and dialogs;
 - icon-font loading (`SegoeIcons.ttf` / `segmdl2.ttf` / `seguisym.ttf`),
   Segoe UI Variable preference with static fallback, missing-font fallback;
 - structural alignment and centering: icon+label Button group centering and

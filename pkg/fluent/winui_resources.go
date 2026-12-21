@@ -73,6 +73,9 @@ type WinUIResources struct {
 // palette's light or dark dictionary. The system accent color is user
 // configurable and therefore stays on the explicit palette brand tokens.
 func (p Palette) WinUI() WinUIResources {
+	if p.IsHighContrast() {
+		return highContrastWinUIResources(p)
+	}
 	if p.Dark {
 		return darkWinUIResources()
 	}
