@@ -21,7 +21,7 @@ func componentNames() []string {
 		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
 		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
 		"colorpicker", "tagpicker", "peoplepicker", "menu", "menubar", "commandbar",
-		"popover", "flyout",
+		"popover", "flyout", "notificationmanager", "toast",
 	}
 }
 
@@ -474,6 +474,20 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildPopover(parent, props, "flyout", "Flyout").Element(), nil
+		}),
+		mk("notificationmanager", "toast notification host", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[NotificationManagerProps](ns, "notificationmanager", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildNotificationManager(parent, props, "notificationmanager", "Notifications").Element(), nil
+		}),
+		mk("toast", "toast notification host alias", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[NotificationManagerProps](ns, "toast", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildNotificationManager(parent, props, "toast", "Notifications").Element(), nil
 		}),
 	}
 }

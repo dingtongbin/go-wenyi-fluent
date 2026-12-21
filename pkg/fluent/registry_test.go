@@ -167,6 +167,15 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		},
 		DebugName: "registry.flyout",
 	})
+	create("fluent.notificationmanager", fluent.NotificationManagerProps{
+		Label:     "Registry notifications",
+		Corner:    fluent.ToastBottomRight,
+		DebugName: "registry.notificationmanager",
+	})
+	create("fluent.toast", fluent.ToastProps{
+		Label:     "Registry toast",
+		DebugName: "registry.toast",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {
