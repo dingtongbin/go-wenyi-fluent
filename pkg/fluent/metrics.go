@@ -12,29 +12,30 @@ type Metrics struct {
 	Density        Density
 	FocusRingWidth float32
 
-	Icon     IconMetrics
-	Button   ButtonMetrics
-	Input    InputMetrics
-	TextArea TextAreaMetrics
-	Choice   ChoiceMetrics
-	Switch   SwitchMetrics
-	Slider   SliderMetrics
-	Progress ProgressMetrics
-	Spinner  SpinnerMetrics
-	Badge    BadgeMetrics
-	Tag      TagMetrics
-	Avatar   AvatarMetrics
-	Skeleton SkeletonMetrics
-	Expander ExpanderMetrics
-	Card     CardMetrics
-	Tabs     TabsMetrics
-	Field    FieldMetrics
-	InfoBar  InfoBarMetrics
-	Dialog   DialogMetrics
-	Tooltip  TooltipMetrics
-	Divider  DividerMetrics
-	ListView ListViewMetrics
-	Menu     MenuMetrics
+	Icon       IconMetrics
+	Button     ButtonMetrics
+	Input      InputMetrics
+	TextArea   TextAreaMetrics
+	Choice     ChoiceMetrics
+	Switch     SwitchMetrics
+	Slider     SliderMetrics
+	Progress   ProgressMetrics
+	Spinner    SpinnerMetrics
+	Badge      BadgeMetrics
+	Tag        TagMetrics
+	Avatar     AvatarMetrics
+	Skeleton   SkeletonMetrics
+	Expander   ExpanderMetrics
+	Card       CardMetrics
+	Tabs       TabsMetrics
+	Field      FieldMetrics
+	InfoBar    InfoBarMetrics
+	Dialog     DialogMetrics
+	Tooltip    TooltipMetrics
+	Divider    DividerMetrics
+	ListView   ListViewMetrics
+	Menu       MenuMetrics
+	CommandBar CommandBarMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -551,6 +552,16 @@ func (m MenuMetrics) For(size Size) MenuSize {
 	}
 }
 
+// CommandBarMetrics defines CommandBar surface padding, child gap and separator
+// geometry. Action and overflow button heights come from the shared
+// ButtonRecipe for the selected size/density.
+type CommandBarMetrics struct {
+	PaddingH        float32
+	Gap             float32
+	SeparatorWidth  float32
+	SeparatorHeight float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -849,6 +860,13 @@ func WinUIMetrics() Metrics {
 			SubmenuChevronSize: 12,
 			SubmenuGap:         2,
 			Elevation:          ShadowLevel8,
+		},
+
+		CommandBar: CommandBarMetrics{
+			PaddingH:        8,
+			Gap:             4,
+			SeparatorWidth:  9,
+			SeparatorHeight: 20,
 		},
 	}
 }

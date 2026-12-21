@@ -341,5 +341,11 @@ func CompactMetrics() Metrics {
 		SubmenuGap:         2,
 		Elevation:          ShadowLevel8,
 	}
+	m.CommandBar = CommandBarMetrics{
+		PaddingH:        6,
+		Gap:             2,
+		SeparatorWidth:  7,
+		SeparatorHeight: 16,
+	}
 	return m
 }

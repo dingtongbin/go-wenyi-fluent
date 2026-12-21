@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 54 namespaced scene-factory
+  UI and icon fonts into that App and registers the 55 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -478,6 +478,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.ContextMenu(parent, opts...)` | `fluent.contextmenu` | `ContextMenuProps` |
 | `k.Menu(parent, opts...)` | `fluent.menu` | `MenuProps` |
 | `k.MenuBar(parent, opts...)` | `fluent.menubar` | `MenuBarProps` |
+| `k.CommandBar(parent, opts...)` | `fluent.commandbar` | `CommandBarProps` |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -984,6 +985,32 @@ interfaces):
   `Kit.MenuBar` for an in-window Fluent application menu; use native OS window
   menus for the system menu bar, OS-global accelerators or platform-native
   screen-reader menus.
+- CommandBar (`Kit.CommandBar` returns `*fluent.Element`): `CommandBarItem{ID,
+  Label, A11yName, Icon, Disabled, Primary, Secondary, Separator, Toggle,
+  Checked, Items, OnClick, OnMenuAction}` with `CommandBarItems(items...)`,
+  `CommandBarLabel(label)` (root Group accessible name default "Command bar"),
+  `CommandBarIconOnly(bool)` (square icon-only buttons; labels stay accessible
+  and appear in overflow), `CommandBarOverflowLabel(label)` (default "More
+  options"), `CommandBarOnItemActivated(func(index int, path []int))` (`path`
+  nil for simple/toggle actions, MenuItem path for menu actions),
+  `CommandBarOnToggle(func(index int, checked bool))`,
+  `CommandBarControl(func(*CommandBarController))` (`OverflowCount`,
+  `VisibleActionCount`, `Width`, `SetWidth`, `Checked`, `SetChecked`, `Refresh`,
+  `ItemCount`), shared `SizeSmall`/`SizeMedium`/`SizeLarge`, `Width(px)`
+  (explicit bar width drives overflow collapsing; 0 sizes to natural content),
+  `Background`, `Border(width, color)`, `Radius`, `RTL()`, `DebugName(name)`,
+  plus `CommandBarProps` for the registry. Primary actions lay out horizontally
+  as subtle native Button actions with optional leading icon/label (or square
+  icon-only mode), separators, toggle state (brand checked fill, Button role
+  Checked/ValueNow), and menu actions opening anchored generic Menus with
+  nested submenus. Secondary actions always live in the overflow menu; trailing
+  primary actions collapse into the overflow menu when the explicit width is
+  narrow, preserving separators and mapping overflow rows back to original
+  item indexes. Roving focus keeps a single Tab stop, Left/Right moves across
+  visible actions plus overflow skipping disabled/hidden rows (inverted in
+  RTL), Enter/Space activates, Down/Up opens menus, Escape closes and restores
+  trigger focus, and overflow visibility recomputes through controller
+  `SetWidth`/`Refresh`.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1264,6 +1291,15 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   window menus remain the right choice for the system menu bar, OS-global
   shortcuts or platform screen-reader menus. No theme or ambient state is
   added; the 23-definition runtime table is unchanged.
+- CommandBar (`Kit.CommandBar` / `fluent.commandbar`) is a horizontal toolbar
+  of subtle Button actions with icon+label or square icon-only modes,
+  separators, toggle actions (brand checked state, Checked/ValueNow a11y),
+  menu actions backed by anchored generic Menus with nested submenus, secondary
+  actions and responsive overflow collapsing into an overflow Menu at an
+  explicit `Width` (or controller `SetWidth`/`Refresh`), roving single-Tab-stop
+  focus, RTL ordering with inverted arrows, and compact density metrics. No
+  theme or ambient state is added; the 23-definition runtime table is
+  unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1502,10 +1538,10 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 54 scene-factory components (including
-  `fluent.menubar`, `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
-  `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
-  `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
+- registry creation for all 55 scene-factory components (including
+  `fluent.commandbar`, `fluent.menubar`, `fluent.menu`, `fluent.tagpicker`,
+  `fluent.peoplepicker`, `fluent.colorpicker`, `fluent.timepicker`,
+  `fluent.calendar`, `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
   `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
   `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
   `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
@@ -1643,6 +1679,16 @@ The test suite runs headless with the software renderer and covers:
   hover switching (including disabled hover no-op and outside-click dismissal),
   `MenuBarOpenOnHover`, and window resize reflow with menu placement inside the
   resized viewport;
+- CommandBar (`commandbar_test.go`): primary/secondary actions, icon+label and
+  icon-only modes, separators, disabled actions, toggle checked style/Checked
+  and ValueNow a11y/callbacks/controller SetChecked, nested menu action
+  activation paths and Escape focus restoration, overflow menu disabled rows/
+  separator/About activation, roving arrows skipping disabled/separators and
+  wrapping, overflow collapsing at wide/medium/narrow widths with original
+  index mapping and secondary submenu activation, plain-bar overflow hiding and
+  natural width, RTL visual order/packing/inverted arrows, compact
+  CommandBarMetrics and 28px bar/action/overflow sizes, and registry value/
+  pointer props;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom
