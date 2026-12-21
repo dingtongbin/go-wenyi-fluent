@@ -41,6 +41,7 @@ type Metrics struct {
 	Drawer         DrawerMetrics
 	NavigationView NavigationViewMetrics
 	Breadcrumb     BreadcrumbMetrics
+	TeachingTip    TeachingTipMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -637,6 +638,22 @@ type BreadcrumbMetrics struct {
 	PaddingH      float32
 }
 
+// TeachingTipMetrics defines TeachingTip surface width, padding, gap, icon,
+// arrow, close button, border, radius and elevation geometry.
+type TeachingTipMetrics struct {
+	Width       float32
+	MaxWidth    float32
+	Padding     float32
+	Gap         float32
+	Radius      float32
+	BorderWidth float32
+	Elevation   int
+	IconSize    float32
+	ArrowSize   float32
+	Offset      float32
+	CloseSize   float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -1003,6 +1020,20 @@ func WinUIMetrics() Metrics {
 			SeparatorSize: 16,
 			Gap:           2,
 			PaddingH:      4,
+		},
+
+		TeachingTip: TeachingTipMetrics{
+			Width:       320,
+			MaxWidth:    480,
+			Padding:     16,
+			Gap:         12,
+			Radius:      8,
+			BorderWidth: StrokeThin,
+			Elevation:   ShadowLevel16,
+			IconSize:    20,
+			ArrowSize:   10,
+			Offset:      8,
+			CloseSize:   32,
 		},
 	}
 }

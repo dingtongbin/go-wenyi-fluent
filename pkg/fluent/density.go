@@ -403,5 +403,18 @@ func CompactMetrics() Metrics {
 		Gap:           1,
 		PaddingH:      2,
 	}
+	m.TeachingTip = TeachingTipMetrics{
+		Width:       280,
+		MaxWidth:    420,
+		Padding:     12,
+		Gap:         8,
+		Radius:      6,
+		BorderWidth: StrokeThin,
+		Elevation:   ShadowLevel16,
+		IconSize:    16,
+		ArrowSize:   8,
+		Offset:      6,
+		CloseSize:   28,
+	}
 	return m
 }

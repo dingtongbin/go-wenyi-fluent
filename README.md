@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 63 namespaced scene-factory
+  UI and icon fonts into that App and registers the 65 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -487,6 +487,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.OverlayDrawer(parent, opts...)` | `fluent.overlaydrawer` | `OverlayDrawerProps` (alias of `DrawerProps`) |
 | `k.NavigationView(parent, opts...)` | `fluent.navigationview` | `NavigationViewProps` |
 | `k.Breadcrumb(parent, opts...)` | `fluent.breadcrumb` | `BreadcrumbProps` |
+| `k.TeachingTip(parent, opts...)` | `fluent.teachingtip` | `TeachingTipProps` |
+| `k.Coachmark(parent, opts...)` | `fluent.coachmark` | `CoachmarkProps` (alias of `TeachingTipProps`) |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1195,6 +1197,52 @@ interfaces):
   come from the button size ramp and compact `BreadcrumbMetrics` reduce
   separator size, gap and padding. No theme or ambient state is added; the
   23-definition runtime table is unchanged.
+- TeachingTip / Coachmark (`Kit.TeachingTip`/`Kit.Coachmark` return
+  `*fluent.TeachingTip`): `TeachingTipTitle(title)`, `TeachingTipBody(body)`,
+  `TeachingTipIcon(icon)`, `TeachingTipTone(tone)` (InfoBar tones; default
+  informative), `TeachingTipLabel(label)` (fallback Dialog name "Teaching tip"
+  / "Coachmark"), `TeachingTipAnchor(el)` or `TeachingTipPoint(x, y)` with
+  `TeachingTipPlacement(TeachingTipTop/Bottom/Left/Right)` (aliases of
+  `PopoverPosition`), `TeachingTipAtCorner(TeachingTipCorner)` with
+  `TeachingTipTopLeft`/`TopRight`/`BottomLeft`/`BottomRight` (default TopRight
+  when no anchor/point), `TeachingTipOffset(px)`, `TeachingTipArrow(bool)`
+  (default true for anchor/point; corner placement always hides the arrow),
+  explicit `Width`/`TeachingTipWidth`, `Height`/`TeachingTipHeight`,
+  `MaxWidth`/`TeachingTipMaxWidth` (defaults 320/480 comfortable, 280/420
+  compact), `TeachingTipPrimaryAction(label, fn)` /
+  `TeachingTipSecondaryAction(label, fn)`, `TeachingTipCloseOnPrimary(bool)` /
+  `TeachingTipCloseOnSecondary(bool)` (default true; callbacks run before close),
+  `TeachingTipCloseButton(bool)` (default true), `TeachingTipCloseLabel(label)`
+  (default "Close"), `TeachingTipStep(index, count)` (zero-based; renders
+  "1 of 3"), `TeachingTipStepLabel(text)`, `TeachingTipLightDismiss(bool)`,
+  `TeachingTipOutsideClick(bool)`, `TeachingTipCloseOnEscape(bool)`,
+  `TeachingTipTrapFocus(bool)` (default false), `TeachingTipRestoreFocus(bool)`
+  (default true), `TeachingTipAutoFocus(bool)` (default true; focuses primary,
+  then secondary, close or first focusable control), `TeachingTipOpen(bool)`,
+  `TeachingTipOnOpen`, `TeachingTipOnClose`, `TeachingTipOnOpenChange(bool)`,
+  `TeachingTipOnDismissed(func(reason))` (reasons close/primary/secondary/
+  light-dismiss/escape/programmatic), `TeachingTipOnDismiss(func())`,
+  `TeachingTipOnStepChange(func(index, count))`, `TeachingTipOnNext(func(index))`,
+  `TeachingTipOnPrevious(func(index))`, `TeachingTipControl(
+  func(*TeachingTipController))`, shared `Background`, `Border`, `Radius`,
+  `DebugName` and `TeachingTipProps`/`CoachmarkProps` for the registry. The
+  controller/wrapper expose `Element`, `Surface`, `Arrow`, `Open`, `Show`,
+  `ShowFor`, `ShowAt`, `ShowAtCorner`, `Close`, `Dismiss`, `Reposition`,
+  `Placement`, `ResolvedPlacement`, `Corner`, `ResolvedCorner`, `SetPlacement`,
+  `SetCorner`, `SetArrow`, `SetAnchor`, `StepIndex`, `StepCount`, `NextStep`,
+  `PreviousStep`, `SetStep`, `SetTitle` and `SetBody`. The tip mounts a
+  scene-root absolute surface (ZIndex 1000, shadow16, background/border/radius)
+  with a Dialog role named by title/label and described by body, header
+  icon/title/close button, optional step text, body text, right-aligned
+  secondary/primary actions and an arrow canvas. Anchor/point placement flips
+  and clamps inside the 8px work-area margin and positions the arrow on the
+  resolved side; corner placement pins inside the margin without an arrow.
+  Light-dismiss outside click leaves focus on the clicked control while
+  Escape/close/actions/programmatic close restore focus per policy; optional
+  focus trap disables outside focusables until close. `Reposition()` recomputes
+  placement and clamping after programmatic resizes (surface width/height are
+  clamped to the work area). No theme or ambient state is added; the
+  23-definition runtime table is unchanged.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1523,6 +1571,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   RTL order/arrow inversion, List/ListItem/Selected a11y state, controller
   width/max-items API and compact `BreadcrumbMetrics`. No theme or ambient
   state is added; the 23-definition runtime table is unchanged.
+- TeachingTip / Coachmark (`Kit.TeachingTip`, `Kit.Coachmark` /
+  `fluent.teachingtip`, `fluent.coachmark`) show anchored first-run guidance
+  or tutorial steps at an element, point or viewport corner with title, body,
+  tone icon, primary/secondary/close actions, pointer arrow, placement
+  flipping/clamping, light-dismiss/Escape/focus policies, dismiss reasons,
+  coachmark step state/callbacks, controller content/placement/step control and
+  compact `TeachingTipMetrics`. No theme or ambient state is added; the
+  23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1761,8 +1817,9 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 63 scene-factory components (including
-  `fluent.breadcrumb`, `fluent.navigationview`, `fluent.drawer`,
+- registry creation for all 65 scene-factory components (including
+  `fluent.teachingtip`, `fluent.coachmark`, `fluent.breadcrumb`,
+  `fluent.navigationview`, `fluent.drawer`,
   `fluent.overlaydrawer`,
   `fluent.notificationmanager`,
   `fluent.toast`, `fluent.popover`, `fluent.flyout`, `fluent.commandbar`,
@@ -1965,6 +2022,17 @@ The test suite runs headless with the software renderer and covers:
   controller SetWidth/SetMaxItems, RTL order/right packing/arrow inversion/
   default left-chevron separator/overflow placement, compact density metrics and
   registry value/pointer/nil options/debug names;
+- TeachingTip / Coachmark (`teachingtip_test.go`): anchor bottom/top/left/right
+  placement with offset+arrow gap, edge flip and clamp, point placement
+  clamping, arrow toggle, corner placement margins/hidden arrow, small-window
+  width/height clamp and bottom-right reposition, Dialog/name/body a11y,
+  warning icon tone color, primary/secondary/close/Escape/light-dismiss/
+  programmatic dismiss reasons and callback ordering, focus restore and
+  outside-click focus behavior, CloseOnPrimary false, trap/restore/auto-focus
+  policies, non-dismissible policy, close button omission, coachmark step
+  Next/Previous/SetStep/step callbacks/SetTitle/SetBody/step label override and
+  hidden step, Coachmark alias/compact density/metrics and registry value/
+  pointer/nil options/debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

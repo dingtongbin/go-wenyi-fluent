@@ -152,6 +152,16 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 			fluent.BreadcrumbItem{Label: "Report"},
 		),
 	))
+	add("teachingtip", kit.TeachingTip(col,
+		fluent.TeachingTipTitle("Teaching tip"),
+		fluent.TeachingTipBody("Guidance"),
+		fluent.TeachingTipIcon(fluent.IconInfo),
+		fluent.TeachingTipPrimaryAction("Got it", nil),
+	).Element())
+	add("coachmark", kit.Coachmark(col,
+		fluent.TeachingTipTitle("Coachmark"),
+		fluent.TeachingTipStep(0, 2),
+	).Element())
 
 	wantRoots := map[string]string{
 		"text":                "fluent.text",
@@ -220,6 +230,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"overlaydrawer":       "fluent.overlaydrawer",
 		"navigationview":      "fluent.navigationview",
 		"breadcrumb":          "fluent.breadcrumb",
+		"teachingtip":         "fluent.teachingtip",
+		"coachmark":           "fluent.coachmark",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -317,6 +329,12 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.breadcrumb.item[0].icon", "fluent.breadcrumb.item[0].label",
 		"fluent.breadcrumb.separator[1]", "fluent.breadcrumb.item[2]",
 		"fluent.breadcrumb.overflow",
+		"fluent.teachingtip", "fluent.teachingtip.surface", "fluent.teachingtip.header",
+		"fluent.teachingtip.icon", "fluent.teachingtip.title", "fluent.teachingtip.close",
+		"fluent.teachingtip.body", "fluent.teachingtip.actions", "fluent.teachingtip.primary",
+		"fluent.teachingtip.arrow",
+		"fluent.coachmark", "fluent.coachmark.surface", "fluent.coachmark.title",
+		"fluent.coachmark.step", "fluent.coachmark.body",
 	)
 
 	// The same tree committed again keeps identical debug names.
