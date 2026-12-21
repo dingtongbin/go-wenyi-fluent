@@ -907,10 +907,22 @@ interfaces):
   InfoBarLayoutMode))`, `InfoBarControl(func(*InfoBarController))`
   (`Mode`, `Horizontal`, `Responsive`, `SetResponsive`/`SetHorizontal`,
   `Width`, `SetWidth`, `Refresh`).
-- Tabs: `TabItem{Label, Icon, Content func(panel *wenyi.Element)}`,
-  `SelectTab(index)`, `OnTabSelect(func(int))`,
-  `TabsControl(func(*TabsController))`; `TabsController.Select(i)`,
-  `Selected()`, `Count()`.
+- Tabs: `TabItem{Label, Icon, Content func(panel *wenyi.Element),
+  Closable, CloseLabel}`, `SelectTab(index)`, `OnTabSelect(func(int))`,
+  `TabsControl(func(*TabsController))`, `TabsClosable(bool)` / `Closable()`
+  (all tabs closable), `OnTabClose(func(int))` / `TabsOnClose(func(int))`
+  close requests from close buttons/middle-click/Delete, `TabsCloseRemovesTab(
+  bool)` (default false; true removes after callback), `TabsOverflow(bool)` /
+  `TabsScrollable(bool)` (default true; collapse tabs that do not fit into an
+  accessible overflow Menu while keeping the selected tab visible),
+  `TabsOverflowLabel(label)` ("More tabs"); `TabsController.Select(i)`,
+  `Selected()`, `Count()`, `RemoveTab(i) bool`, `Width()`, `SetWidth(px)`,
+  `Refresh()`, `OverflowCount()`, `VisibleCount()`. Tab buttons use roving
+  single-Tab-stop focus (selected tab), Left/Right wrap selection/focus, Home/
+  End jump, Enter/Space activate and Delete requests close of a closable
+  selected tab; close buttons are focusable only for the selected tab and
+  activate close without selecting the tab; hidden overflow tabs collapse into
+  the overflow Menu and are revealed when selected.
 - ContentDialog: `DialogOpen(bool)`, `ConfirmLabel(text)`, `CancelLabel(text)`,
   `HideConfirm()`, `HideCancel()`, `DialogBody(func(body *wenyi.Element))`,
   `OnConfirm(fn)`, `OnCancel(fn)`, plus the `DismissDialog(el)` helper.
@@ -1618,7 +1630,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
 - Dialog scrim covers the dialog's parent content box (parent dialogs to a
   full-window container for a full-window scrim). Tabs destroy/rebuild the
   active panel lazily because hidden nodes still occupy layout in the core.
-  Native Badge is replaced by a Row+Text composition for correct label ink.
+  Closable Tabs add per-tab close buttons (sized 20/16 comfortable/compact) with
+  close requests without activating, middle-click close, Delete-key close and
+  controller RemoveTab; reentrant removed-tab element destruction is deferred
+  and hidden/unnamed until the next safe operation. Tabs collapse tabs that do
+  not fit the explicit or available width into a trailing overflow Menu while
+  keeping the selected tab visible, reveal selected tabs on keyboard/controller
+  selection, and refresh after programmatic resizes via controller Refresh/
+  SetWidth. Native Badge is replaced by a Row+Text composition for correct label ink.
   Native Divider spans the full available axis; use `Inset()` for 12px insets.
 - Contextual symbols such as checkbox check marks, radio rings, switch tracks,
   slider rails and spinner arcs are geometric Canvas shapes (with the checkbox
@@ -1836,6 +1855,17 @@ The test suite runs headless with the software renderer and covers:
   read-only, secure and disabled fields in light/dark), Tabs icon/label/
   underline centering and selected semibold ink, medium row height/center
   equality;
+- Tabs closable/overflow/keyboard (`tabs_test.go`): per-tab/global close
+  buttons with accessible names, close requests without selection/panel
+  rebuild, unselected close clicks, middle-click and Delete requests,
+  non-closable Delete no-op, close-button Enter, focusable selected close
+  buttons, CloseRemovesTab removal/nearest selection/lazy panel rebuild,
+  controller RemoveTab preserving non-selected panels/out-of-range/last-tab
+  removal, roving Left/Right/Home/End selection/focus, Enter/Space activation,
+  Width/auto-width overflow counts/visibility, selected-tab reveal across
+  hidden tabs, overflow Menu items/activation/focus/Expanded state, controller
+  SetWidth/Refresh after resize, TabsOverflow(false), TabsScrollable alias and
+  compact close/overflow geometry;
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;

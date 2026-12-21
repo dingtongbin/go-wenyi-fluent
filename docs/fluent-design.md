@@ -465,7 +465,7 @@ Design metrics.
 | `Row`, `Column` | native `Row`, `Column` | Plain flex stacks with spacing/background/border/radius/grow options |
 | `Field` | Column composition | Body1Strong label with 2px vertical padding, 2px margin-bottom and optional `*`, Caption1 hint, Caption1 `PaletteRedForeground1` error text, 4px control-slot gap |
 | `InfoBar` | Column composition with absolute semantic icon + dismiss; optional responsive horizontal title/message row and action slot | Windows 11 WinUI 3 InfoBar: `Palette.WinUI()` severity surface (`SystemFillColor*Background`, informational `SystemFillColorAttentionBackground`), 1px `CardStrokeColorDefault` border, 4px radius, 48px minimum height, 12/16 padding, 16px layered icon (`F136` filled circle in the severity/palette accent color plus `F13F`/`F13E`/`F13C`/`F13D` inner glyph in `TextFillColorInverse`, falling back to the deterministic outline icon without an icon font), Body1Strong title and Body1 message in `TextFillColorPrimary` inside a stretched text column so wrapping grows the surface, optional `InfoBarHorizontal(true)` responsive inline title/message row when the available width reaches the breakpoint (480 comfortable / 420 compact) with stacked fallback below it, optional `InfoBarAction` custom action slot placed before the dismiss button in focus order (trailing in horizontal mode, below right-aligned in stacked mode), 28px subtle dismiss icon button, explicit Width/Grow auto-width and `InfoBarController` Refresh/SetWidth/SetResponsive |
-| `Tabs` | native `Button` strip + lazy panel | Tab sizes 28/44/54, padding 6/6, 12/10, 16/10, underline heights 2/3/3px, insets 6/12px, regular→semibold selected roles (Caption1→Caption1Strong, Body1→Body1Strong, Body2→Subtitle2), real icon-font tab icons, WinUI 3 double focus ring overlay, brand underline states, controller and callback |
+| `Tabs` | native `Button` strip + lazy panel + optional close buttons + overflow `Button` + anchored generic `Menu` | Tab sizes 28/44/54, padding 6/6, 12/10, 16/10, underline heights 2/3/3px, insets 6/12px, regular→semibold selected roles (Caption1→Caption1Strong, Body1→Body1Strong, Body2→Subtitle2), real icon-font tab icons, WinUI 3 double focus ring overlay, brand underline states, controller and callback; optional per-tab/global closable close buttons (20/16 comfortable/compact) with close requests from close buttons, middle-click and Delete without activating/rebuilding, `OnTabClose`, optional `TabsCloseRemovesTab`, controller `RemoveTab`; responsive overflow collapse of tabs exceeding explicit/available width into an accessible trailing overflow Menu keeping the selected tab visible, `TabsOverflow`/`TabsScrollable`/`TabsOverflowLabel`, controller `SetWidth`/`Refresh`/`OverflowCount`/`VisibleCount`; roving single-Tab-stop Left/Right/Home/End selection/focus, Enter/Space activation and Delete close request |
 | `ContentDialog` | native `Modal` + scrim Container | Windows 11 WinUI 3 ContentDialog: width 480 (max 548), `SolidBackgroundFillColorBase` body and command space, `LayerFillColorAlt` content layer separated by a 1px `CardStrokeColorDefault` bottom border, 1px `SurfaceStrokeColorDefault` border, radius 8, shadow64, 24px padding, Subtitle1 title, Body1 message/body in `TextFillColorPrimary`, 24px padded command space with equal-width stretched Primary (left) and Secondary (right) 32px buttons separated by 8px, scrim `BackgroundOverlay` synced with open/close events; Escape/backdrop dismissal enabled; `OnConfirm`/`OnCancel` driven once by native Modal Confirmed/Canceled activation events across footer buttons, Escape, backdrop, Enter, accessibility and programmatic Confirm/Cancel (SetOpen(false) closes without callbacks) |
 | `Tooltip` | native `Tooltip` | Background1/Foreground1 or BackgroundStatic/ForegroundStaticInverted inverted, radius 4, WinUI 3 padding 6/9/8/9, Caption1, max-width 320, 1px `SurfaceStrokeColorFlyout` border, shadow8 key layer, anchor/delay support |
 | `ListView` | native `List` | Kit density ramp 28/32/36px fixed row heights (medium 32 centered on WinUI 3 compact `ListViewItemMinHeight` 32; default WinUI 3 is 40), Body1 `Foreground1` row text style from explicit palette/fonts, `Background1` surface, 240px default viewport height, full-width (`width:100%`) or explicit `Width`, `Grow` flex fill, `Padding`/`Background`/`Border`/`Radius` options; `Items`, `SelectItem`, `OnSelect`, `ItemHeight` options and public `AppendItem`/`RemoveItem`/`ClearItems`/`SetItemText`/`Select`/`SelectedIndex`/`ScrollTo` on the returned List; host hover/pressed fills use `SubtleBackgroundHover`/`SubtleBackgroundPressed` and a bordered list swaps its border to `StrokeFocus2` on focus without shifting layout; row rendering/virtualization stays in native List |
@@ -678,6 +678,15 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     with `SetVisible(false)` or `display:none`. `Tabs` destroys the previous
     panel and invokes the selected `TabItem.Content` builder when its tab
     becomes active (and again when re-activated after switching away).
+    Closable tabs request close via close buttons, middle-click and Delete
+    without selecting the tab; `TabsCloseRemovesTab` or controller `RemoveTab`
+    removes a tab, selects the nearest remaining tab and lazily rebuilds its
+    panel while preserving the current panel when a non-selected tab is removed.
+    Removed tab elements destroyed reentrantly from a close-button callback are
+    hidden, unnamed and destroyed on the next safe operation or runtime task.
+    Narrow strips collapse non-fitting tabs into a trailing overflow Menu while
+    keeping the selected tab visible and revealing selected hidden tabs on
+    keyboard/controller/overflow selection.
 15. **Interactive Card activation uses raw pointer events.** Native pointer
     activation is only generated for Buttons, Checkboxes, Radios, Toggles,
     Lists and Notifications. `Card(..., Interactive(), OnClick(fn))` tracks the
@@ -1057,6 +1066,14 @@ SetResponsive/SetWidth/Refresh and custom breakpoints, InfoBarAction
 trailing/stacked placement and action-before-dismiss Tab order, wrapping
 messages growing horizontal surface height, overlay alignment, dismiss
 callback/hide, all severity tones and compact responsive metrics.
+`tabs_test.go` verifies per-tab/global close buttons and accessible labels,
+close requests from close buttons/middle-click/Delete without activation or
+panel rebuild, selected-only close focusability, CloseRemovesTab and controller
+RemoveTab selection/panel/out-of-range/last-tab behavior, roving Left/Right/
+Home/End selection/focus, Enter/Space activation, explicit/auto-width overflow
+counts and selected-tab reveal, overflow Menu items/activation/Expanded state,
+controller SetWidth/Refresh after resize, TabsOverflow(false)/TabsScrollable
+and compact close/overflow geometry.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
@@ -1156,7 +1173,7 @@ are derived from the explicit `Kit` namespace and each component's props/options
   | `Card` | `.focusring.outer`, `.focusring.inner` (interactive cards) |
   | `Field` | `.label`, `.slot`, `.message` |
   | `InfoBar` | `.texts`, `.title`, `.message`, `.action`, `.icon` or `.icon.circle`/`.icon.inner`, `.dismiss`, `.dismiss.button` |
-  | `Tabs` | `.strip`, `.tab[i]`, `.tab[i].button`, `.tab[i].content`, `.tab[i].icon`, `.tab[i].label`, `.tab[i].underline`, `.panel[i]` |
+  | `Tabs` | `.strip`, `.tab[i]`, `.tab[i].header` (closable), `.tab[i].button`, `.tab[i].close`, `.tab[i].close.content`, `.tab[i].close.icon`, `.tab[i].content`, `.tab[i].icon`, `.tab[i].label`, `.tab[i].underline`, `.panel[i]`, `.overflow`, `.overflow.content`, `.overflow.icon`, `.overflow-menu` (hidden Menu root; open popup derives `.overflow-menu.popup`, `.overflow-menu.item[j]`) |
   | `ContentDialog` | `.scrim`, `.content`, `.title`, `.message`, `.body`, `.actions`, `.confirm`, `.cancel` |
   | `FileListView` | `.canvas` |
   | `Term` | (none; the native Term node owns its internal canvas) |
