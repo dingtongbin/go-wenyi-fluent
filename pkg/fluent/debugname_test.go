@@ -124,6 +124,10 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		Label: "&File",
 		Items: []fluent.MenuItem{{Label: "Open"}},
 	})))
+	add("commandbar", kit.CommandBar(col, fluent.CommandBarItems(
+		fluent.CommandBarItem{Label: "Save", Icon: fluent.IconSave},
+		fluent.CommandBarItem{Label: "More", Secondary: true},
+	)))
 
 	wantRoots := map[string]string{
 		"text":            "fluent.text",
@@ -183,6 +187,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"peoplepicker":    "fluent.peoplepicker",
 		"menu":            "fluent.menu",
 		"menubar":         "fluent.menubar",
+		"commandbar":      "fluent.commandbar",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -259,6 +264,9 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.peoplepicker.input",
 		"fluent.menu",
 		"fluent.menubar", "fluent.menubar.item[0]", "fluent.menubar.menu[0]",
+		"fluent.commandbar", "fluent.commandbar.item[0]", "fluent.commandbar.item[0].content",
+		"fluent.commandbar.item[0].icon", "fluent.commandbar.item[0].label",
+		"fluent.commandbar.overflow", "fluent.commandbar.overflow.icon",
 	)
 
 	// The same tree committed again keeps identical debug names.

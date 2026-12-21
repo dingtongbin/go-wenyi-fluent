@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- CommandBar component (issue #50): added `Kit.CommandBar` /
+  `fluent.commandbar` with `CommandBarItem`/`CommandBarProps`/`CommandBarOption`
+  (`CommandBarItems`, `CommandBarLabel`, `CommandBarIconOnly`,
+  `CommandBarOverflowLabel`, `CommandBarOnItemActivated`, `CommandBarOnToggle`,
+  `CommandBarControl`, shared Size/Width/Background/Border/Radius/RTL/Debug
+  options), primary icon+label and icon-only actions, separators, toggle and
+  menu actions, secondary overflow items, responsive overflow collapsing at an
+  explicit width with original-index mapping, roving keyboard focus, RTL order
+  and arrows, compact density `CommandBarMetrics`, controller
+  overflow/width/toggle control, headless tests and docs.
 - MenuBar component (issue #49): added `Kit.MenuBar` / `fluent.menubar` with
   `MenuBarItem`/`MenuBarProps`/`MenuBarOption` (`MenuBarItems`, `MenuBarLabel`,
   `MenuBarOpenOnHover`, `MenuBarOnItemActivated`, `MenuBarOnOpenChange`,
