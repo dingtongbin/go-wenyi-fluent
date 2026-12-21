@@ -117,6 +117,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("datepicker", kit.DatePicker(col))
 	add("timepicker", kit.TimePicker(col))
 	add("colorpicker", kit.ColorPicker(col))
+	add("tagpicker", kit.TagPicker(col, fluent.PickerTokens(fluent.PickerToken{Label: "One"})))
+	add("peoplepicker", kit.PeoplePicker(col, fluent.PickerTokens(fluent.PickerToken{Label: "Ada Lovelace"})))
 
 	wantRoots := map[string]string{
 		"text":            "fluent.text",
@@ -172,6 +174,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"datepicker":      "fluent.datepicker",
 		"timepicker":      "fluent.timepicker",
 		"colorpicker":     "fluent.colorpicker",
+		"tagpicker":       "fluent.tagpicker",
+		"peoplepicker":    "fluent.peoplepicker",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -240,6 +244,12 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.timepicker.clear",
 		"fluent.colorpicker", "fluent.colorpicker.underline", "fluent.colorpicker.swatch",
 		"fluent.colorpicker.chevron",
+		"fluent.tagpicker", "fluent.tagpicker.chips", "fluent.tagpicker.token[0]",
+		"fluent.tagpicker.token[0].label", "fluent.tagpicker.token[0].remove",
+		"fluent.tagpicker.input", "fluent.tagpicker.underline",
+		"fluent.peoplepicker", "fluent.peoplepicker.chips", "fluent.peoplepicker.token[0]",
+		"fluent.peoplepicker.token[0].avatar", "fluent.peoplepicker.token[0].label",
+		"fluent.peoplepicker.input",
 	)
 
 	// The same tree committed again keeps identical debug names.

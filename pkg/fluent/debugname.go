@@ -58,6 +58,7 @@ func (o debugNameOption) applyCalendar(p *CalendarProps)               { p.Debug
 func (o debugNameOption) applyDatePicker(p *DatePickerProps)           { p.DebugName = string(o) }
 func (o debugNameOption) applyTimePicker(p *TimePickerProps)           { p.DebugName = string(o) }
 func (o debugNameOption) applyColorPicker(p *ColorPickerProps)         { p.DebugName = string(o) }
+func (o debugNameOption) applyPicker(p *TagPickerProps)                { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption          = debugNameOption("")
@@ -110,6 +111,7 @@ var (
 	_ DatePickerOption      = debugNameOption("")
 	_ TimePickerOption      = debugNameOption("")
 	_ ColorPickerOption     = debugNameOption("")
+	_ PickerOption          = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's
