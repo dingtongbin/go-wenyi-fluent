@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Rating control (issue #47): added `Kit.Rating` / `fluent.rating` with
+  `RatingProps`/`RatingOption` (`RatingMax`, `RatingStep`, `RatingIcons`,
+  `RatingEmptyColor`, `RatingFilledColor`, `RatingLabel`, `OnValueChange`,
+  `RatingControl`), hover preview, pointer click commit, keyboard
+  arrows/Home/End, fractional step snapping and half-star clipping, disabled
+  and compact states, Slider-role accessibility with live value and focus ring.
+  Added headless tests and docs.
 - NumberBox component (issue #41): added `Kit.NumberBox` / `fluent.numberbox`
   with `NumberBoxProps`/`NumberBoxOption` (`Min`/`Max`/`Step`,
   `NumberPrecision`, `NumberFormat`/`NumberParse`, `HideSpinButtons`,

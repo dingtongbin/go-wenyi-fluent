@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 30 namespaced scene-factory
+  UI and icon fonts into that App and registers the 31 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -433,6 +433,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
+| `k.Rating(parent, value, opts...)` | `fluent.rating` | `RatingProps` |
 | `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
 | `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
 | `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
@@ -521,6 +522,18 @@ interfaces):
   valid value and restores the formatted value on blur, Enter or a step
   action. The native input uses the TextInput role with accessible value and
   Increment/Decrement button names (wenyi has no separate spinbutton role).
+
+- Rating: `RatingMax(n)` (default 5), `RatingStep(v)` (default 1; fractional
+  steps such as 0.5 supported), `RatingIcons(empty, filled)` (default
+  `IconFavoriteStar` / `IconFavoriteStarFill`), `RatingEmptyColor(color)`,
+  `RatingFilledColor(color)`, `RatingLabel(text)` (accessible name default
+  "Rating"), `OnValueChange(func(float64))`,
+  `RatingControl(func(*RatingController))` (`Value`, `SetValue`, `Increment`,
+  `Decrement`, `Max`, `Step`), plus shared `Size`, `Disabled()`,
+  `DebugName(name)` and compact density sizing. Hover previews without
+  committing, pointer click commits the hovered star/step, keyboard
+  Left/Down/Right/Up/Home/End adjust by step with clamping, and the host uses
+  the Slider accessibility role with live value reporting and focus ring.
 
 - TextBox / TextArea: `Placeholder(text)`, `ReadOnly()`, `Password()` (TextBox
   secure masking), `Invalid()`, `LeadingIcon(name)` / `TrailingIcon(name)`
@@ -1054,12 +1067,12 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 30 scene-factory components (including
-  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
-  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`) with
-  nil/value/pointer options, rejection of unsupported options and unknown
-  names, callbacks, and mixed composition with a second tiny kit in the same
-  App;
+- registry creation for all 31 scene-factory components (including
+  `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`,
+  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
+  `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
+  options and unknown names, callbacks, and mixed composition with a second
+  tiny kit in the same App;
 - input slots (`input_slots_test.go`): leading/trailing icon slots,
   conditional clear button, accessible trailing action button, invalid
   indicator clearance, disabled/read-only/empty states, compact metrics, RTL
@@ -1074,6 +1087,10 @@ The test suite runs headless with the software renderer and covers:
   and wheel stepping, change callbacks, invalid/empty text commit restore,
   disabled/read-only/compact states, accessibility names/value and registry
   props;
+- Rating (`rating_test.go`): hover preview without commit, pointer click
+  commit, keyboard arrows/Home/End, fractional steps and half-star clipping,
+  disabled state, custom icons/colors, compact sizing, Slider role/name/value,
+  registry props and debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

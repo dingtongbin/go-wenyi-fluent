@@ -429,6 +429,7 @@ Design metrics.
 | `Icon` | native `Text` | Standalone icon primitive over the explicit Design `IconSet`: sizes 16/20/24 from `Metrics.Icon` or explicit `IconSize`, semantic color roles resolved from the palette (inherit/primary/secondary/tertiary/disabled/brand/danger/success/warning/on-brand/inverted/link) or explicit `IconColor`, disabled ForegroundDisabled ink + a11y disabled flag, regular/filled glyph variants with regular fallback for names without a distinct filled form, deterministic Unicode fallback when no icon font loads, `IconMirror` horizontal RTL reflection around the icon box without layout change, decorative icons hidden from the accessibility tree by default, and `IconLabel`/`IconDescription` semantic Image-role metadata; registered as scene factory `fluent.icon` |
 | `Text` | native `Text` | Role font size/line height/weight from `Typography`, Foreground1 default, wrap and align options; vertical-container text uses width:100% so painting wraps; optional `TextSelectable(bool)` enables native read-only selection/copy mode with framework default Copy/Select All menu (plain Text remains non-selectable) |
 | `Button`, `IconButton` | native `Button` | Shared `ButtonRecipe`: heights 24/32/40, min widths 64/96/96, paddings 3/8, 5/12, 8/16, radius 4, 1px border, roles Caption1 / Body1Strong / Subtitle2, icon sizes 16/20/24, icon gaps 4/6/6; primary/secondary/subtle/outline/transparent state recipes; icon+label content composes an icon-font glyph and label node inside the native Button at the recipe leading padding (explicit style gap is authoritative and zero); focus keeps the resting border width and adds the WinUI 3 2px+1px double focus ring overlay |
+| `Rating` | container + layered Icon nodes | Star rating with hover preview, whole/fractional step snapping and half-star clipping, pointer click commit, keyboard Left/Down/Right/Up/Home/End, disabled state, customizable empty/filled icons and colors, compact sizing, focus ring and Slider-role accessibility with live value; registered as scene factory `fluent.rating` |
 | `NumberBox` | container + native `Input` + spin `IconButton`s | Fluent input chrome with min/max/step clamping, deterministic precision/format/parse callbacks, optional stacked increment/decrement buttons (disabled at bounds), Up/Down and wheel stepping, invalid/empty editing state with commit restore, disabled/read-only/compact sizing, bottom focus underline spanning the full field, TextInput accessibility name/value plus Increment/Decrement buttons; registered as scene factory `fluent.numberbox` |
 | `SearchBox` | native `Input` + input slots | Shared `InputRecipe` with leading `search` icon, conditional trailing clear action (accessible name "Clear search", clears value, emits `OnTextChange("")` and restores focus), Enter submit `OnSearch`, TextInput accessibility role with configurable Search label, disabled/read-only/invalid/compact states; registered as scene factory `fluent.searchbox` |
 | `TextBox`, `TextArea` | native `Input`, `TextArea` + bottom-stroke overlay | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; uniform 1px outline border in rest/hover/pressed/disabled/invalid tokens, focus applies the brand/invalid focus accent to the host top/left/right outline, and a paint-only bottom stroke overlay paints the bottom edge (1px state border when unfocused, 2px bottom brand/invalid focus underline so it joins the accent side borders); `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights; optional leading/trailing icons, conditional clear button and accessible trailing action button reserve padding and stay inside the field without overlapping text or the focus underline, with explicit `RTL()` side swapping and invalid-indicator repositioning |
@@ -743,7 +744,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (30 definitions); the separate
+    factory registry includes `fluent.term` (31 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -868,7 +869,9 @@ names, disabled/read-only/empty/invalid/compact states, registry props and
 debug names. `numberbox_test.go` verifies NumberBox clamping, step/precision/
 format callbacks, spin-button and keyboard/wheel stepping, boundary disabling,
 invalid/empty text commit restore, disabled/read-only/compact states,
-accessibility names/value and registry props.
+accessibility names/value and registry props. `rating_test.go` verifies Rating
+hover preview, pointer/keyboard selection, fractional snapping/rendering,
+disabled/custom/compact states, Slider accessibility and registry props.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
