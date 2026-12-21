@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 28 namespaced scene-factory
+  UI and icon fonts into that App and registers the 29 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -431,6 +431,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Text(parent, text, opts...)` | `fluent.text` | `TextProps` |
 | `k.Button(parent, label, opts...)`, `k.IconButton(parent, icon, opts...)` | `fluent.button` | `ButtonProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
+| `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
 | `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
 | `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
@@ -486,6 +487,25 @@ interfaces):
   `Title1`–`Title3`, `LargeTitle`, `Display`), `TextColor(color)`,
   `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`,
   `TextSelectable(bool)` (native read-only selection/copy mode; default false).
+- SearchBox: `Placeholder(text)`, `SearchLabel(label)` (accessible name,
+  default "Search"), `ClearLabel(text)` (default "Clear search"),
+  `OnTextChange(func(string))` (full field text changes, including clear),
+  `OnSearch(func(string))` (Enter submit while focused), plus shared `Size`,
+  `Width`, `MinWidth`, `Grow`, `Disabled()`, `ReadOnly()`, `Invalid()`,
+  `DebugName(name)` and compact density support. It uses the shared Fluent
+  input recipe with a leading search icon, conditional clear action that
+  restores focus and emits the change callback, and the native TextInput
+  accessibility role (wenyi has no separate search role). Toolbar/filter-bar
+  example:
+
+  ```go
+  bar := kit.Row(root, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+  query := kit.SearchBox(bar, "", fluent.Placeholder("Filter items"),
+      fluent.Width(280), fluent.OnTextChange(func(v string) { applyFilter(v) }),
+      fluent.OnSearch(func(v string) { runSearch(v) }))
+  _ = query
+  ```
+
 - TextBox / TextArea: `Placeholder(text)`, `ReadOnly()`, `Password()` (TextBox
   secure masking), `Invalid()`, `LeadingIcon(name)` / `TrailingIcon(name)`
   (decorative slot icons), `ClearButton()` / `ClearLabel(text)` (conditional
@@ -1018,16 +1038,20 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 28 scene-factory components (including
-  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
-  `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
-  options and unknown names, callbacks, and mixed composition with a second
-  tiny kit in the same App;
+- registry creation for all 29 scene-factory components (including
+  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
+  `fluent.view3d` and `fluent.mediaview`) with nil/value/pointer options,
+  rejection of unsupported options and unknown names, callbacks, and mixed
+  composition with a second tiny kit in the same App;
 - input slots (`input_slots_test.go`): leading/trailing icon slots,
   conditional clear button, accessible trailing action button, invalid
   indicator clearance, disabled/read-only/empty states, compact metrics, RTL
   slot swapping, non-overlapping geometry, focus-underline preservation,
   clear/action callbacks + focus restoration and runtime prop creation;
+- SearchBox (`searchbox_test.go`): leading search icon and clear action
+  non-overlap, clear callback/focus restoration, Enter OnSearch submit,
+  TextInput role/accessible name/clear label, disabled/read-only/empty/invalid
+  states, compact height, registry props and debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

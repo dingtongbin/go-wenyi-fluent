@@ -16,7 +16,7 @@ func componentNames() []string {
 		"slider", "progressbar", "spinner", "badge", "divider",
 		"card", "surface", "row", "column", "field",
 		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
-		"view3d", "mediaview", "icon",
+		"view3d", "mediaview", "icon", "searchbox",
 	}
 }
 
@@ -266,6 +266,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildIcon(parent, props, fonts), nil
+		}),
+		mk("searchbox", "search input", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SearchBoxProps](ns, "searchbox", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSearchBox(parent, props, fonts), nil
 		}),
 	}
 }

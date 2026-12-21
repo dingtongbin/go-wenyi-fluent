@@ -89,6 +89,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("view3d", kit.View3D(col, fluent.Width(160), fluent.Height(120)).Element())
 	add("mediaview", kit.MediaView(col, fluent.Width(160), fluent.Height(100)).Element())
 	add("icon", kit.Icon(col, fluent.IconAdd))
+	add("searchbox", kit.SearchBox(col, "query"))
 
 	wantRoots := map[string]string{
 		"text":          "fluent.text",
@@ -122,6 +123,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"view3d":        "fluent.view3d",
 		"mediaview":     "fluent.mediaview",
 		"icon":          "fluent.icon",
+		"searchbox":     "fluent.searchbox",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
