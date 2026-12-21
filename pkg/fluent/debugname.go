@@ -66,6 +66,7 @@ func (o debugNameOption) applyPopover(p *PopoverProps)                 { p.Debug
 func (o debugNameOption) applyNotificationManager(p *NotificationManagerProps) {
 	p.DebugName = string(o)
 }
+func (o debugNameOption) applyDrawer(p *DrawerProps) { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption              = debugNameOption("")
@@ -124,6 +125,7 @@ var (
 	_ CommandBarOption          = debugNameOption("")
 	_ PopoverOption             = debugNameOption("")
 	_ NotificationManagerOption = debugNameOption("")
+	_ DrawerOption              = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

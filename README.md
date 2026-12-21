@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 59 namespaced scene-factory
+  UI and icon fonts into that App and registers the 61 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -483,6 +483,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Flyout(parent, opts...)` | `fluent.flyout` | `FlyoutProps` (alias of `PopoverProps`) |
 | `k.NotificationManager(parent, opts...)` | `fluent.notificationmanager` | `NotificationManagerProps` |
 | `k.Toast(parent, opts...)` | `fluent.toast` | `ToastProps` (alias of `NotificationManagerProps`) |
+| `k.Drawer(parent, opts...)` | `fluent.drawer` | `DrawerProps` |
+| `k.OverlayDrawer(parent, opts...)` | `fluent.overlaydrawer` | `OverlayDrawerProps` (alias of `DrawerProps`) |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1088,6 +1090,40 @@ interfaces):
   then dismiss with `ToastDismissAction`. Timeout animations advance with
   `App.Frame`/`Window.Run`; controller `Tick(seconds)` advances manual fallback
   timeouts when a native animation could not be created.
+- Drawer / OverlayDrawer (`Kit.Drawer`/`Kit.OverlayDrawer` return `*fluent.Drawer`):
+  `DrawerLeft`/`DrawerRight` side constants implement `DrawerOption` directly;
+  `DrawerOverlay`/`DrawerInline` mode constants implement `DrawerOption`
+  directly (default Overlay/Left); `DrawerTitle(title)`, `DrawerHeader(
+  func(*wenyi.Element))`, `DrawerBody(func(*wenyi.Element))`, `DrawerFooter(
+  func(*wenyi.Element))`, `DrawerLabel(label)` (Group/Dialog name default
+  "Drawer"), `DrawerCloseLabel(label)` (default "Close drawer"),
+  `DrawerScrim(bool)` (default true overlay), `DrawerCloseOnEscape(bool)`
+  (default true), `DrawerCloseOnBackdrop(bool)` (default true overlay),
+  `DrawerTrapFocus(bool)` (default true overlay/false inline),
+  `DrawerRestoreFocus(bool)` (default true), `DrawerAutoFocus(bool)` (default
+  true), `DrawerCloseButton(bool)` (default true), `DrawerOpen(bool)`,
+  `DrawerOnOpen`, `DrawerOnClose`, `DrawerOnOpenChange(func(bool))`,
+  `DrawerOnDismissed`, `DrawerControl(func(*DrawerController))` (`Open`, `Show`,
+  `Close`, `Dismiss`, `Toggle`, `Reposition`, `Side`, `SetSide`), shared
+  `Width`/`MinWidth`/`MaxWidth` (default 320/240/480 comfortable and
+  280/200/420 compact, clamped to the viewport width), `Background`,
+  `Border(width, color)`, `Radius`, `DebugName(name)` and
+  `DrawerProps`/`OverlayDrawerProps` for the registry. The wrapper exposes
+  `Element`, `Panel`, `Header`, `Body`, `Footer`, `Scroll`, `Open`, `Show`,
+  `Close`, `Dismiss`, `Toggle`, `Reposition`, `Side` and `SetSide`. Overlay
+  panels mount under the scene root (ZIndex 1000, shadow16) flush left/right
+  with full viewport height and an optional full-viewport scrim; inline panels
+  stay in parent flow (DisplayNone when closed) aligned start/end and sized to
+  the clamped width. Header slots compose optional title text, arbitrary header
+  content and the close IconButton; body content lives in a native scrolling
+  ScrollArea filling the space between header and footer; footer slots compose
+  arbitrary actions. Overlay default focus trapping disables outside focus
+  targets and restores them on close; Escape/backdrop/close-button dismissal
+  and programmatic Close/Dismiss follow configured policy, with focus restored
+  to the previously focused element on Escape/close/close-button and left on
+  the clicked control for backdrop dismissal. Call `Reposition()` after a
+  programmatic window resize to recompute overlay position and inline/overlay
+  width clamping.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1393,6 +1429,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   deterministic dismiss reasons/callbacks and polite/assertive Status/Alert
   live-region roles. No theme or ambient state is added; the 23-definition
   runtime table is unchanged.
+- Drawer / OverlayDrawer (`Kit.Drawer`, `Kit.OverlayDrawer` / `fluent.drawer`,
+  `fluent.overlaydrawer`) present a left/right side panel in overlay mode
+  (scene-root absolute full-height panel with optional scrim, shadow, backdrop
+  and Escape dismissal and default focus trapping/restoration) or inline mode
+  (in-flow panel hidden with DisplayNone when closed), with viewport-clamped
+  width bounds, header/body/footer slots and a scrolling body ScrollArea,
+  close button, callbacks, controller and compact `DrawerMetrics`. No theme or
+  ambient state is added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1631,18 +1675,18 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 59 scene-factory components (including
-  `fluent.notificationmanager`, `fluent.toast`, `fluent.popover`,
-  `fluent.flyout`, `fluent.commandbar`, `fluent.menubar`, `fluent.menu`,
-  `fluent.tagpicker`, `fluent.peoplepicker`, `fluent.colorpicker`,
-  `fluent.timepicker`, `fluent.calendar`, `fluent.datepicker`,
-  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
-  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
-  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
-  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
-  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
-  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
-  `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 61 scene-factory components (including
+  `fluent.drawer`, `fluent.overlaydrawer`, `fluent.notificationmanager`,
+  `fluent.toast`, `fluent.popover`, `fluent.flyout`, `fluent.commandbar`,
+  `fluent.menubar`, `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
+  `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
+  `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
+  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
+  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
+  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
+  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
+  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
+  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1805,6 +1849,15 @@ The test suite runs headless with the software renderer and covers:
   persistent timeout, reduced-motion static progress with compact ToastMetrics
   and compact card geometry, small-viewport height-bounded promotion/bounds,
   and Toast alias debug name;
+- Drawer / OverlayDrawer (`drawer_test.go`): overlay right/left panel rects and
+  scrim bounds, Dialog/Group a11y roles, header/title/body-scroll/footer
+  composition and body ScrollArea scrolling, body-first auto-focus, focus trap
+  with Shift+Tab/Tab cycling and outside focusable restore, Escape/backdrop/
+  close-button/programmatic Close/Dismiss/Toggle callbacks and focus return,
+  CloseOnEscape/CloseOnBackdrop/Scrim/CloseButton policies, inline left/right
+  sizing with narrow/wide resize Reposition, overlay min/max/viewport width
+  clamping with resize Reposition, side switching, OverlayDrawer alias, and
+  compact DrawerMetrics/panel width/close button sizing;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

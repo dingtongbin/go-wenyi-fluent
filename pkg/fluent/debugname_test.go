@@ -136,6 +136,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	})).Element())
 	add("notificationmanager", kit.NotificationManager(col).Element())
 	add("toast", kit.Toast(col).Element())
+	add("drawer", kit.Drawer(col, fluent.DrawerTitle("Drawer")).Element())
+	add("overlaydrawer", kit.OverlayDrawer(col, fluent.DrawerTitle("Overlay")).Element())
 
 	wantRoots := map[string]string{
 		"text":                "fluent.text",
@@ -200,6 +202,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"flyout":              "fluent.flyout",
 		"notificationmanager": "fluent.notificationmanager",
 		"toast":               "fluent.toast",
+		"drawer":              "fluent.drawer",
+		"overlaydrawer":       "fluent.overlaydrawer",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -282,6 +286,11 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.popover", "fluent.popover.surface", "fluent.popover.content", "fluent.popover.scrim",
 		"fluent.flyout", "fluent.flyout.surface", "fluent.flyout.content",
 		"fluent.notificationmanager", "fluent.toast",
+		"fluent.drawer", "fluent.drawer.panel", "fluent.drawer.scrim", "fluent.drawer.header",
+		"fluent.drawer.header.content", "fluent.drawer.header.title", "fluent.drawer.close",
+		"fluent.drawer.body", "fluent.drawer.body.content",
+		"fluent.overlaydrawer", "fluent.overlaydrawer.panel", "fluent.overlaydrawer.scrim",
+		"fluent.overlaydrawer.header", "fluent.overlaydrawer.body",
 	)
 
 	// The same tree committed again keeps identical debug names.

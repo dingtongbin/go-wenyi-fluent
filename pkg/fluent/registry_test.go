@@ -176,6 +176,18 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Label:     "Registry toast",
 		DebugName: "registry.toast",
 	})
+	create("fluent.drawer", fluent.DrawerProps{
+		Title: "Registry drawer",
+		Body: func(body *wenyi.Element) {
+			_, _ = app.CreateComponent("fluent.text", body, fluent.TextProps{Text: "Drawer body"})
+		},
+		DebugName: "registry.drawer",
+	})
+	create("fluent.overlaydrawer", fluent.OverlayDrawerProps{
+		Side:      fluent.DrawerRight,
+		Title:     "Registry overlay drawer",
+		DebugName: "registry.overlaydrawer",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Drawer / OverlayDrawer component (issue #53): added `Kit.Drawer`/
+  `Kit.OverlayDrawer` / `fluent.drawer`/`fluent.overlaydrawer` returning a
+  typed `*Drawer` wrapper with `DrawerProps`/`OverlayDrawerProps`/
+  `DrawerOption` (left/right side constants, overlay/inline mode constants,
+  title/header/body/footer slots, label/close label, scrim, Escape/backdrop
+  dismissal policies, trap/restore/auto focus, close button, initial open,
+  open/close/open-change/dismissed callbacks, controller, shared width bounds/
+  background/border/radius/debug options), scrolling body ScrollArea,
+  viewport-clamped sizing, focus trap/restore, compact `DrawerMetrics`,
+  headless tests and docs.
 - NotificationManager / Toast component (issue #52): added
   `Kit.NotificationManager`/`Kit.Toast` /
   `fluent.notificationmanager`/`fluent.toast` returning a typed
