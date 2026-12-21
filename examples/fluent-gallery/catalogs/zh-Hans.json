@@ -449,5 +449,20 @@
   "tooltip.palette": "在显式的浅色与深色 Fluent 2 调色板之间切换",
   "tooltip.reset": "恢复默认个人资料、存储配额、项目与进度",
   "window.title": "Fluent 2 组件库 · wenyi",
-  "workspace.fonts.default": "wenyi 默认字体"
+  "workspace.fonts.default": "wenyi 默认字体",
+  "catalog.actions.title": "操作、输入与状态",
+  "catalog.actions.purpose": "通过 Kit 公开构造函数展示按钮、文本、选择、滑块、进度、状态、字段、Surface、Card、布局、标签页与列表组件。",
+  "catalog.pickers.title": "选择器与日历",
+  "catalog.pickers.purpose": "通过公开构造函数构建 Dropdown、Combobox、Calendar、DatePicker、TimePicker、ColorPicker、TagPicker 与 PeoplePicker。",
+  "catalog.data.title": "数据、导航与骨架屏",
+  "catalog.data.purpose": "展示 ListView、DataGrid、TreeView、Breadcrumb、CommandBar、MenuBar、Expander、Accordion、Pagination、NavigationView 与骨架屏加载组件。",
+  "catalog.overlays.title": "菜单、浮层与引擎包装器",
+  "catalog.overlays.purpose": "展示 ContextMenu、Menu、Popover、Flyout、TeachingTip、Coachmark、通知、抽屉、对话框、工具提示、文件列表、终端、3D 与媒体包装器。",
+  "catalog.density.title": "舒适与紧凑密度",
+  "catalog.density.purpose": "并排展示显式的舒适与紧凑密度 Kit，包括紧凑控件、DataGrid、TreeView、ListView、CommandBar 与 Breadcrumb。",
+  "catalog.density.caption": "紧凑密度使用 24/28/32 控件高度阶梯，并收紧行高、表头与间距。",
+  "section.catalog.eyebrow": "组件 — 目录",
+  "section.catalog.nav": "组件目录",
+  "section.catalog.title": "组件目录",
+  "section.catalog.description": "通过公开 Kit 构造函数覆盖基础控件、选择器、数据、导航、浮层、引擎包装器以及紧凑密度示例。"
 }

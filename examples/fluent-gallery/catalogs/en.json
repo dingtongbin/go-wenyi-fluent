@@ -449,5 +449,20 @@
   "tooltip.palette": "Switch between the explicit light and dark Fluent 2 palettes",
   "tooltip.reset": "Restore the default profile, storage quota, items and progress",
   "window.title": "Fluent 2 Gallery · wenyi",
-  "workspace.fonts.default": "wenyi default font"
+  "workspace.fonts.default": "wenyi default font",
+  "catalog.actions.title": "Actions, inputs & status",
+  "catalog.actions.purpose": "Direct Kit constructors for buttons, text, selection, slider, progress, status, field, surface, card, layout, tabs and list components.",
+  "catalog.pickers.title": "Pickers & calendars",
+  "catalog.pickers.purpose": "Dropdown, Combobox, Calendar, DatePicker, TimePicker, ColorPicker, TagPicker and PeoplePicker built through their public constructors.",
+  "catalog.data.title": "Data, navigation & skeletons",
+  "catalog.data.purpose": "ListView, DataGrid, TreeView, Breadcrumb, CommandBar, MenuBar, Expander, Accordion, Pagination, NavigationView and skeleton loaders.",
+  "catalog.overlays.title": "Menus, overlays & engine wrappers",
+  "catalog.overlays.purpose": "ContextMenu, Menu, Popover, Flyout, TeachingTip, Coachmark, notifications, drawers, dialog, tooltip, file list, terminal, 3D and media wrappers.",
+  "catalog.density.title": "Comfortable & compact density",
+  "catalog.density.purpose": "Explicit comfortable and compact density kits side by side, including compact controls, DataGrid, TreeView, ListView, CommandBar and Breadcrumb.",
+  "catalog.density.caption": "Compact density uses the 24/28/32 control ramp and tighter rows, headers and gaps.",
+  "section.catalog.eyebrow": "COMPONENTS — CATALOG",
+  "section.catalog.nav": "Component catalog",
+  "section.catalog.title": "Component catalog",
+  "section.catalog.description": "Direct public Kit constructors across base controls, pickers, data, navigation, overlays, engine wrappers and compact density examples."
 }

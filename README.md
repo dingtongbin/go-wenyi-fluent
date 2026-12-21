@@ -1803,7 +1803,7 @@ sections, scrollable content with page headers and a single shared
 example-card template, and a responsive 1/2/3-column grid (breakpoints at
 1000px and 1180px; the app bar drops the brand tag and tightens the status
 column below 1000px so all actions stay visible). Every page is documented
-in [`docs/gallery.md`](docs/gallery.md); its 13 sections are:
+in [`docs/gallery.md`](docs/gallery.md); its 14 sections are:
 
 | Section (`--section` id) | Content |
 | --- | --- |
@@ -1817,6 +1817,7 @@ in [`docs/gallery.md`](docs/gallery.md); its 13 sections are:
 | `badges` | 7-color × 4-appearance badge matrix, sizes/shapes/icons, horizontal/vertical/inset dividers. |
 | `infobars` | WinUI 3 severity surfaces and layered filled icons for info/success/warning/danger tones, wrapping messages, persistent (non-dismissible) status. |
 | `collections` | Underline Tabs with lazy panels and scoped bindings, keyed badge collection via `ReconcileChildren` with Add item/Reset flow. |
+| `catalog` | Direct public `Kit.*` constructors for every exported component family (actions/inputs/status, pickers/calendars, data/navigation/skeletons, menus/overlays/engine wrappers) plus explicit comfortable and compact density examples with headless layout/geometry assertions. |
 | `overlays` | Bound ContentDialog trigger/state (WinUI 3 content layer + equal-width Create/Cancel command space), anchored default/delayed/inverted tooltips. |
 | `form` | Form pattern: profile fields, validation, choices, quota slider, Save/Discard/Reset actions, live preview and live form-state summary (2:1 layout on wide windows, stacked below). |
 | `status` | Sync & status pattern: bound quota slider/progress, ticking spinners, timer-bound Update channel bar, dismissible InfoBar notice. |
