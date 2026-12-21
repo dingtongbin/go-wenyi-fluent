@@ -285,8 +285,8 @@ func TestDataGridColumnsRowsSelectionKeyboardHeaderResizeA11y(t *testing.T) {
 	if got := layoutOf(t, elementByDebugName(t, win, "dg.main.header.cell[1]")).X - headerRect.X; got != 210 {
 		t.Fatalf("header cell1 relative X after resize = %v, want 210", got)
 	}
-	if ctrl.SelectedRow() != 0 || len(selections) != beforeSelCount {
-		t.Fatalf("resize changed selection: row=%d callbacks=%v", ctrl.SelectedRow(), selections)
+	if ctrl.SelectedRow() != 1 || ctrl.SelectedCol() != -1 || len(selections) != beforeSelCount {
+		t.Fatalf("resize changed selection: row=%d col=%d callbacks=%v", ctrl.SelectedRow(), ctrl.SelectedCol(), selections)
 	}
 	// Controller clamps to min/max; resizing wrapped Notes narrower grows row0.
 	if !ctrl.SetColumnWidth(0, 10) || ctrl.ColumnWidth(0) != 80 {

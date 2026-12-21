@@ -444,6 +444,9 @@ func CompactMetrics() Metrics {
 		BorderWidth:        StrokeThin,
 		Radius:             4,
 		ResizeHandleWidth:  6,
+		SortIconSize:       12,
+		FilterButtonSize:   18,
+		FilterPopupWidth:   200,
 	}
 	return m
 }

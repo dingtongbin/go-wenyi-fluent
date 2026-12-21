@@ -237,8 +237,8 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	})
 	create("fluent.datagrid", fluent.DataGridProps{
 		Columns: []fluent.DataGridColumn{
-			{ID: "name", Header: "Name", Width: 160},
-			{ID: "size", Header: "Size", Width: 80, Align: wenyi.AlignEnd},
+			{ID: "name", Header: "Name", Width: 160, Sortable: true, Filterable: true},
+			{ID: "size", Header: "Size", Width: 80, Align: wenyi.AlignEnd, Sortable: true},
 		},
 		Rows:      [][]string{{"alpha.txt", "12 KB"}, {"beta.txt", "48 KB"}},
 		Height:    140,
