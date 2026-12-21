@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 62 namespaced scene-factory
+  UI and icon fonts into that App and registers the 63 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -486,6 +486,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Drawer(parent, opts...)` | `fluent.drawer` | `DrawerProps` |
 | `k.OverlayDrawer(parent, opts...)` | `fluent.overlaydrawer` | `OverlayDrawerProps` (alias of `DrawerProps`) |
 | `k.NavigationView(parent, opts...)` | `fluent.navigationview` | `NavigationViewProps` |
+| `k.Breadcrumb(parent, opts...)` | `fluent.breadcrumb` | `BreadcrumbProps` |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1161,6 +1162,39 @@ interfaces):
   adaptive collapse; expanded pane width clamps to the viewport. The content
   host fills remaining width. No theme or ambient state is added; the
   23-definition runtime table is unchanged.
+- Breadcrumb (`Kit.Breadcrumb` returns `*wenyi.Element`):
+  `BreadcrumbItems(items ...BreadcrumbItem)` where items carry `ID`, `Label`,
+  `A11yName`, `Icon`, `Current`, `Disabled`, `OnClick`; the last item is
+  current by default unless an item sets `Current` or
+  `BreadcrumbCurrent(index)` overrides it (-1 for none). Options:
+  `BreadcrumbSeparator(sep)` (canonical Fluent icon name renders as icon, other
+  strings as literal text; default chevron mirrored in RTL),
+  `BreadcrumbSeparatorIcon(icon)`, `BreadcrumbSeparatorText(text)`,
+  `BreadcrumbOverflowLabel(label)` (default "More breadcrumbs"),
+  `BreadcrumbMaxItems(n)` (0 unlimited; earlier items collapse while current
+  stays visible), `BreadcrumbLabel(label)` (Group/List name default
+  "Breadcrumb"), `BreadcrumbOnItemClick(func(index int))`,
+  `BreadcrumbOnOverflowOpenChange(func(open bool))`,
+  `BreadcrumbControl(func(*BreadcrumbController))` (`OverflowCount`,
+  `VisibleCount`, `Width`, `SetWidth`, `MaxItems`, `SetMaxItems`, `Refresh`,
+  `ItemCount`, `CurrentIndex`), shared `Size`, explicit `Width` (drives overflow
+  collapse; 0 uses natural width), `RTL()`, `DebugName(name)` and
+  `BreadcrumbProps` for the registry. Non-current items are subtle native
+  Buttons with leading icon/label, hover/pressed/disabled states, focus rings
+  and `List`/`ListItem` a11y roles; current items are non-interactive
+  semibold rows with `Selected`/`ValueNow=1` and description "Current page".
+  Separators are hidden decorative nodes (`RoleNone` + `Hidden`). Collapsed
+  prefix items move into an accessible anchored generic `Menu` opened from the
+  overflow button (Button role, Expanded flag, `Menu`/`MenuItem` roles,
+  disabled rows preserved, focus restored on close). Roving single-Tab-stop
+  Left/Right/Home/End focus skips disabled/hidden/current rows, wraps, and
+  inverts in RTL; `SetWidth`/`SetMaxItems` preserve focus or move it to the
+  overflow button / first visible interactive item as visibility changes. RTL
+  reverses trail order, packs to the right edge, mirrors the default separator
+  chevron and keeps overflow before trailing items. Compact toolbar heights
+  come from the button size ramp and compact `BreadcrumbMetrics` reduce
+  separator size, gap and padding. No theme or ambient state is added; the
+  23-definition runtime table is unchanged.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1482,6 +1516,13 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   current/selected state, controller selection/expanded/refresh API and compact
   `NavigationViewMetrics`. No theme or ambient state is added; the
   23-definition runtime table is unchanged.
+- Breadcrumb (`Kit.Breadcrumb` / `fluent.breadcrumb`) renders a horizontal
+  navigation trail with item labels/icons/disabled/current semantics, icon or
+  text separators, overflow collapse of earlier items into an anchored
+  accessible Menu at an explicit Width or MaxItems, roving keyboard focus with
+  RTL order/arrow inversion, List/ListItem/Selected a11y state, controller
+  width/max-items API and compact `BreadcrumbMetrics`. No theme or ambient
+  state is added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1720,8 +1761,9 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 62 scene-factory components (including
-  `fluent.navigationview`, `fluent.drawer`, `fluent.overlaydrawer`,
+- registry creation for all 63 scene-factory components (including
+  `fluent.breadcrumb`, `fluent.navigationview`, `fluent.drawer`,
+  `fluent.overlaydrawer`,
   `fluent.notificationmanager`,
   `fluent.toast`, `fluent.popover`, `fluent.flyout`, `fluent.commandbar`,
   `fluent.menubar`, `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
@@ -1913,6 +1955,16 @@ The test suite runs headless with the software renderer and covers:
   viewport width clamping, compact density metrics/widths, scrolling item
   ScrollArea with pinned footer, registry value/pointer/nil options and
   deterministic debug names;
+- Breadcrumb (`breadcrumb_test.go`): item icons/labels/separators, current
+  Selected/ValueNow semantics and non-interactive current row, disabled row
+  skipping, pointer and roving Left/Right/Home/End/Enter keyboard activation,
+  literal/icon separators and hidden decorative separator a11y, explicit/absent
+  current overrides, Width and MaxItems overflow counts/visibility/separators,
+  accessible overflow Menu open/close/Expanded state, disabled menu rows,
+  activation callbacks, focus restoration and focus transfer on width changes,
+  controller SetWidth/SetMaxItems, RTL order/right packing/arrow inversion/
+  default left-chevron separator/overflow placement, compact density metrics and
+  registry value/pointer/nil options/debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

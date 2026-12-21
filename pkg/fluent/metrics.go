@@ -40,6 +40,7 @@ type Metrics struct {
 	Toast          ToastMetrics
 	Drawer         DrawerMetrics
 	NavigationView NavigationViewMetrics
+	Breadcrumb     BreadcrumbMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -628,6 +629,14 @@ type NavigationViewMetrics struct {
 	Breakpoint        float32
 }
 
+// BreadcrumbMetrics defines Breadcrumb separator, gap and horizontal padding
+// geometry used when fitting trails into compact toolbars.
+type BreadcrumbMetrics struct {
+	SeparatorSize float32
+	Gap           float32
+	PaddingH      float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -988,6 +997,12 @@ func WinUIMetrics() Metrics {
 			IndicatorInset:    2,
 			ToggleSize:        32,
 			Breakpoint:        640,
+		},
+
+		Breadcrumb: BreadcrumbMetrics{
+			SeparatorSize: 16,
+			Gap:           2,
+			PaddingH:      4,
 		},
 	}
 }
