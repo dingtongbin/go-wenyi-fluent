@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- NumberBox component (issue #41): added `Kit.NumberBox` / `fluent.numberbox`
+  with `NumberBoxProps`/`NumberBoxOption` (`Min`/`Max`/`Step`,
+  `NumberPrecision`, `NumberFormat`/`NumberParse`, `HideSpinButtons`,
+  `NumberLabel`, `OnValueChange`, `OnTextChange`, `NumberControl`), spin
+  buttons, Up/Down and wheel stepping, clamping/rounding, invalid/empty commit
+  restore, disabled/read-only/invalid/compact states and accessibility
+  names/value. Added headless tests and docs.
 - SearchBox component (issue #40): added `Kit.SearchBox` / `fluent.searchbox`
   with `SearchBoxProps`/`SearchBoxOption` (`SearchLabel`, `OnSearch`,
   `ClearLabel`, shared input options), leading search icon, conditional clear
