@@ -90,6 +90,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("mediaview", kit.MediaView(col, fluent.Width(160), fluent.Height(100)).Element())
 	add("icon", kit.Icon(col, fluent.IconAdd))
 	add("searchbox", kit.SearchBox(col, "query"))
+	add("numberbox", kit.NumberBox(col, 12))
 
 	wantRoots := map[string]string{
 		"text":          "fluent.text",
@@ -124,6 +125,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"mediaview":     "fluent.mediaview",
 		"icon":          "fluent.icon",
 		"searchbox":     "fluent.searchbox",
+		"numberbox":     "fluent.numberbox",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {

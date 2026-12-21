@@ -70,7 +70,7 @@ func TestInstallRegistersNamespacedComponents(t *testing.T) {
 		"fluent.contextmenu", "fluent.dialog", "fluent.divider", "fluent.field", "fluent.icon", "fluent.infobar",
 		"fluent.listview", "fluent.mediaview", "fluent.progressbar", "fluent.radio",
 		"fluent.row", "fluent.slider", "fluent.spinner", "fluent.surface", "fluent.switch",
-		"fluent.searchbox",
+		"fluent.searchbox", "fluent.numberbox",
 		"fluent.tabs", "fluent.term", "fluent.text", "fluent.textarea", "fluent.textbox",
 		"fluent.toggle", "fluent.tooltip", "fluent.view3d",
 	}
