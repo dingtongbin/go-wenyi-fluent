@@ -38,6 +38,7 @@ func (o debugNameOption) applyMediaView(p *MediaViewProps)     { p.DebugName = s
 func (o debugNameOption) applyIcon(p *IconProps)               { p.DebugName = string(o) }
 func (o debugNameOption) applySearchBox(p *SearchBoxProps)     { p.DebugName = string(o) }
 func (o debugNameOption) applyNumberBox(p *NumberBoxProps)     { p.DebugName = string(o) }
+func (o debugNameOption) applyRating(p *RatingProps)           { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption      = debugNameOption("")
@@ -70,6 +71,7 @@ var (
 	_ IconOption        = debugNameOption("")
 	_ SearchBoxOption   = debugNameOption("")
 	_ NumberBoxOption   = debugNameOption("")
+	_ RatingOption      = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

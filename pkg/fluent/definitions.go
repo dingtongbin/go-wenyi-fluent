@@ -16,7 +16,7 @@ func componentNames() []string {
 		"slider", "progressbar", "spinner", "badge", "divider",
 		"card", "surface", "row", "column", "field",
 		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
-		"view3d", "mediaview", "icon", "searchbox", "numberbox",
+		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating",
 	}
 }
 
@@ -280,6 +280,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildNumberBox(parent, props, fonts), nil
+		}),
+		mk("rating", "star rating control", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[RatingProps](ns, "rating", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildRating(parent, props, fonts), nil
 		}),
 	}
 }
