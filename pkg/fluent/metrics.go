@@ -9,6 +9,7 @@ package fluent
 // copy WinUIMetrics(), adjust individual fields, and pass it with WithDesign to
 // create a locally customized design without any global state.
 type Metrics struct {
+	Density        Density
 	FocusRingWidth float32
 
 	Icon     IconMetrics
@@ -410,6 +411,7 @@ func (m ListViewMetrics) For(size Size) ListViewSize {
 // component style sources documented in docs/fluent-design.md.
 func WinUIMetrics() Metrics {
 	return Metrics{
+		Density:        ComfortableDensity,
 		FocusRingWidth: StrokeThick,
 		Icon:           IconMetrics{Small: 16, Medium: 20, Large: 24},
 

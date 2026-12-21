@@ -226,7 +226,16 @@ kit := fluent.New(fluent.WithDesign(design))
   sizes, paddings, radii, typography roles/line boxes, 16/20/24 icon sizes,
   focus ring width, choice indicator sizes, switch tracks/thumbs, slider
   rails/thumbs, progress/spinner/badge/card/tabs/field/infobar/dialog/tooltip
-  recipes and elevation levels.
+  recipes and elevation levels. Explicit density profiles are value recipes on
+  the same Metrics: `ComfortableDensity` (the default 24/32/40 ramp, 28/32/36
+  ListView rows, 240px default viewport) and `CompactDensity` (24/28/32 control
+  ramp, 14/16/20 icons, 6/8/10 button paddings, 24/28/32 ListView rows and
+  200px viewport, 24/36/44 tabs, 16/20/24/28 badges, 420px default dialog
+  width, 40px InfoBar minimum, 6/8/12 card padding). `WithDensity(density)`
+  sets the Kit option, `Design.WithDensity`/`Kit.WithDensity` return derived
+  values and `MetricsForDensity`/`CompactMetrics`/`ComfortableMetrics` resolve
+  the full explicit Metrics; palette, icons, fonts and appearance are preserved
+  and existing default metrics are unchanged.
 - `ControlRecipe` / `ControlStates` (`Design.ButtonRecipe`, `InputRecipe`,
   `TabRecipe`, `ChoiceRecipe`, `SwitchRecipe`) resolve each component's
   geometry and its rest/hover/pressed/disabled/focus/invalid colors from the
@@ -949,6 +958,12 @@ The test suite runs headless with the software renderer and covers:
   `DesignFromSystem` high-contrast and reduced-motion flag preservation,
   explicit Kit appearance accessors, derived-kit isolation and headless
   accent-brand rendering;
+- density profiles (`density_test.go`): comfortable defaults unchanged,
+  compact 24/28/32 control ramp and coherent paddings/icons/tabs/List rows/
+  badges/dialog/InfoBar/card/tooltip metrics, `WithDensity` option and derived
+  Design/Kit isolation, plus headless geometry and pixel coverage for buttons,
+  inputs, selection controls, tabs, list rows, badges, cards and dialogs in
+  both densities;
 - icon-font loading (`SegoeIcons.ttf` / `segmdl2.ttf` / `seguisym.ttf`),
   Segoe UI Variable preference with static fallback, missing-font fallback;
 - structural alignment and centering: icon+label Button group centering and

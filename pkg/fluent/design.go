@@ -99,6 +99,9 @@ func normalizeDesign(d Design) Design {
 		d.Metrics = dm
 	} else {
 		m := d.Metrics
+		if m.Density == "" {
+			m.Density = ComfortableDensity
+		}
 		if m.FocusRingWidth <= 0 {
 			m.FocusRingWidth = dm.FocusRingWidth
 		}

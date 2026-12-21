@@ -6,6 +6,14 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Density profiles (issue #32): added explicit `Density` values
+  `ComfortableDensity` (unchanged default) and `CompactDensity` (24/28/32
+  control ramp, 14/16/20 icons, tightened paddings/gaps/tabs/List rows/badges/
+  dialog/InfoBar/card/tooltip metrics, 24px minimum interactive heights),
+  `WithDensity` Kit option, `Design.WithDensity`/`Kit.WithDensity`,
+  `MetricsForDensity`/`CompactMetrics`/`ComfortableMetrics`, `Metrics.Density`
+  and `Kit.Density()`. Added metric-consistency and headless geometry/pixel
+  tests in both densities and docs.
 - System appearance mapping (issue #30): added value-based
   `PaletteFromSystem(wenyi.SystemTheme)`, `DesignFromSystem(theme)`,
   `AppearanceFromSystem(theme)`, `SystemAppearance`, OS color-scheme/flag

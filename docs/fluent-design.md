@@ -256,6 +256,46 @@ exposed by `go-wenyi` (`PlatformInfo().SystemTheme`) into explicit values:
   `WithDesign(DesignFromSystem(info.SystemTheme))` and rebuilds its content;
   there is no global theme state or automatic kit swap.
 
+### Density profiles
+
+`Density` selects an explicit full `Metrics` recipe (`WithDensity(density)` as
+a Kit option, `Design.WithDensity`, `Kit.WithDensity`,
+`MetricsForDensity`, `CompactMetrics`, `ComfortableMetrics`). Density changes
+geometry only; it is a value on the per-Kit `Design`, never a theme or ambient
+setting. `ComfortableDensity` is the unchanged default WinUI 3 ramp
+(24/32/40 controls, 16/20/24 icons, 28/32/36 ListView rows, 240px default
+viewport, 28/44/54 tabs, 16/20/24/32 badges, 480px dialog width, 48px InfoBar
+minimum, 8/12/16 card padding). `CompactDensity` is intended for high-frequency
+desktop professional tools (IDEs, terminals, file managers, monitoring
+consoles) while keeping 24px minimum interactive heights:
+
+| Token group | Comfortable | Compact |
+| --- | --- | --- |
+| Button/Input/Choice/Switch/Slider heights | 24/32/40 | 24/28/32 |
+| Button min widths | 64/96/96 | 48/64/80 |
+| Button horizontal paddings | 8/12/16 | 6/8/10 |
+| Icon sizes (standalone/control) | 16/20/24 | 14/16/20 |
+| Input min width | 160 | 140 |
+| TextArea min heights / max heights | 40/52/64, 200/260/320 | 32/40/48, 160/220/280 |
+| Choice indicators | 16/20/24 | 16/18/20 |
+| Switch tracks | 32×16 / 40×20 / 48×24 | 32×16 / 36×18 / 40×20 |
+| Slider thumb/rail | 16/2, 20/4, 24/4 | 16/2, 18/3, 20/4 |
+| ListView rows / default viewport | 28/32/36 / 240 | 24/28/32 / 200 |
+| Tabs heights | 28/44/54 | 24/36/44 |
+| Badge heights | 16/20/24/32 | 16/20/24/28 |
+| Card padding | 8/12/16 | 6/8/12 |
+| InfoBar min height / dismiss | 48 / 28 | 40 / 24 |
+| Dialog default/max width / padding | 480/548 / 24 | 420/480 / 16 |
+| Tooltip padding (T/R/B/L) | 6/9/8/9 | 4/8/6/8 |
+| Divider inset | 12 | 8 |
+| Focus ring width | 2 | 2 |
+
+`density_test.go` verifies default metrics stay unchanged, compact metrics are
+internally consistent across every existing control recipe, derived
+Designs/Kits stay isolated, and headless captures/geometry cover buttons,
+inputs, selection controls, tabs, list rows, badges, cards and dialogs in both
+profiles.
+
 ### Explicit Design mechanism (no Theme)
 
 Every component derives from one explicit per-`Kit` value, `Design`:
@@ -736,7 +776,11 @@ ContentDialog in high contrast and verifies accent fills, visible borders and
 bright severity icons. `system_test.go` verifies `PaletteFromSystem` fixed
 light/dark/unknown/background fallback and exact accent-ramp fixtures,
 `DesignFromSystem` flag preservation, Kit appearance accessors, derived-kit
-isolation and accent-brand rendering.
+isolation and accent-brand rendering. `density_test.go` verifies the
+comfortable default metrics, the complete compact metrics recipe, derived
+Design/Kit isolation, and headless geometry/pixel coverage for buttons, inputs,
+selection controls, tabs, list rows, badges, cards and dialogs in both
+densities.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
