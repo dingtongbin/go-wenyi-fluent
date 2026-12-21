@@ -46,6 +46,7 @@ func (o debugNameOption) applyPersona(p *PersonaProps)         { p.DebugName = s
 func (o debugNameOption) applySkeleton(p *SkeletonProps)       { p.DebugName = string(o) }
 func (o debugNameOption) applyExpander(p *ExpanderProps)       { p.DebugName = string(o) }
 func (o debugNameOption) applyAccordion(p *AccordionProps)     { p.DebugName = string(o) }
+func (o debugNameOption) applyPagination(p *PaginationProps)   { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption      = debugNameOption("")
@@ -86,6 +87,7 @@ var (
 	_ SkeletonOption    = debugNameOption("")
 	_ ExpanderOption    = debugNameOption("")
 	_ AccordionOption   = debugNameOption("")
+	_ PaginationOption  = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

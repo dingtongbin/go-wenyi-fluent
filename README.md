@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 38 namespaced scene-factory
+  UI and icon fonts into that App and registers the 39 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -441,6 +441,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Skeleton(parent, opts...)` | `fluent.skeleton` | `SkeletonProps` |
 | `k.Expander(parent, header, opts...)` | `fluent.expander` | `ExpanderProps` |
 | `k.Accordion(parent, items, opts...)` | `fluent.accordion` | `AccordionProps` |
+| `k.Pagination(parent, opts...)` | `fluent.pagination` | `PaginationProps` |
 | `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
 | `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
 | `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
@@ -546,6 +547,25 @@ interfaces):
   `AccordionControl(func(*AccordionController))` (`Count`, `Expanded`,
   `SetExpanded`, `Toggle`) and shared geometry/debug options; compact density
   uses 40px headers and 10px padding.
+
+- Pagination: `PageCount(n)` (minimum 1), `CurrentPage(n)` (clamped 1-based),
+  `SiblingCount(n)` (default 1), `PaginationCompact()` (small buttons and
+  tighter gap), `HideFirstLast()`, `PageSizes(sizes...)` + `PageSize(n)`
+  (optional page-size selector menu; an invalid initial size falls back to the
+  first configured size), `PageSizeLabel(label)` (default "Rows per page"),
+  `PaginationLabel(label)` (accessible group name default "Pagination"),
+  `OnPageChange(func(int))`, `OnPageSizeChange(func(int))`,
+  `PaginationControl(func(*PaginationController))` (`Page`, `PageCount`,
+  `SetPage`, `Next`, `Prev`, `First`, `Last`, `PageSize`, `SetPageSize`), plus
+  shared `Size`, `Width`, `Disabled()`, `DebugName(name)` and compact density
+  support. The range always shows first/last page numbers with ellipsis
+  markers around `siblings` pages on each side of the current page; explicit
+  `Width` trims first/last buttons and sibling pages to fit. Previous/next,
+  first/last and page buttons are native buttons with focus rings, keyboard
+  focus/Enter/Space activation, selected/disabled a11y flags, and boundary
+  disabling; page buttons are reconciled in place so focus order stays stable.
+  Selecting a new page size emits `OnPageSizeChange` and resets to page 1 with
+  `OnPageChange(1)` when needed.
 
 - Skeleton / Shimmer: `SkeletonRectangle`, `SkeletonCircle`, `SkeletonText`
   shapes; shared `Width(px)`, `Height(px)`, `Radius(px)`; `SkeletonShimmer()`
@@ -1132,12 +1152,12 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 38 scene-factory components (including
-  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
-  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
-  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
-  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`) with
-  nil/value/pointer options, rejection of unsupported options and unknown
+- registry creation for all 39 scene-factory components (including
+  `fluent.pagination`, `fluent.expander`, `fluent.accordion`, `fluent.skeleton`,
+  `fluent.avatar`, `fluent.presence`, `fluent.persona`, `fluent.tag`,
+  `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`,
+  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
+  with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
 - input slots (`input_slots_test.go`): leading/trailing icon slots,
@@ -1179,6 +1199,12 @@ The test suite runs headless with the software renderer and covers:
   disabled a11y flags, disabled/controlled/compact Expander, single vs
   multiple Accordion modes, disabled items, controlled requests, controller
   methods, registry props and debug names;
+- Pagination (`pagination_test.go`): ellipsis range computation and clamping,
+  previous/next/first/last/page navigation with one callback per action,
+  boundary disabling and a11y flags, keyboard focus/Tab/Enter/Space
+  activation, page-size selector menu keyboard activation/reset/Escape,
+  controller methods, disabled/compact/narrow-width trimming, registry props
+  and debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom
