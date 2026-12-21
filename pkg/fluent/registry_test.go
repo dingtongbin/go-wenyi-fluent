@@ -126,6 +126,15 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Tokens: []fluent.PickerToken{{Label: "Ada Lovelace"}},
 		Items:  []fluent.PickerItem{{Label: "Grace Hopper", Description: "grace@example.com"}},
 	})
+	create("fluent.menu", fluent.MenuProps{
+		Items: []fluent.MenuItem{
+			{Label: "New", Icon: fluent.IconAdd, Accelerator: "Ctrl+N"},
+			{Separator: true},
+			{Label: "More", Submenu: []fluent.MenuItem{{Label: "Nested"}}},
+		},
+		Label:     "Registry menu",
+		DebugName: "registry.menu",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

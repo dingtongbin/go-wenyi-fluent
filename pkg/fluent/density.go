@@ -326,5 +326,20 @@ func CompactMetrics() Metrics {
 		Large:         ListViewSize{ItemHeight: 32, Role: Body1},
 		DefaultHeight: 200,
 	}
+	m.Menu = MenuMetrics{
+		Small:              MenuSize{ItemHeight: 24, PaddingH: 6, IconSize: 14, IconGap: 6, Role: Caption1},
+		Medium:             MenuSize{ItemHeight: 28, PaddingH: 8, IconSize: 16, IconGap: 6, Role: Body1},
+		Large:              MenuSize{ItemHeight: 32, PaddingH: 10, IconSize: 20, IconGap: 8, Role: Body2},
+		PopupPadding:       2,
+		BorderWidth:        StrokeThin,
+		Radius:             RadiusMedium,
+		MinWidth:           100,
+		MaxWidth:           340,
+		SeparatorHeight:    7,
+		SeparatorInset:     6,
+		SubmenuChevronSize: 10,
+		SubmenuGap:         2,
+		Elevation:          ShadowLevel8,
+	}
 	return m
 }

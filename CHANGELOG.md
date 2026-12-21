@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Menu component (issue #48): added `Kit.Menu` / `fluent.menu` returning a
+  typed `*Menu` wrapper with `MenuItem`/`MenuProps`/`MenuOption` (`MenuItems`,
+  `MenuLabel`, `MenuOnItemActivated`, `MenuOnDismissed`, `MenuOnOpenChange`,
+  `MenuAnchor`, shared size/width/height/color/border/radius/debug options),
+  icons, display accelerators, separators, disabled rows, checkable and radio
+  states, nested submenus, keyboard typeahead/arrows/Home/End/Enter/Escape/Tab,
+  pointer hover/click submenu opening, outside-click dismissal, focus
+  restoration, viewport clamping/flipping and Menu/MenuItem accessibility
+  roles. Added `Metrics.Menu` (`MenuMetrics`) comfortable 24/32/40 and compact
+  24/28/32 ramps, headless tests and docs.
 - TagPicker / PeoplePicker composite inputs (issue #45): added `Kit.TagPicker`
   / `fluent.tagpicker` and `Kit.PeoplePicker` / `fluent.peoplepicker` sharing a
   token-input primitive (`TagPickerProps`/`PeoplePickerProps` alias,
