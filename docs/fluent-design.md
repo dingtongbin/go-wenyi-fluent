@@ -434,6 +434,7 @@ Design metrics.
 | `SplitButton` | Row + action `Button` + dropdown `Button` + anchored `ContextMenu` | Action button joined to a square chevron dropdown button with 1px gap and split corner radii, shared appearance/size/height, primary action OnClick, ContextMenu items opened by chevron pointer/Enter/Space/Down and dismissed by Escape/activation, Group/Button a11y names and Expanded/Disabled flags, loading/compact support; registered as scene factory `fluent.splitbutton` |
 | `CompoundButton` | native `Button` + stacked Text column | Left-aligned leading icon/loading arc plus primary label and Caption1 secondary line (secondary becomes a11y description), shared button appearance/size states, heights 48/56/64 comfortable and 48/52/56 compact, focus ring, disabled/loading states; registered as scene factory `fluent.compoundbutton` |
 | `HyperlinkButton` | native `Button` | Transparent fill/stroke with palette ForegroundLink/Hover/Pressed and ForegroundDisabled colors, optional leading icon/loading arc, content-fit width, focus ring and compact density; registered as scene factory `fluent.hyperlinkbutton` |
+| `Dropdown` | native `Button` trigger + scene-root absolute List popup | Trigger shows selected option icon/label or placeholder + trailing chevron with Button role, Expanded/Disabled flags and ValueNow; popup uses the documented public absolute-layout fallback until wenyi exposes a generic overlay primitive, clamped/flipped inside the work area with a height-limited clipped/scrolling list; options support disabled/icon/description/checkmark content with ListItem roles and Selected/Disabled flags; pointer/keyboard/typeahead selection, Escape/Tab/outside-click dismissal, focus restoration, controlled mode, controller, invalid border and compact density; registered as scene factory `fluent.dropdown` |
 | `Expander` | Column + native Button header + lazy body | Header 48px (compact 40px) with leading icon/extra content, rotating 180° chevron, Enter/Space/Left/Right activation, focus ring, lazy body rebuild/destroy, disabled/controlled/uncontrolled state, Expanded/Disabled a11y flags; registered as scene factory `fluent.expander` |
 | `Accordion` | Column of Expanders | Single or multiple expanded modes, controlled/uncontrolled requests, disabled items, controllers, item a11y; registered as scene factory `fluent.accordion` |
 | `Pagination` | Row + native Button page/nav slots + native ContextMenu page-size selector | Page count/current page/sibling count with deterministic ellipsis ranges (first/last always shown), first/previous/next/last nav buttons disabled at boundaries, compact small sizing, disabled state, in-place slot reconciliation preserving focus order, WinUI focus rings and keyboard Tab/Enter/Space activation, selected/disabled/hidden a11y flags and group label, optional page-size ContextMenu selector resetting to page 1, explicit Width trimming first/last and sibling pages, controller API; registered as scene factory `fluent.pagination` |
@@ -757,7 +758,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (44 definitions); the separate
+    factory registry includes `fluent.term` (45 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -910,6 +911,12 @@ and disabled blocking; CompoundButton stacked layout/description a11y/colors
 and keyboard; HyperlinkButton link rest/hover/pressed/disabled colors,
 transparent fill, keyboard/focus and disabled state; plus compact heights,
 loading arcs, focus ring and registry props/rejection for all five variants.
+`dropdown_test.go` verifies Dropdown pointer/keyboard/typeahead selection,
+List/ListItem and trigger a11y roles/flags/values, arrow/Home/End navigation
+skipping disabled options, Escape/outside-click/trigger close and focus
+restoration, placeholder/disabled/invalid/compact states, controlled mode and
+controller methods, popup horizontal clamping, upward flip near the bottom,
+long-list height limiting/scroll and registry props/rejection.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

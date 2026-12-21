@@ -74,7 +74,7 @@ func TestInstallRegistersNamespacedComponents(t *testing.T) {
 		"fluent.avatar", "fluent.presence", "fluent.persona", "fluent.skeleton",
 		"fluent.expander", "fluent.accordion", "fluent.pagination",
 		"fluent.togglebutton", "fluent.menubutton", "fluent.splitbutton",
-		"fluent.compoundbutton", "fluent.hyperlinkbutton",
+		"fluent.compoundbutton", "fluent.hyperlinkbutton", "fluent.dropdown",
 		"fluent.tabs", "fluent.term", "fluent.text", "fluent.textarea", "fluent.textbox",
 		"fluent.toggle", "fluent.tooltip", "fluent.view3d",
 	}
