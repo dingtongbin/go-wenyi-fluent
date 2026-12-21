@@ -465,6 +465,73 @@ func (o textChangeOption) applyTextArea(p *TextAreaProps) { p.OnChange = o.fn }
 // OnTextChange registers a callback for committed text input changes.
 func OnTextChange(fn func(string)) textChangeOption { return textChangeOption{fn: fn} }
 
+type leadingIconOption string
+
+func (o leadingIconOption) applyTextBox(p *TextBoxProps)   { p.LeadingIcon = string(o) }
+func (o leadingIconOption) applyTextArea(p *TextAreaProps) { p.LeadingIcon = string(o) }
+
+// LeadingIcon renders a decorative Fluent icon in the input's leading slot
+// (right side in RTL) and reserves padding so text never overlaps it.
+func LeadingIcon(icon string) leadingIconOption { return leadingIconOption(icon) }
+
+type trailingIconOption string
+
+func (o trailingIconOption) applyTextBox(p *TextBoxProps)   { p.TrailingIcon = string(o) }
+func (o trailingIconOption) applyTextArea(p *TextAreaProps) { p.TrailingIcon = string(o) }
+
+// TrailingIcon renders a decorative Fluent icon in the input's trailing slot
+// (left side in RTL) and reserves padding so text never overlaps it.
+func TrailingIcon(icon string) trailingIconOption { return trailingIconOption(icon) }
+
+type clearButtonOption struct{}
+
+func (o clearButtonOption) applyTextBox(p *TextBoxProps)   { p.ClearButton = true }
+func (o clearButtonOption) applyTextArea(p *TextAreaProps) { p.ClearButton = true }
+
+// ClearButton adds a subtle trailing clear action shown while the field has
+// text. Activating it clears the value, emits the change callback and restores
+// input focus.
+func ClearButton() clearButtonOption { return clearButtonOption{} }
+
+type clearLabelOption string
+
+func (o clearLabelOption) applyTextBox(p *TextBoxProps)   { p.ClearLabel = string(o) }
+func (o clearLabelOption) applyTextArea(p *TextAreaProps) { p.ClearLabel = string(o) }
+
+// ClearLabel overrides the clear button's accessible name ("Clear text").
+func ClearLabel(label string) clearLabelOption { return clearLabelOption(label) }
+
+type trailingActionOption struct {
+	icon  string
+	label string
+	fn    func(*wenyi.Element)
+}
+
+func (o trailingActionOption) applyTextBox(p *TextBoxProps) {
+	p.TrailingActionIcon = o.icon
+	p.TrailingActionLabel = o.label
+	p.OnTrailingAction = o.fn
+}
+func (o trailingActionOption) applyTextArea(p *TextAreaProps) {
+	p.TrailingActionIcon = o.icon
+	p.TrailingActionLabel = o.label
+	p.OnTrailingAction = o.fn
+}
+
+// TrailingAction adds an accessible trailing action button with the supplied
+// icon, accessible name and click callback.
+func TrailingAction(icon, label string, fn func(*wenyi.Element)) trailingActionOption {
+	return trailingActionOption{icon: icon, label: label, fn: fn}
+}
+
+type rtlOption bool
+
+func (o rtlOption) applyTextBox(p *TextBoxProps)   { p.RTL = bool(o) }
+func (o rtlOption) applyTextArea(p *TextAreaProps) { p.RTL = bool(o) }
+
+// RTL swaps the leading/trailing input slot sides for right-to-left layouts.
+func RTL() rtlOption { return rtlOption(true) }
+
 // ---- Choice control options ----
 
 type changeBoolOption struct{ fn func(bool) }

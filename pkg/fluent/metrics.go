@@ -444,17 +444,17 @@ func WinUIMetrics() Metrics {
 				Small: SizeSpec{
 					Height: inputHeightSmall, MinWidth: 160,
 					PaddingV: 0, PaddingH: SpacingS, Radius: RadiusMedium,
-					Role: Caption1,
+					Role: Caption1, IconSize: 16,
 				},
 				Medium: SizeSpec{
 					Height: inputHeightMedium, MinWidth: 160,
 					PaddingV: 0, PaddingH: SpacingM, Radius: RadiusMedium,
-					Role: Body1,
+					Role: Body1, IconSize: 20,
 				},
 				Large: SizeSpec{
 					Height: inputHeightLarge, MinWidth: 160,
 					PaddingV: 0, PaddingH: 18, Radius: RadiusMedium,
-					Role: Body2,
+					Role: Body2, IconSize: 24,
 				},
 			},
 			MinWidth:       160,
@@ -467,17 +467,17 @@ func WinUIMetrics() Metrics {
 				Small: SizeSpec{
 					Height: textareaMinHeightSmall, MinWidth: 160,
 					PaddingV: SpacingXS, PaddingH: SpacingS, Radius: RadiusMedium,
-					Role: Caption1,
+					Role: Caption1, IconSize: 16,
 				},
 				Medium: SizeSpec{
 					Height: textareaMinHeightMedium, MinWidth: 160,
 					PaddingV: SpacingSNudge, PaddingH: SpacingM, Radius: RadiusMedium,
-					Role: Body1,
+					Role: Body1, IconSize: 20,
 				},
 				Large: SizeSpec{
 					Height: textareaMinHeightLarge, MinWidth: 160,
 					PaddingV: SpacingS, PaddingH: 14, Radius: RadiusMedium,
-					Role: Body2,
+					Role: Body2, IconSize: 24,
 				},
 			},
 			MaxHeightSmall:  200,

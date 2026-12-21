@@ -487,8 +487,19 @@ interfaces):
   `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`,
   `TextSelectable(bool)` (native read-only selection/copy mode; default false).
 - TextBox / TextArea: `Placeholder(text)`, `ReadOnly()`, `Password()` (TextBox
-  secure masking), `Invalid()`,
-  `OnTextChange(func(string))` (receives the resulting full field text).
+  secure masking), `Invalid()`, `LeadingIcon(name)` / `TrailingIcon(name)`
+  (decorative slot icons), `ClearButton()` / `ClearLabel(text)` (conditional
+  trailing clear action that clears the value, emits `OnTextChange("")` and
+  restores input focus), `TrailingAction(icon, a11yName, func(*wenyi.Element))`
+  (accessible trailing action button), `RTL()` (swaps leading/trailing slot
+  sides), `OnTextChange(func(string))` (receives the resulting full field
+  text). The same fields are exposed as `TextBoxProps`/`TextAreaProps` and
+  runtime props (`RuntimePropLeadingIcon`, `RuntimePropTrailingIcon`,
+  `RuntimePropClearButton`, `RuntimePropClearLabel`,
+  `RuntimePropTrailingActionIcon`, `RuntimePropTrailingActionLabel`,
+  `RuntimePropRTL`). Slot padding is reserved so text, icons and the 2px focus
+  underline never overlap; invalid indicators move clear of trailing slots in
+  both LTR and RTL layouts.
 - Checkbox / Radio / Switch: `OnChange(func(bool))`, `RadioGroup(id)`,
   `Indeterminate()` (checkbox mixed indicator at creation).
 - Slider: `Min(v)`, `Max(v)`, `Step(v)`, `OnValueChange(func(float64))`.
@@ -1012,6 +1023,11 @@ The test suite runs headless with the software renderer and covers:
   `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
   options and unknown names, callbacks, and mixed composition with a second
   tiny kit in the same App;
+- input slots (`input_slots_test.go`): leading/trailing icon slots,
+  conditional clear button, accessible trailing action button, invalid
+  indicator clearance, disabled/read-only/empty states, compact metrics, RTL
+  slot swapping, non-overlapping geometry, focus-underline preservation,
+  clear/action callbacks + focus restoration and runtime prop creation;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom
