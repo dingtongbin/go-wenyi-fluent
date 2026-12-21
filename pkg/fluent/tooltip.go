@@ -76,6 +76,7 @@ func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *run
 	ts := roleStyle(Caption1, fg, fonts)
 	el := wenyi.NewTooltip(parent, props.Text, style, ts)
 	setElementDebugName(el, debugRoot)
+	_ = el.SetA11y(wenyi.A11yRoleTooltip, props.Text, "")
 	// Native Tooltip labels are created with fixed light ink; push the Fluent
 	// tooltip text style (palette foreground, Caption1, loaded font).
 	_ = el.SetTextStyle(ts)
