@@ -93,6 +93,9 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("numberbox", kit.NumberBox(col, 12))
 	add("rating", kit.Rating(col, 3))
 	add("tag", kit.Tag(col, "Label"))
+	add("avatar", kit.Avatar(col, "Ada Lovelace"))
+	add("presence", kit.PresenceBadge(col, fluent.PresenceAvailable))
+	add("persona", kit.Persona(col, "Ada Lovelace", "Engineering"))
 
 	wantRoots := map[string]string{
 		"text":          "fluent.text",
@@ -130,6 +133,9 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"numberbox":     "fluent.numberbox",
 		"rating":        "fluent.rating",
 		"tag":           "fluent.tag",
+		"avatar":        "fluent.avatar",
+		"presence":      "fluent.presence",
+		"persona":       "fluent.persona",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {

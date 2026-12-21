@@ -217,6 +217,9 @@ func normalizeDesign(d Design) Design {
 		if m.Tag == (TagMetrics{}) {
 			m.Tag = dm.Tag
 		}
+		if m.Avatar == (AvatarMetrics{}) {
+			m.Avatar = dm.Avatar
+		}
 		if m.Card == (CardMetrics{}) {
 			m.Card = dm.Card
 		}

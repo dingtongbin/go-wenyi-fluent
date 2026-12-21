@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 32 namespaced scene-factory
+  UI and icon fonts into that App and registers the 35 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -435,6 +435,9 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
 | `k.Rating(parent, value, opts...)` | `fluent.rating` | `RatingProps` |
 | `k.Tag(parent, label, opts...)` | `fluent.tag` | `TagProps` |
+| `k.Avatar(parent, name, opts...)` | `fluent.avatar` | `AvatarProps` |
+| `k.PresenceBadge(parent, state, opts...)` | `fluent.presence` | `PresenceProps` |
+| `k.Persona(parent, name, secondary, opts...)` | `fluent.persona` | `PersonaProps` |
 | `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
 | `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
 | `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
@@ -523,6 +526,20 @@ interfaces):
   valid value and restores the formatted value on blur, Enter or a step
   action. The native input uses the TextInput role with accessible value and
   Increment/Decrement button names (wenyi has no separate spinbutton role).
+
+- Avatar / PresenceBadge / Persona: `Avatar` renders deterministic up-to-two
+  rune initials (first/last word; CJK single names keep two runes), a
+  deterministic palette fallback color, optional cover-cropped `AvatarImage`
+  texture (nil/invalid textures fall back to initials), `AvatarSize(px)`,
+  `SizeSmall`/`SizeMedium`/`SizeLarge` (24/32/40; compact 20/24/32),
+  `AvatarCircular`/`AvatarSquare`, `AvatarColor(color)`, `Disabled()` and
+  Image-role accessibility. `PresenceBadge` supports `PresenceAvailable`,
+  `PresenceAway`, `PresenceBusy`, `PresenceOffline`, `PresenceSize(px)`,
+  `PresenceRingColor(color)` and `PresenceLabel(text)` with Image-role
+  descriptions. `Persona` composes avatar + primary/secondary text with
+  `PersonaSecondary(text)`, `PersonaImage(texture)`, `PersonaColor(color)`,
+  `PersonaPresence(state)`, `PersonaCompact()`, `Disabled()`, `RTL()` and
+  Group-role accessibility; presence badges overlay the avatar bottom-right.
 
 - Tag / Chip: colors `TagNeutral`, `TagBrand`, `TagDanger`, `TagSuccess`,
   `TagWarning`, `TagInformative`; `SizeSmall`/`SizeMedium`/`SizeLarge`
@@ -1079,9 +1096,10 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 32 scene-factory components (including
-  `fluent.tag`, `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`,
-  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
+- registry creation for all 35 scene-factory components (including
+  `fluent.avatar`, `fluent.presence`, `fluent.persona`, `fluent.tag`,
+  `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`,
+  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
   `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
   options and unknown names, callbacks, and mixed composition with a second
   tiny kit in the same App;
@@ -1107,6 +1125,12 @@ The test suite runs headless with the software renderer and covers:
   keyboard activation/removal, removal once without toggling, selected colors,
   disabled state, compact sizes, a11y Label/Button/Checked/Disabled flags,
   icon/label layout, registry props and debug names;
+- Avatar/Persona/Presence (`avatar_test.go`): deterministic initials for
+  single/long/CJK names, size ramp and explicit/square/custom-color avatars,
+  nil/missing-image fallback and texture pixel rendering, presence state
+  colors/sizes/ring/labels, Persona primary/secondary text, bottom-right
+  presence overlay, compact/disabled/RTL variants, group accessibility and
+  registry props;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom
