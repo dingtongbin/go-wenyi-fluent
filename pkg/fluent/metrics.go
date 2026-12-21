@@ -22,6 +22,7 @@ type Metrics struct {
 	Progress ProgressMetrics
 	Spinner  SpinnerMetrics
 	Badge    BadgeMetrics
+	Tag      TagMetrics
 	Card     CardMetrics
 	Tabs     TabsMetrics
 	Field    FieldMetrics
@@ -251,6 +252,36 @@ type BadgeMetrics struct {
 	ExtraLarge  BadgeSize
 	IconGap     float32
 	BorderWidth float32
+}
+
+// TagSize is the geometry for Tag/Chip at one size step.
+type TagSize struct {
+	Height   float32
+	PaddingH float32
+	IconSize float32
+	Radius   float32
+	Role     TextRole
+}
+
+// TagMetrics defines interactive Tag/Chip geometry.
+type TagMetrics struct {
+	Small       TagSize
+	Medium      TagSize
+	Large       TagSize
+	IconGap     float32
+	BorderWidth float32
+}
+
+// For returns the tag geometry for a normalized Size.
+func (m TagMetrics) For(size Size) TagSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
 }
 
 // CardSize is the geometry for Card at one size step.
@@ -567,6 +598,14 @@ func WinUIMetrics() Metrics {
 				IconSize: 20, Role: Body1Strong,
 			},
 			IconGap:     SpacingXXS,
+			BorderWidth: StrokeThin,
+		},
+
+		Tag: TagMetrics{
+			Small:       TagSize{Height: 24, PaddingH: 8, IconSize: 14, Radius: RadiusMedium, Role: Caption1},
+			Medium:      TagSize{Height: 28, PaddingH: 10, IconSize: 16, Radius: RadiusMedium, Role: Body1},
+			Large:       TagSize{Height: 32, PaddingH: 12, IconSize: 20, Radius: RadiusMedium, Role: Body1},
+			IconGap:     SpacingXS,
 			BorderWidth: StrokeThin,
 		},
 

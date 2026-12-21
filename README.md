@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 31 namespaced scene-factory
+  UI and icon fonts into that App and registers the 32 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -434,6 +434,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
 | `k.Rating(parent, value, opts...)` | `fluent.rating` | `RatingProps` |
+| `k.Tag(parent, label, opts...)` | `fluent.tag` | `TagProps` |
 | `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
 | `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
 | `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
@@ -522,6 +523,17 @@ interfaces):
   valid value and restores the formatted value on blur, Enter or a step
   action. The native input uses the TextInput role with accessible value and
   Increment/Decrement button names (wenyi has no separate spinbutton role).
+
+- Tag / Chip: colors `TagNeutral`, `TagBrand`, `TagDanger`, `TagSuccess`,
+  `TagWarning`, `TagInformative`; `SizeSmall`/`SizeMedium`/`SizeLarge`
+  (24/28/32px comfortable, 20/24/28px compact); `Icon(name)` leading icon;
+  `TagRemovable()`, `TagRemoveLabel(label)` (default "Remove <label>"),
+  `OnTagRemove(func(*wenyi.Element))`; `TagToggle()`, `Selected(bool)`,
+  `OnChange(func(bool))`, `OnClick(func(*wenyi.Element))`; `Disabled()`,
+  `DebugName(name)`. Toggle/clickable tags are focusable buttons with
+  Enter/Space and pointer activation, selected styling, Checked accessibility
+  flags and a WinUI focus ring; the remove button is a separately focusable
+  accessible action that emits once and does not toggle the tag.
 
 - Rating: `RatingMax(n)` (default 5), `RatingStep(v)` (default 1; fractional
   steps such as 0.5 supported), `RatingIcons(empty, filled)` (default
@@ -1067,9 +1079,9 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 31 scene-factory components (including
-  `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`,
-  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
+- registry creation for all 32 scene-factory components (including
+  `fluent.tag`, `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`,
+  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
   `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
   options and unknown names, callbacks, and mixed composition with a second
   tiny kit in the same App;
@@ -1091,6 +1103,10 @@ The test suite runs headless with the software renderer and covers:
   commit, keyboard arrows/Home/End, fractional steps and half-star clipping,
   disabled state, custom icons/colors, compact sizing, Slider role/name/value,
   registry props and debug names;
+- Tag/Chip (`tag_test.go`): static/toggle/removable variants, pointer and
+  keyboard activation/removal, removal once without toggling, selected colors,
+  disabled state, compact sizes, a11y Label/Button/Checked/Disabled flags,
+  icon/label layout, registry props and debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Tag / Chip component (issue #69): added `Kit.Tag` / `fluent.tag` with
+  `TagProps`/`TagOption` (color families, sizes, leading icon, removable close
+  action, toggle/selected state, disabled state, click/remove/change
+  callbacks), pointer/keyboard activation, accessible remove button and
+  selected/disabled a11y flags. Added `Metrics.Tag` comfortable/compact recipes,
+  headless tests and docs.
 - Rating control (issue #47): added `Kit.Rating` / `fluent.rating` with
   `RatingProps`/`RatingOption` (`RatingMax`, `RatingStep`, `RatingIcons`,
   `RatingEmptyColor`, `RatingFilledColor`, `RatingLabel`, `OnValueChange`,

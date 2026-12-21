@@ -88,6 +88,7 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	create("fluent.searchbox", fluent.SearchBoxProps{Value: "query", Placeholder: "Search"})
 	create("fluent.numberbox", fluent.NumberBoxProps{Value: "12", Min: 0, Max: 100, Step: 1})
 	create("fluent.rating", fluent.RatingProps{Value: 3, Max: 5, Step: 1})
+	create("fluent.tag", fluent.TagProps{Label: "Chip", Color: fluent.TagBrand})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

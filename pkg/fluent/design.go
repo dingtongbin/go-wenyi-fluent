@@ -214,6 +214,9 @@ func normalizeDesign(d Design) Design {
 		if m.Badge == (BadgeMetrics{}) {
 			m.Badge = dm.Badge
 		}
+		if m.Tag == (TagMetrics{}) {
+			m.Tag = dm.Tag
+		}
 		if m.Card == (CardMetrics{}) {
 			m.Card = dm.Card
 		}
