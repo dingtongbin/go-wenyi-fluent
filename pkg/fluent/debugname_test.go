@@ -176,8 +176,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	))
 	add("datagrid", kit.DataGrid(col,
 		fluent.DataGridColumns(
-			fluent.DataGridColumn{ID: "name", Header: "Name", Width: 160},
-			fluent.DataGridColumn{ID: "size", Header: "Size", Width: 80, Align: wenyi.AlignEnd},
+			fluent.DataGridColumn{ID: "name", Header: "Name", Width: 160, Sortable: true, Filterable: true},
+			fluent.DataGridColumn{ID: "size", Header: "Size", Width: 80, Align: wenyi.AlignEnd, Sortable: true},
 		),
 		fluent.DataGridRows([]string{"alpha.txt", "12 KB"}, []string{"beta.txt", "48 KB"}),
 		fluent.Height(120),
@@ -367,7 +367,11 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.treeview.row[0].icon", "fluent.treeview.row[0].label",
 		"fluent.treeview.row[1]", "fluent.treeview.row[1].badge", "fluent.treeview.row[1].badge.text",
 		"fluent.datagrid", "fluent.datagrid.header", "fluent.datagrid.header.cell[0]",
-		"fluent.datagrid.header.cell[0].label", "fluent.datagrid.scroll", "fluent.datagrid.content",
+		"fluent.datagrid.header.cell[0].label", "fluent.datagrid.header.cell[0].sort",
+		"fluent.datagrid.header.cell[0].filter", "fluent.datagrid.header.cell[0].filter.button",
+		"fluent.datagrid.filter[0]", "fluent.datagrid.filter[0].surface",
+		"fluent.datagrid.filter[0].content", "fluent.datagrid.filter[0].input",
+		"fluent.datagrid.filter[0].clear", "fluent.datagrid.scroll", "fluent.datagrid.content",
 		"fluent.datagrid.spacer.top", "fluent.datagrid.rows", "fluent.datagrid.spacer.bottom",
 		"fluent.datagrid.row[0]", "fluent.datagrid.row[0].cell[0]",
 		"fluent.datagrid.row[0].cell[0].label", "fluent.datagrid.empty", "fluent.datagrid.loading",

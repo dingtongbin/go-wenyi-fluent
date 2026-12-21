@@ -689,6 +689,9 @@ type DataGridMetrics struct {
 	BorderWidth        float32
 	Radius             float32
 	ResizeHandleWidth  float32
+	SortIconSize       float32
+	FilterButtonSize   float32
+	FilterPopupWidth   float32
 }
 
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
@@ -1102,6 +1105,9 @@ func WinUIMetrics() Metrics {
 			BorderWidth:        StrokeThin,
 			Radius:             4,
 			ResizeHandleWidth:  6,
+			SortIconSize:       12,
+			FilterButtonSize:   20,
+			FilterPopupWidth:   220,
 		},
 	}
 }

@@ -6,6 +6,17 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- DataGrid sorting and filtering (issue #64): added `DataGridSortDirection`/
+  `DataGridSortDescriptor`, `Filterable` columns, `DataGridSorts`,
+  `DataGridMultiSort`, `DataGridClientSort`, `DataGridClientFilter`,
+  `DataGridSortComparator`, `DataGridFilterMatcher`, `DataGridFilter`/
+  `DataGridFilters`, `DataGridFilteredEmptyText`, `DataGridOnSortChange`,
+  `DataGridOnFilterChange`, controller `Sorts`/`SetSorts`/`ToggleSort`/
+  `ClearSort`/`Filter`/`SetFilter`/`ClearFilter`/`ClearFilters`/`FilterCount`/
+  `IsFiltered`/`TotalRowCount`/`SetRows`, asc/desc header indicators,
+  stable single/multi-column client sorting, anchored filter Popover with live
+  input and Clear, filtered-empty state, original-row selection preservation,
+  headless tests and docs.
 - DataGrid / Table base component (issue #63): added `Kit.DataGrid` /
   `fluent.datagrid` with `DataGridColumn`/`DataGridProps`/`DataGridOption`/
   `DataGridController`/`DataGridSelectionMode` (row/cell/none), stable clamped

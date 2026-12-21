@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
@@ -15,7 +17,9 @@ import (
 // (default MinWidth from metrics, unlimited MaxWidth when zero). Wrap enables
 // multi-line cells and grows affected row heights; otherwise cell text is
 // single-line with ellipsis truncation. Sortable marks a sorting-ready header
-// that activates OnHeaderClick; Resizable enables the pointer resize handle.
+// that cycles sort descriptors and activates OnHeaderClick; Resizable enables
+// the pointer resize handle; Filterable adds a filter button and anchored
+// filter popover.
 type DataGridColumn struct {
 	ID          string
 	Header      string
@@ -27,6 +31,54 @@ type DataGridColumn struct {
 	Wrap        bool
 	Sortable    bool
 	Resizable   bool
+	Filterable  bool
+}
+
+// DataGridSortDirection selects ascending or descending sort order.
+type DataGridSortDirection string
+
+const (
+	DataGridSortAscending  DataGridSortDirection = "asc"
+	DataGridSortDescending DataGridSortDirection = "desc"
+	DataGridSortNone       DataGridSortDirection = ""
+)
+
+// DataGridSortDescriptor identifies one sorted column and its direction.
+// Column is the column index; ColumnID mirrors the column ID when present.
+type DataGridSortDescriptor struct {
+	Column    int
+	ColumnID  string
+	Direction DataGridSortDirection
+}
+
+func normalizeDataGridSortDirection(d DataGridSortDirection) DataGridSortDirection {
+	switch d {
+	case DataGridSortAscending, DataGridSortDescending:
+		return d
+	default:
+		return DataGridSortNone
+	}
+}
+
+func cloneDataGridSorts(sorts []DataGridSortDescriptor) []DataGridSortDescriptor {
+	if len(sorts) == 0 {
+		return nil
+	}
+	out := make([]DataGridSortDescriptor, len(sorts))
+	copy(out, sorts)
+	return out
+}
+
+func dataGridSortsEqual(a, b []DataGridSortDescriptor) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].Column != b[i].Column || a[i].ColumnID != b[i].ColumnID || a[i].Direction != b[i].Direction {
+			return false
+		}
+	}
+	return true
 }
 
 // DataGridSelectionMode selects row, cell or no selection behavior.
@@ -73,7 +125,19 @@ type DataGridProps struct {
 	Grow              bool
 	Loading           bool
 	EmptyText         string
+	FilteredEmptyText string
 	LoadingText       string
+	Sorts             []DataGridSortDescriptor
+	MultiSort         bool
+	ClientSort        bool
+	clientSortSet     bool
+	ClientFilter      bool
+	clientFilterSet   bool
+	Filters           map[int]string
+	SortComparator    func(col int, a, b string) int
+	FilterMatcher     func(col int, cell, query string) bool
+	OnSortChange      func(sorts []DataGridSortDescriptor)
+	OnFilterChange    func(col int, query string)
 	Background        wenyi.Color
 	BorderWidth       float32
 	BorderColor       wenyi.Color
@@ -110,6 +174,18 @@ type DataGridController struct {
 	loadingFn          func() bool
 	setLoadingFn       func(bool)
 	refreshFn          func()
+	sortsFn            func() []DataGridSortDescriptor
+	setSortsFn         func([]DataGridSortDescriptor) bool
+	toggleSortFn       func(int) bool
+	clearSortFn        func() bool
+	filterFn           func(int) string
+	setFilterFn        func(int, string) bool
+	clearFilterFn      func(int) bool
+	clearFiltersFn     func() bool
+	filterCountFn      func() int
+	totalRowCountFn    func() int
+	isFilteredFn       func() bool
+	setRowsFn          func(...[]string) bool
 }
 
 // SelectedRow returns the selected row index or -1.
@@ -196,12 +272,20 @@ func (c *DataGridController) SetColumnWidth(col int, width float32) bool {
 	return c.setColumnWidthFn(col, width)
 }
 
-// RowCount returns the total data row count.
+// RowCount returns the current filtered/visible row count.
 func (c *DataGridController) RowCount() int {
 	if c == nil || c.rowCountFn == nil {
 		return 0
 	}
 	return c.rowCountFn()
+}
+
+// TotalRowCount returns the original unfiltered data row count.
+func (c *DataGridController) TotalRowCount() int {
+	if c == nil || c.totalRowCountFn == nil {
+		return 0
+	}
+	return c.totalRowCountFn()
 }
 
 // ColumnCount returns the column count.
@@ -243,6 +327,98 @@ func (c *DataGridController) Refresh() {
 	if c != nil && c.refreshFn != nil {
 		c.refreshFn()
 	}
+}
+
+// Sorts returns a copy of the current sort descriptors in precedence order.
+func (c *DataGridController) Sorts() []DataGridSortDescriptor {
+	if c == nil || c.sortsFn == nil {
+		return nil
+	}
+	return c.sortsFn()
+}
+
+// SetSorts replaces the sort descriptors, emits OnSortChange when they change,
+// updates header indicators and re-sorts client-side rows when enabled.
+func (c *DataGridController) SetSorts(sorts []DataGridSortDescriptor) bool {
+	if c == nil || c.setSortsFn == nil {
+		return false
+	}
+	return c.setSortsFn(sorts)
+}
+
+// ToggleSort cycles the sortable column asc -> desc -> none (single sort) or
+// adds/updates/removes it while preserving other descriptors (multi-sort).
+func (c *DataGridController) ToggleSort(col int) bool {
+	if c == nil || c.toggleSortFn == nil {
+		return false
+	}
+	return c.toggleSortFn(col)
+}
+
+// ClearSort removes all sort descriptors.
+func (c *DataGridController) ClearSort() bool {
+	if c == nil || c.clearSortFn == nil {
+		return false
+	}
+	return c.clearSortFn()
+}
+
+// Filter returns the current filter query for column col.
+func (c *DataGridController) Filter(col int) string {
+	if c == nil || c.filterFn == nil {
+		return ""
+	}
+	return c.filterFn(col)
+}
+
+// SetFilter updates the filter query for a filterable column, emits
+// OnFilterChange when changed and re-filters client-side rows when enabled.
+func (c *DataGridController) SetFilter(col int, query string) bool {
+	if c == nil || c.setFilterFn == nil {
+		return false
+	}
+	return c.setFilterFn(col, query)
+}
+
+// ClearFilter clears the filter query for column col.
+func (c *DataGridController) ClearFilter(col int) bool {
+	if c == nil || c.clearFilterFn == nil {
+		return false
+	}
+	return c.clearFilterFn(col)
+}
+
+// ClearFilters clears every column filter.
+func (c *DataGridController) ClearFilters() bool {
+	if c == nil || c.clearFiltersFn == nil {
+		return false
+	}
+	return c.clearFiltersFn()
+}
+
+// FilterCount returns the number of active column filters.
+func (c *DataGridController) FilterCount() int {
+	if c == nil || c.filterCountFn == nil {
+		return 0
+	}
+	return c.filterCountFn()
+}
+
+// IsFiltered reports whether any column filter is active.
+func (c *DataGridController) IsFiltered() bool {
+	if c == nil || c.isFilteredFn == nil {
+		return false
+	}
+	return c.isFilteredFn()
+}
+
+// SetRows replaces the source rows (app-owned data updates), preserving
+// filters/sorts and selection when the selected original row still exists.
+func (c *DataGridController) SetRows(rows ...[]string) bool {
+	if c == nil || c.setRowsFn == nil {
+		return false
+	}
+	return c.setRowsFn(rows...)
 }
 
 // ---- DataGrid options ----
@@ -368,6 +544,154 @@ func DataGridLoadingText(text string) dataGridLoadingTextOption {
 	return dataGridLoadingTextOption(text)
 }
 
+type dataGridFilteredEmptyTextOption string
+
+func (o dataGridFilteredEmptyTextOption) applyDataGrid(p *DataGridProps) {
+	p.FilteredEmptyText = string(o)
+}
+
+// DataGridFilteredEmptyText sets the empty-state text when active filters match
+// no rows ("No matching rows").
+func DataGridFilteredEmptyText(text string) dataGridFilteredEmptyTextOption {
+	return dataGridFilteredEmptyTextOption(text)
+}
+
+type dataGridSortsOption []DataGridSortDescriptor
+
+func (o dataGridSortsOption) applyDataGrid(p *DataGridProps) {
+	p.Sorts = cloneDataGridSorts([]DataGridSortDescriptor(o))
+}
+
+// DataGridSorts seeds the initial sort descriptors in precedence order.
+func DataGridSorts(sorts ...DataGridSortDescriptor) dataGridSortsOption {
+	return dataGridSortsOption(cloneDataGridSorts(sorts))
+}
+
+type dataGridMultiSortOption bool
+
+func (o dataGridMultiSortOption) applyDataGrid(p *DataGridProps) {
+	p.MultiSort = bool(o)
+}
+
+// DataGridMultiSort enables multi-column sorting while preserving other sort
+// descriptors when a header cycles.
+func DataGridMultiSort(v bool) dataGridMultiSortOption { return dataGridMultiSortOption(v) }
+
+type dataGridClientSortOption bool
+
+func (o dataGridClientSortOption) applyDataGrid(p *DataGridProps) {
+	p.ClientSort = bool(o)
+	p.clientSortSet = true
+}
+
+// DataGridClientSort enables or disables client-side row reordering from sort
+// descriptors (default true; false keeps app-owned row order).
+func DataGridClientSort(v bool) dataGridClientSortOption {
+	return dataGridClientSortOption(v)
+}
+
+type dataGridClientFilterOption bool
+
+func (o dataGridClientFilterOption) applyDataGrid(p *DataGridProps) {
+	p.ClientFilter = bool(o)
+	p.clientFilterSet = true
+}
+
+// DataGridClientFilter enables or disables client-side row filtering from
+// column filters (default true; false keeps app-owned rows).
+func DataGridClientFilter(v bool) dataGridClientFilterOption {
+	return dataGridClientFilterOption(v)
+}
+
+type dataGridSortComparatorOption struct {
+	fn func(col int, a, b string) int
+}
+
+func (o dataGridSortComparatorOption) applyDataGrid(p *DataGridProps) {
+	p.SortComparator = o.fn
+}
+
+// DataGridSortComparator supplies an optional comparator for client-side sort
+// cell values; return <0, 0 or >0 for a before/equal/after b.
+func DataGridSortComparator(fn func(col int, a, b string) int) dataGridSortComparatorOption {
+	return dataGridSortComparatorOption{fn: fn}
+}
+
+type dataGridFilterMatcherOption struct {
+	fn func(col int, cell, query string) bool
+}
+
+func (o dataGridFilterMatcherOption) applyDataGrid(p *DataGridProps) {
+	p.FilterMatcher = o.fn
+}
+
+// DataGridFilterMatcher supplies an optional client-side filter matcher
+// (default case-insensitive substring containment).
+func DataGridFilterMatcher(fn func(col int, cell, query string) bool) dataGridFilterMatcherOption {
+	return dataGridFilterMatcherOption{fn: fn}
+}
+
+type dataGridFilterOption struct {
+	col   int
+	query string
+}
+
+func (o dataGridFilterOption) applyDataGrid(p *DataGridProps) {
+	if p.Filters == nil {
+		p.Filters = map[int]string{}
+	}
+	p.Filters[o.col] = o.query
+}
+
+// DataGridFilter seeds one column filter query.
+func DataGridFilter(col int, query string) dataGridFilterOption {
+	return dataGridFilterOption{col: col, query: query}
+}
+
+type dataGridFiltersOption map[int]string
+
+func (o dataGridFiltersOption) applyDataGrid(p *DataGridProps) {
+	if len(o) == 0 {
+		p.Filters = nil
+		return
+	}
+	p.Filters = make(map[int]string, len(o))
+	for k, v := range o {
+		p.Filters[k] = v
+	}
+}
+
+// DataGridFilters seeds multiple column filter queries.
+func DataGridFilters(filters map[int]string) dataGridFiltersOption {
+	return dataGridFiltersOption(filters)
+}
+
+type dataGridSortChangeOption struct {
+	fn func([]DataGridSortDescriptor)
+}
+
+func (o dataGridSortChangeOption) applyDataGrid(p *DataGridProps) {
+	p.OnSortChange = o.fn
+}
+
+// DataGridOnSortChange registers the sort-descriptor change callback.
+func DataGridOnSortChange(fn func(sorts []DataGridSortDescriptor)) dataGridSortChangeOption {
+	return dataGridSortChangeOption{fn: fn}
+}
+
+type dataGridFilterChangeOption struct {
+	fn func(int, string)
+}
+
+func (o dataGridFilterChangeOption) applyDataGrid(p *DataGridProps) {
+	p.OnFilterChange = o.fn
+}
+
+// DataGridOnFilterChange registers the per-column filter change callback.
+func DataGridOnFilterChange(fn func(col int, query string)) dataGridFilterChangeOption {
+	return dataGridFilterChangeOption{fn: fn}
+}
+
 type dataGridSelectionChangeOption struct{ fn func(int, int) }
 
 func (o dataGridSelectionChangeOption) applyDataGrid(p *DataGridProps) {
@@ -462,6 +786,17 @@ var (
 	_ DataGridOption = DataGridLoading(false)
 	_ DataGridOption = DataGridEmptyText("")
 	_ DataGridOption = DataGridLoadingText("")
+	_ DataGridOption = DataGridFilteredEmptyText("")
+	_ DataGridOption = DataGridSorts()
+	_ DataGridOption = DataGridMultiSort(true)
+	_ DataGridOption = DataGridClientSort(true)
+	_ DataGridOption = DataGridClientFilter(true)
+	_ DataGridOption = DataGridSortComparator(nil)
+	_ DataGridOption = DataGridFilterMatcher(nil)
+	_ DataGridOption = DataGridFilter(0, "")
+	_ DataGridOption = DataGridFilters(nil)
+	_ DataGridOption = DataGridOnSortChange(nil)
+	_ DataGridOption = DataGridOnFilterChange(nil)
 	_ DataGridOption = DataGridOnSelectionChange(nil)
 	_ DataGridOption = DataGridOnSelect(nil)
 	_ DataGridOption = DataGridOnHeaderClick(nil)
@@ -482,13 +817,19 @@ var (
 )
 
 type dataGridHeaderCell struct {
-	col     int
-	btn     *wenyi.Element
-	content *wenyi.Element
-	label   *wenyi.Element
-	handle  *wenyi.Element
-	hover   bool
-	pressed bool
+	col           int
+	btn           *wenyi.Element
+	content       *wenyi.Element
+	label         *wenyi.Element
+	sort          *wenyi.Element
+	handle        *wenyi.Element
+	filterHolder  *wenyi.Element
+	filterBtn     *wenyi.Element
+	filterPopover *Popover
+	filterInput   *wenyi.Element
+	filterOpen    bool
+	hover         bool
+	pressed       bool
 }
 
 type dataGridCellVisual struct {
@@ -580,12 +921,77 @@ func dataGridViewportHeight(root *wenyi.Element, props DataGridProps, metrics Da
 	return h
 }
 
+func normalizeDataGridSorts(sorts []DataGridSortDescriptor, columns []DataGridColumn, multi bool) []DataGridSortDescriptor {
+	if len(sorts) == 0 || len(columns) == 0 {
+		return nil
+	}
+	out := make([]DataGridSortDescriptor, 0, len(sorts))
+	seen := map[int]bool{}
+	for _, d := range sorts {
+		dir := normalizeDataGridSortDirection(d.Direction)
+		if dir == DataGridSortNone {
+			continue
+		}
+		col := d.Column
+		if d.ColumnID != "" && (col < 0 || col >= len(columns) || columns[col].ID != d.ColumnID) {
+			for i := range columns {
+				if columns[i].ID == d.ColumnID {
+					col = i
+					break
+				}
+			}
+		}
+		if col < 0 || col >= len(columns) || seen[col] {
+			continue
+		}
+		seen[col] = true
+		out = append(out, DataGridSortDescriptor{Column: col, ColumnID: columns[col].ID, Direction: dir})
+		if !multi {
+			break
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func defaultDataGridCompare(a, b string) int {
+	ta := strings.TrimSpace(a)
+	tb := strings.TrimSpace(b)
+	fa, erra := strconv.ParseFloat(ta, 64)
+	fb, errb := strconv.ParseFloat(tb, 64)
+	if erra == nil && errb == nil {
+		switch {
+		case fa < fb:
+			return -1
+		case fa > fb:
+			return 1
+		default:
+			return 0
+		}
+	}
+	la := strings.ToLower(ta)
+	lb := strings.ToLower(tb)
+	return strings.Compare(la, lb)
+}
+
+func defaultDataGridFilterMatch(cell, query string) bool {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return true
+	}
+	return strings.Contains(strings.ToLower(cell), q)
+}
+
 // DataGrid builds a read-only Fluent DataGrid/Table: column definitions with
 // stable/clamped widths, ellipsis or wrapped cells with variable row heights,
-// a sortable-ready header row, pointer-resizable columns, virtualized rows in
-// a native scrolling ScrollArea with a bounded reusable row-slot pool, row or
-// cell selection, empty/loading states, roving keyboard grid navigation
-// (arrows/Home/End/Enter/Space) and List/ListItem a11y fallback semantics.
+// sortable/filterable headers with sort indicators and anchored filter
+// popovers, pointer-resizable columns, virtualized rows in a native scrolling
+// ScrollArea with a bounded reusable row-slot pool, row or cell selection,
+// empty/loading/filtered-empty states, roving keyboard grid navigation
+// (arrows/Home/End/Enter/Space), client-side sorting/filtering with custom
+// comparators/matchers and List/ListItem a11y fallback semantics.
 //
 // The current wenyi core A11yRole enum has no Grid/GridCell/ColumnHeader roles;
 // the root uses List, body cells use ListItem with Row/Column descriptions and
@@ -642,6 +1048,15 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	if metrics.ResizeHandleWidth <= 0 {
 		metrics.ResizeHandleWidth = 6
 	}
+	if metrics.SortIconSize <= 0 {
+		metrics.SortIconSize = 12
+	}
+	if metrics.FilterButtonSize <= 0 {
+		metrics.FilterButtonSize = 20
+	}
+	if metrics.FilterPopupWidth <= 0 {
+		metrics.FilterPopupWidth = 220
+	}
 	rowBaseH := props.RowHeight
 	if rowBaseH <= 0 {
 		rowBaseH = metrics.RowHeight
@@ -681,15 +1096,35 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	if emptyText == "" {
 		emptyText = "No rows"
 	}
+	filteredEmptyText := props.FilteredEmptyText
+	if filteredEmptyText == "" {
+		filteredEmptyText = "No matching rows"
+	}
 	loadingText := props.LoadingText
 	if loadingText == "" {
 		loadingText = "Loading..."
 	}
 	selectionMode := normalizeDataGridSelectionMode(props.SelectionMode)
 	columns := cloneDataGridColumns(props.Columns)
-	rows := cloneDataGridRows(props.Rows)
+	allRows := cloneDataGridRows(props.Rows)
 	colCount := len(columns)
-	rowCount := len(rows)
+	allRowCount := len(allRows)
+	clientSort := true
+	if props.clientSortSet {
+		clientSort = props.ClientSort
+	}
+	clientFilter := true
+	if props.clientFilterSet {
+		clientFilter = props.ClientFilter
+	}
+	multiSort := props.MultiSort
+	sorts := normalizeDataGridSorts(props.Sorts, columns, multiSort)
+	filters := map[int]string{}
+	for col, query := range props.Filters {
+		if col >= 0 && col < colCount && strings.TrimSpace(query) != "" {
+			filters[col] = query
+		}
+	}
 	lineH := Typography(Body1).LineHeight
 	bodyFontSize := Typography(Body1).FontSize
 
@@ -725,6 +1160,98 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	colOffsets := make([]float32, colCount+1)
 	for i := 0; i < colCount; i++ {
 		colOffsets[i+1] = colOffsets[i] + widths[i]
+	}
+
+	cellTextOrig := func(orig, col int) string {
+		if orig < 0 || orig >= len(allRows) || col < 0 || col >= colCount {
+			return ""
+		}
+		if col < len(allRows[orig]) {
+			return allRows[orig][col]
+		}
+		return ""
+	}
+	var viewRows []int
+	viewCellText := func(viewRow, col int) string {
+		if viewRow < 0 || viewRow >= len(viewRows) {
+			return ""
+		}
+		return cellTextOrig(viewRows[viewRow], col)
+	}
+	hasActiveFilters := func() bool {
+		for _, query := range filters {
+			if strings.TrimSpace(query) != "" {
+				return true
+			}
+		}
+		return false
+	}
+	computeViewRows := func() []int {
+		out := make([]int, 0, allRowCount)
+		for orig := 0; orig < allRowCount; orig++ {
+			keep := true
+			if clientFilter && len(filters) > 0 {
+				for col, query := range filters {
+					if strings.TrimSpace(query) == "" {
+						continue
+					}
+					cell := cellTextOrig(orig, col)
+					match := false
+					if props.FilterMatcher != nil {
+						match = props.FilterMatcher(col, cell, query)
+					} else {
+						match = defaultDataGridFilterMatch(cell, query)
+					}
+					if !match {
+						keep = false
+						break
+					}
+				}
+			}
+			if keep {
+				out = append(out, orig)
+			}
+		}
+		if clientSort && len(sorts) > 0 {
+			sort.SliceStable(out, func(i, j int) bool {
+				aOrig, bOrig := out[i], out[j]
+				for _, d := range sorts {
+					if d.Column < 0 || d.Column >= colCount {
+						continue
+					}
+					a := cellTextOrig(aOrig, d.Column)
+					b := cellTextOrig(bOrig, d.Column)
+					cmp := 0
+					if props.SortComparator != nil {
+						cmp = props.SortComparator(d.Column, a, b)
+					} else {
+						cmp = defaultDataGridCompare(a, b)
+					}
+					if cmp == 0 {
+						continue
+					}
+					if d.Direction == DataGridSortDescending {
+						cmp = -cmp
+					}
+					return cmp < 0
+				}
+				return false
+			})
+		}
+		return out
+	}
+	viewRows = computeViewRows()
+	rowCount := len(viewRows)
+	viewIndexForOrig := func(orig int) int {
+		if orig < 0 {
+			return -1
+		}
+		for i, o := range viewRows {
+			if o == orig {
+				return i
+			}
+		}
+		return -1
 	}
 
 	rootStyle := wenyi.NewStyle().
@@ -839,17 +1366,20 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		roleStyle(Body1, p.Foreground2, fonts))
 	setElementDebugName(loadingLabel, debugChildName(debugRoot, "loading.text"))
 
+	selectedOrig := -1
 	selectedRow := -1
 	selectedCol := -1
-	if props.selectedRowSet && props.SelectedRow >= 0 && props.SelectedRow < rowCount {
-		selectedRow = props.SelectedRow
+	if props.selectedRowSet && props.SelectedRow >= 0 && props.SelectedRow < allRowCount {
+		selectedOrig = props.SelectedRow
+		selectedRow = viewIndexForOrig(selectedOrig)
 	}
 	if selectionMode == DataGridSelectionNone {
+		selectedOrig = -1
 		selectedRow = -1
 		selectedCol = -1
 	} else if selectionMode == DataGridSelectionRow {
 		selectedCol = -1
-	} else if selectedRow >= 0 {
+	} else if selectedOrig >= 0 {
 		selectedCol = props.SelectedCol
 		if props.selectedColSet && (selectedCol < 0 || selectedCol >= colCount) {
 			selectedCol = -1
@@ -910,6 +1440,10 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		ensureSlots         func(int)
 		createRowSlot       func(int) *dataGridRowSlot
 		setColumnWidth      func(int, float32, bool) bool
+		applyView           func(bool)
+		toggleSort          func(int) bool
+		setColumnFilter     func(int, string, bool) bool
+		clearAllFilters     func() bool
 	)
 
 	notifySelection = func() {
@@ -919,7 +1453,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	}
 
 	setSelection = func(row, col int, notify bool) bool {
-		if row < 0 || row >= rowCount {
+		if row < 0 || row >= rowCount || row >= len(viewRows) {
 			return false
 		}
 		if selectionMode == DataGridSelectionNone {
@@ -935,7 +1469,9 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			}
 			newCol = col
 		}
-		changed := row != selectedRow || newCol != selectedCol
+		orig := viewRows[row]
+		changed := orig != selectedOrig || newCol != selectedCol
+		selectedOrig = orig
 		selectedRow = row
 		selectedCol = newCol
 		if notify && changed {
@@ -974,10 +1510,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 					if avail < 1 {
 						avail = 1
 					}
-					text := ""
-					if c < len(rows[r]) {
-						text = rows[r][c]
-					}
+					text := viewCellText(r, c)
 					estW := estimateTextWidth(text, bodyFontSize)
 					lines := int(math.Ceil(float64(estW / avail)))
 					if lines < 1 {
@@ -1007,7 +1540,25 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		}
 		justify := dataGridAlignJustify(align)
 		textAlign := dataGridAlignText(align)
-		avail := widths[cell.col] - 2*metrics.CellPaddingH - 2
+		padLeft := metrics.CellPaddingH
+		padRight := metrics.CellPaddingH
+		if col.Filterable {
+			padRight += metrics.FilterButtonSize + 4
+		}
+		if col.Resizable {
+			padRight += metrics.ResizeHandleWidth
+		}
+		sortDir := DataGridSortNone
+		for _, d := range sorts {
+			if d.Column == cell.col {
+				sortDir = d.Direction
+				break
+			}
+		}
+		avail := widths[cell.col] - padLeft - padRight - 2
+		if col.Sortable {
+			avail -= metrics.SortIconSize + 4
+		}
 		if avail < 1 {
 			avail = 1
 		}
@@ -1018,7 +1569,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			Absolute().
 			Left(colOffsets[cell.col]).Top(0).
 			Width(widths[cell.col]).Height(headerH).
-			PaddingTRBL(0, metrics.CellPaddingH, 0, metrics.CellPaddingH).
+			PaddingTRBL(0, padRight, 0, padLeft).
 			Background(clearFill).
 			BorderWidth(1).
 			BorderColor(clearStroke).
@@ -1041,6 +1592,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(justify).
+			Gap(4).
 			WidthPercent(100).
 			FlexGrow(1).
 			FlexShrink(1))
@@ -1049,6 +1601,30 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		_ = cell.label.SetTextStyle(wenyi.NewTextStyle().
 			Size(bodyFontSize).LineHeight(lineH).Color(fg).
 			Align(textAlign).Wrap(false))
+		if cell.sort != nil && cell.sort.Valid() {
+			if col.Sortable && sortDir != DataGridSortNone {
+				iconName := IconChevronUp
+				if sortDir == DataGridSortDescending {
+					iconName = IconChevronDown
+				}
+				resolved := k.resolveIcon(iconName, fonts)
+				_ = cell.sort.SetStyle(wenyi.NewStyle().
+					Display(wenyi.DisplayBlock).
+					Width(metrics.SortIconSize).
+					Height(lineH).
+					FlexShrink(0))
+				_ = cell.sort.SetText(resolved.Text)
+				_ = cell.sort.SetTextStyle(wenyi.NewTextStyle().
+					Font(resolved.Font).
+					Size(metrics.SortIconSize).
+					LineHeight(lineH).
+					Color(fg).
+					Align(wenyi.TextAlignCenter))
+				_ = cell.sort.SetVisible(true)
+			} else {
+				_ = cell.sort.SetVisible(false)
+			}
+		}
 		if cell.handle != nil && cell.handle.Valid() {
 			_ = cell.handle.SetVisible(col.Resizable)
 		}
@@ -1056,7 +1632,53 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		if name == "" {
 			name = fmt.Sprintf("Column %d", cell.col+1)
 		}
-		_ = cell.btn.SetA11y(wenyi.A11yRoleButton, name, "Column header")
+		if cell.filterHolder != nil && cell.filterHolder.Valid() {
+			if col.Filterable {
+				fx := colOffsets[cell.col] + widths[cell.col] - metrics.ResizeHandleWidth - metrics.FilterButtonSize - 2
+				if fx < colOffsets[cell.col] {
+					fx = colOffsets[cell.col]
+				}
+				_ = cell.filterHolder.SetStyle(wenyi.NewStyle().
+					Display(wenyi.DisplayRow).
+					AlignItems(wenyi.AlignCenter).
+					JustifyContent(wenyi.JustifyCenter).
+					Absolute().
+					Left(fx).
+					Top((headerH - metrics.FilterButtonSize) * 0.5).
+					Width(metrics.FilterButtonSize).
+					Height(metrics.FilterButtonSize).
+					ZIndex(2))
+				_ = cell.filterHolder.SetVisible(true)
+				if cell.filterBtn != nil && cell.filterBtn.Valid() {
+					query := filters[cell.col]
+					desc := ""
+					if strings.TrimSpace(query) != "" {
+						desc = "Active filter: " + query
+					}
+					_ = cell.filterBtn.SetA11y(wenyi.A11yRoleButton, "Filter "+name, desc)
+					flags := uint32(0)
+					if cell.filterOpen {
+						flags |= wenyi.A11yFlagExpanded
+					}
+					setButtonA11yFlags(cell.filterBtn, flags, wenyi.A11yFlagExpanded)
+				}
+			} else {
+				_ = cell.filterHolder.SetVisible(false)
+			}
+		}
+		desc := "Column header"
+		if col.Sortable {
+			switch sortDir {
+			case DataGridSortAscending:
+				desc += ", sorted ascending"
+			case DataGridSortDescending:
+				desc += ", sorted descending"
+			}
+		}
+		if col.Filterable && strings.TrimSpace(filters[cell.col]) != "" {
+			desc += ", filtered"
+		}
+		_ = cell.btn.SetA11y(wenyi.A11yRoleButton, name, desc)
 		_ = cell.btn.SetFocusable(true)
 	}
 
@@ -1068,10 +1690,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		colIdx := cell.col
 		col := columns[colIdx]
 		rowH := rowHeights[rowIdx]
-		text := ""
-		if colIdx < len(rows[rowIdx]) {
-			text = rows[rowIdx][colIdx]
-		}
+		text := viewCellText(rowIdx, colIdx)
 		justify := dataGridAlignJustify(col.Align)
 		textAlign := dataGridAlignText(col.Align)
 		avail := widths[colIdx] - 2*metrics.CellPaddingH - 2
@@ -1278,6 +1897,12 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			_ = rowsHost.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayNone).WidthPercent(100).FlexShrink(0))
 			_ = rowsHost.SetVisible(false)
 		} else if rowCount == 0 {
+			msg := emptyText
+			if allRowCount > 0 && hasActiveFilters() {
+				msg = filteredEmptyText
+			}
+			_ = emptyLabel.SetText(msg)
+			_ = emptyState.SetA11y(wenyi.A11yRoleStatus, msg, "")
 			_ = emptyState.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).Padding(16).FlexShrink(0))
 			_ = emptyState.SetVisible(true)
 			_ = loadingState.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayNone).WidthPercent(100).Padding(16).FlexShrink(0))
@@ -1444,6 +2069,134 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		}
 	}
 
+	applyView = func(restoreFocus bool) {
+		oldSelectedRow := selectedRow
+		viewRows = computeViewRows()
+		rowCount = len(viewRows)
+		selectedRow = viewIndexForOrig(selectedOrig)
+		if rowCount == 0 {
+			focusRow = 0
+		} else {
+			if focusRow >= rowCount {
+				focusRow = rowCount - 1
+			}
+			if focusRow < 0 {
+				focusRow = 0
+			}
+			if selectedRow >= 0 && oldSelectedRow < 0 {
+				focusRow = selectedRow
+			}
+		}
+		if colCount == 0 {
+			focusCol = 0
+		} else {
+			if focusCol >= colCount {
+				focusCol = colCount - 1
+			}
+			if focusCol < 0 {
+				focusCol = 0
+			}
+		}
+		recomputeRowHeights()
+		updateHeaderCells()
+		updateWindow(false)
+		if restoreFocus && selectedRow >= 0 {
+			ensureRowVisible(selectedRow)
+			updateWindow(false)
+		}
+	}
+
+	toggleSort = func(col int) bool {
+		if col < 0 || col >= colCount || !columns[col].Sortable {
+			return false
+		}
+		idx := -1
+		for i, d := range sorts {
+			if d.Column == col {
+				idx = i
+				break
+			}
+		}
+		var next []DataGridSortDescriptor
+		if multiSort {
+			next = cloneDataGridSorts(sorts)
+			if idx >= 0 {
+				if next[idx].Direction == DataGridSortAscending {
+					next[idx].Direction = DataGridSortDescending
+				} else {
+					next = append(next[:idx], next[idx+1:]...)
+				}
+			} else {
+				next = append(next, DataGridSortDescriptor{Column: col, ColumnID: columns[col].ID, Direction: DataGridSortAscending})
+			}
+		} else {
+			if idx >= 0 && sorts[idx].Direction == DataGridSortAscending {
+				next = []DataGridSortDescriptor{{Column: col, ColumnID: columns[col].ID, Direction: DataGridSortDescending}}
+			} else if idx >= 0 && sorts[idx].Direction == DataGridSortDescending {
+				next = nil
+			} else {
+				next = []DataGridSortDescriptor{{Column: col, ColumnID: columns[col].ID, Direction: DataGridSortAscending}}
+			}
+		}
+		next = normalizeDataGridSorts(next, columns, multiSort)
+		if dataGridSortsEqual(sorts, next) {
+			return false
+		}
+		sorts = next
+		if props.OnSortChange != nil {
+			props.OnSortChange(cloneDataGridSorts(sorts))
+		}
+		if clientSort {
+			applyView(false)
+		} else {
+			updateHeaderCells()
+		}
+		return true
+	}
+
+	setColumnFilter = func(col int, query string, notify bool) bool {
+		if col < 0 || col >= colCount || !columns[col].Filterable {
+			return false
+		}
+		old := filters[col]
+		if old == query {
+			return false
+		}
+		if strings.TrimSpace(query) == "" {
+			delete(filters, col)
+		} else {
+			filters[col] = query
+		}
+		if cell := headerCells[col]; cell != nil {
+			if cell.filterInput != nil && cell.filterInput.Valid() && cell.filterInput.Text() != query {
+				_ = cell.filterInput.SetText(query)
+			}
+			applyHeaderCell(cell)
+		}
+		if clientFilter {
+			applyView(true)
+		} else {
+			updateStateViews()
+			updateWindow(false)
+		}
+		if notify && props.OnFilterChange != nil {
+			props.OnFilterChange(col, query)
+		}
+		return true
+	}
+
+	clearAllFilters = func() bool {
+		changed := false
+		for c := 0; c < colCount; c++ {
+			if _, ok := filters[c]; ok {
+				if setColumnFilter(c, "", true) {
+					changed = true
+				}
+			}
+		}
+		return changed
+	}
+
 	moveFocus = func(row, col int, selectFocus bool, focusElement bool) bool {
 		if row < 0 || row >= rowCount || col < 0 || col >= colCount {
 			return false
@@ -1596,8 +2349,11 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				}
 			}
 		}
-		if col.Sortable && props.OnHeaderClick != nil {
-			props.OnHeaderClick(cell.col)
+		if col.Sortable {
+			toggleSort(cell.col)
+			if props.OnHeaderClick != nil {
+				props.OnHeaderClick(cell.col)
+			}
 		}
 	}
 
@@ -1627,8 +2383,11 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				_ = headerCells[len(headerCells)-1].btn.Focus()
 			}
 		case 13, 32: // Enter/Space activate sortable header
-			if cell.col >= 0 && cell.col < colCount && columns[cell.col].Sortable && props.OnHeaderClick != nil {
-				props.OnHeaderClick(cell.col)
+			if cell.col >= 0 && cell.col < colCount && columns[cell.col].Sortable {
+				toggleSort(cell.col)
+				if props.OnHeaderClick != nil {
+					props.OnHeaderClick(cell.col)
+				}
 			}
 		}
 	}
@@ -1687,6 +2446,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(justify).
+			Gap(4).
 			WidthPercent(100).
 			FlexGrow(1).
 			FlexShrink(1))
@@ -1699,6 +2459,15 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).Width(avail).FlexShrink(1),
 			wenyi.NewTextStyle().Size(bodyFontSize).LineHeight(lineH).Color(p.Foreground2).Wrap(false))
 		setElementDebugName(labelEl, cellDebug+".label")
+		sortEl := wenyi.NewText(contentEl, "",
+			wenyi.NewStyle().Display(wenyi.DisplayNone).Width(metrics.SortIconSize).Height(lineH).FlexShrink(0),
+			wenyi.NewTextStyle().Size(metrics.SortIconSize).LineHeight(lineH).Color(p.Foreground2).Align(wenyi.TextAlignCenter))
+		setElementDebugName(sortEl, cellDebug+".sort")
+		_ = sortEl.SetA11y(wenyi.A11yRoleNone, "", "")
+		_ = sortEl.SetMany(map[wenyi.Property]wenyi.Value{
+			wenyi.PropA11yFlags: wenyi.UintValue(uint64(wenyi.A11yFlagHidden)),
+		})
+		_ = sortEl.SetVisible(false)
 		handle := wenyi.NewContainer(btn, wenyi.NewStyle().
 			Display(wenyi.DisplayBlock).
 			Absolute().
@@ -1713,7 +2482,65 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			wenyi.PropA11yFlags: wenyi.UintValue(uint64(wenyi.A11yFlagHidden)),
 		})
 		_ = handle.SetVisible(col.Resizable)
-		cell := &dataGridHeaderCell{col: c, btn: btn, content: contentEl, label: labelEl, handle: handle}
+		cell := &dataGridHeaderCell{col: c, btn: btn, content: contentEl, label: labelEl, sort: sortEl, handle: handle}
+		name := col.Header
+		if name == "" {
+			name = fmt.Sprintf("Column %d", c+1)
+		}
+		if col.Filterable {
+			holder := wenyi.NewContainer(header, wenyi.NewStyle().
+				Display(wenyi.DisplayRow).
+				AlignItems(wenyi.AlignCenter).
+				JustifyContent(wenyi.JustifyCenter).
+				Absolute().
+				Left(colOffsets[c]).Top(0).
+				Width(metrics.FilterButtonSize).Height(metrics.FilterButtonSize).
+				ZIndex(2))
+			setElementDebugName(holder, cellDebug+".filter")
+			filterBtn := k.IconButton(holder, IconFilter, ButtonSubtle, SizeSmall,
+				Width(metrics.FilterButtonSize), Height(metrics.FilterButtonSize),
+				DebugName(cellDebug+".filter.button"),
+				OnClick(func(*wenyi.Element) {
+					if cell.filterPopover == nil {
+						return
+					}
+					if cell.filterPopover.Open() {
+						_ = cell.filterPopover.Close()
+					} else {
+						_ = cell.filterPopover.Show()
+					}
+				}))
+			_ = filterBtn.SetA11y(wenyi.A11yRoleButton, "Filter "+name, "")
+			cell.filterHolder = holder
+			cell.filterBtn = filterBtn
+			filterPopover := k.Popover(root,
+				PopoverAnchor(filterBtn),
+				PopoverPlacement(PopoverBottom),
+				PopoverWidth(metrics.FilterPopupWidth),
+				PopoverLabel("Filter "+name),
+				PopoverContent(func(content *wenyi.Element) {
+					input := k.TextBox(content, filters[c],
+						Width(metrics.FilterPopupWidth-24),
+						Placeholder("Filter "+name),
+						DebugName(debugRoot+".filter["+itoa(c)+"].input"),
+						OnTextChange(func(v string) { setColumnFilter(c, v, true) }))
+					cell.filterInput = input
+					k.Button(content, "Clear", ButtonSubtle, SizeSmall,
+						DebugName(debugRoot+".filter["+itoa(c)+"].clear"),
+						OnClick(func(*wenyi.Element) {
+							setColumnFilter(c, "", true)
+							if cell.filterInput != nil && cell.filterInput.Valid() {
+								_ = cell.filterInput.SetText("")
+							}
+						}))
+				}),
+				PopoverOnOpenChange(func(open bool) {
+					cell.filterOpen = open
+					applyHeaderCell(cell)
+				}),
+				DebugName(debugRoot+".filter["+itoa(c)+"]"))
+			cell.filterPopover = filterPopover
+		}
 		headerCells[c] = cell
 		_, _ = btn.OnHoverChange(func(v bool) { handleHeaderHover(cell, v) })
 		_, _ = btn.OnPressedChange(func(v bool) { handleHeaderPress(cell, v) })
@@ -1764,7 +2591,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			selectedRowFn: func() int { return selectedRow },
 			selectedColFn: func() int { return selectedCol },
 			selectRowFn: func(row int) bool {
-				if row < 0 || row >= rowCount || selectionMode == DataGridSelectionNone {
+				if row < 0 || row >= rowCount || row >= len(viewRows) || selectionMode == DataGridSelectionNone {
 					return false
 				}
 				col := -1
@@ -1774,7 +2601,9 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 						col = 0
 					}
 				}
-				changed := row != selectedRow || col != selectedCol
+				orig := viewRows[row]
+				changed := orig != selectedOrig || col != selectedCol
+				selectedOrig = orig
 				selectedRow = row
 				selectedCol = col
 				focusRow = row
@@ -1789,10 +2618,12 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				return true
 			},
 			selectCellFn: func(row, col int) bool {
-				if row < 0 || row >= rowCount || col < 0 || col >= colCount || selectionMode == DataGridSelectionNone {
+				if row < 0 || row >= rowCount || row >= len(viewRows) || col < 0 || col >= colCount || selectionMode == DataGridSelectionNone {
 					return false
 				}
-				changed := row != selectedRow || col != selectedCol
+				orig := viewRows[row]
+				changed := orig != selectedOrig || col != selectedCol
+				selectedOrig = orig
 				selectedRow = row
 				selectedCol = col
 				focusRow = row
@@ -1805,9 +2636,10 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				return true
 			},
 			clearSelectionFn: func() bool {
-				if selectedRow < 0 && selectedCol < 0 {
+				if selectedOrig < 0 && selectedRow < 0 && selectedCol < 0 {
 					return false
 				}
+				selectedOrig = -1
 				selectedRow = -1
 				selectedCol = -1
 				notifySelection()
@@ -1854,6 +2686,75 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				}
 				ensureSlots(needed)
 				updateWindow(true)
+			},
+			sortsFn: func() []DataGridSortDescriptor { return cloneDataGridSorts(sorts) },
+			setSortsFn: func(next []DataGridSortDescriptor) bool {
+				norm := normalizeDataGridSorts(next, columns, multiSort)
+				if dataGridSortsEqual(sorts, norm) {
+					return false
+				}
+				sorts = norm
+				if props.OnSortChange != nil {
+					props.OnSortChange(cloneDataGridSorts(sorts))
+				}
+				if clientSort {
+					applyView(false)
+				} else {
+					updateHeaderCells()
+				}
+				return true
+			},
+			toggleSortFn: func(col int) bool { return toggleSort(col) },
+			clearSortFn: func() bool {
+				if len(sorts) == 0 {
+					return false
+				}
+				sorts = nil
+				if props.OnSortChange != nil {
+					props.OnSortChange(nil)
+				}
+				if clientSort {
+					applyView(false)
+				} else {
+					updateHeaderCells()
+				}
+				return true
+			},
+			filterFn: func(col int) string {
+				if col < 0 || col >= colCount {
+					return ""
+				}
+				return filters[col]
+			},
+			setFilterFn:   func(col int, query string) bool { return setColumnFilter(col, query, true) },
+			clearFilterFn: func(col int) bool { return setColumnFilter(col, "", true) },
+			clearFiltersFn: func() bool {
+				return clearAllFilters()
+			},
+			filterCountFn: func() int {
+				count := 0
+				for _, query := range filters {
+					if strings.TrimSpace(query) != "" {
+						count++
+					}
+				}
+				return count
+			},
+			totalRowCountFn: func() int { return allRowCount },
+			isFilteredFn:    func() bool { return hasActiveFilters() },
+			setRowsFn: func(rows ...[]string) bool {
+				allRows = cloneDataGridRows(rows)
+				allRowCount = len(allRows)
+				if selectedOrig >= allRowCount {
+					selectedOrig = -1
+					selectedRow = -1
+					selectedCol = -1
+				}
+				if focusRow >= allRowCount {
+					focusRow = 0
+				}
+				applyView(false)
+				return true
 			},
 		})
 	}

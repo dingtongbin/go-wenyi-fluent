@@ -1301,14 +1301,24 @@ interfaces):
 - DataGrid (`Kit.DataGrid` returns `*wenyi.Element`):
   `DataGridColumns(cols ...DataGridColumn)` where columns carry `ID`, `Header`,
   `Width`, `MinWidth`, `MaxWidth`, `Align`, `HeaderAlign`, `Wrap`, `Sortable`,
-  `Resizable`; `DataGridRows(rows ...[]string)`; `DataGridLabel(label)` (List
-  name default "Data grid"); `DataGridSelectionRow`/`DataGridSelectionCell`/
-  `DataGridSelectionNone` (implement `DataGridOption` directly; default row),
+  `Resizable`, `Filterable`; `DataGridRows(rows ...[]string)`;
+  `DataGridLabel(label)` (List name default "Data grid");
+  `DataGridSelectionRow`/`DataGridSelectionCell`/`DataGridSelectionNone`
+  (implement `DataGridOption` directly; default row),
   `DataGridSelectedRow(row)`, `DataGridSelectedCell(row, col)`,
   `DataGridRowHeight(px)`, `DataGridHeaderHeight(px)`, `DataGridLoading(bool)`,
-  `DataGridEmptyText(text)` ("No rows"), `DataGridLoadingText(text)`
-  ("Loading..."), `DataGridOnSelectionChange(func(row, col int))` /
-  `DataGridOnSelect`, `DataGridOnHeaderClick(func(col int))`,
+  `DataGridEmptyText(text)` ("No rows"), `DataGridFilteredEmptyText(text)`
+  ("No matching rows"), `DataGridLoadingText(text)` ("Loading..."),
+  `DataGridSorts(sorts ...DataGridSortDescriptor)` (asc/desc descriptors with
+  Column/ColumnID), `DataGridMultiSort(bool)`, `DataGridClientSort(bool)`
+  (default true; false keeps app-owned row order), `DataGridClientFilter(bool)`
+  (default true; false keeps app-owned rows), `DataGridSortComparator(func(col
+  int, a, b string) int)`, `DataGridFilterMatcher(func(col int, cell, query
+  string) bool)`, `DataGridFilter(col, query)` / `DataGridFilters(map[int]string)`,
+  `DataGridOnSortChange(func([]DataGridSortDescriptor))`,
+  `DataGridOnFilterChange(func(col int, query string))`,
+  `DataGridOnSelectionChange(func(row, col int))` / `DataGridOnSelect`,
+  `DataGridOnHeaderClick(func(col int))`,
   `DataGridOnColumnResize(func(col int, width float32))`,
   `DataGridOnCellActivate(func(row, col int))`,
   `DataGridControl(func(*DataGridController))`, shared `Width`, `Height`,
@@ -1318,10 +1328,20 @@ interfaces):
   (default min 48/40, max unlimited); non-wrapping cells render single-line
   with ellipsis, wrapping cells grow affected row heights via deterministic
   line estimation (base row height 32/28, header 36/32). The header row contains
-  focusable header Buttons (Enter/Space/pointer activates `Sortable` headers
-  and invokes `OnHeaderClick`) and Resizable pointer resize handles (drag
-  within min/max, `OnColumnResize`); the body uses a native vertical ScrollArea
-  with top/bottom spacers and a bounded virtual row-slot pool, rendering only
+  focusable header Buttons (Enter/Space/pointer cycles sort on `Sortable`
+  headers, invokes `OnHeaderClick`, and shows asc/desc chevron indicators) and
+  Resizable pointer resize handles (drag within min/max, `OnColumnResize`);
+  `Filterable` headers add a focusable filter button opening an anchored
+  Popover with a live TextBox and Clear button (filter button description
+  reports active query, header description reports filtered state). Single or
+  multi-column sorting uses stable client-side sorting with numeric/lexicographic
+  default comparison or a custom comparator, cycling asc -> desc -> none;
+  filtering uses case-insensitive substring containment or a custom matcher,
+  combines columns with AND and shows `FilteredEmptyText` when no rows match.
+  Selection is tracked by original row identity so opening/clearing filter
+  popovers and sorting preserve the selected row; filtered-out selections are
+  restored when filters clear. The body uses a native vertical ScrollArea with
+  top/bottom spacers and a bounded virtual row-slot pool, rendering only
   viewport rows and their cells for large datasets. Selection supports row or
   cell mode with roving single-Tab-stop cell focus, pointer selection,
   arrow/Home/End/Enter/Space grid navigation, selected row/cell fills, hover/
@@ -1330,12 +1350,15 @@ interfaces):
   empty rows show the empty text; toggling loading preserves selection. The
   controller exposes `SelectedRow`, `SelectedCol`, `SelectRow`, `SelectCell`,
   `ClearSelection`, `FocusedCell`, `FocusCell`, `ScrollToCell`, `ColumnWidth`,
-  `SetColumnWidth`, `RowCount`, `ColumnCount`, `RenderedRowCount`, `Loading`,
-  `SetLoading` and `Refresh`. The current wenyi core A11yRole enum has no
-  Grid/GridCell/ColumnHeader roles; the root uses List, body cells use ListItem
-  with Row/Column descriptions and Selected/ValueNow, and header cells use
-  Button roles until upstream adds grid roles. No theme or ambient state is
-  added; the 23-definition runtime table is unchanged.
+  `SetColumnWidth`, `RowCount`, `TotalRowCount`, `ColumnCount`,
+  `RenderedRowCount`, `Loading`, `SetLoading`, `Refresh`, `Sorts`, `SetSorts`,
+  `ToggleSort`, `ClearSort`, `Filter`, `SetFilter`, `ClearFilter`,
+  `ClearFilters`, `FilterCount`, `IsFiltered` and `SetRows`. The current wenyi
+  core A11yRole enum has no Grid/GridCell/ColumnHeader roles; the root uses
+  List, body cells use ListItem with Row/Column descriptions and
+  Selected/ValueNow, and header cells use Button roles until upstream adds grid
+  roles. No theme or ambient state is added; the 23-definition runtime table is
+  unchanged.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1698,11 +1721,15 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   is added; the 23-definition runtime table is unchanged.
 - DataGrid (`Kit.DataGrid` / `fluent.datagrid`) renders read-only tabular data
   with stable/clamped column widths, ellipsis or wrapped variable-height rows,
-  sortable-ready focusable headers, pointer-resizable columns, virtualized rows
-  in a native scrolling ScrollArea, row/cell selection with keyboard grid
-  navigation, empty/loading states, controller width/selection/focus/scroll
-  control and compact `DataGridMetrics`. No theme or ambient state is added;
-  the 23-definition runtime table is unchanged.
+  sortable/filterable focusable headers with asc/desc indicators and anchored
+  filter popovers, pointer-resizable columns, virtualized rows in a native
+  scrolling ScrollArea, row/cell selection with keyboard grid navigation,
+  stable single/multi-column client-side sorting with custom comparators,
+  AND-combined client-side filtering with custom matchers and filtered-empty
+  state, original-row selection preservation across sort/filter, empty/loading
+  states, controller width/selection/focus/scroll/sort/filter/rows control and
+  compact `DataGridMetrics`. No theme or ambient state is added; the
+  23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1976,6 +2003,15 @@ The test suite runs headless with the software renderer and covers:
   preservation across loading toggles, 2000-row bounded virtual row/cell
   materialization with ScrollToCell/FocusCell/native ScrollTo, compact
   metrics and registry value/pointer/nil options/debug names;
+- DataGrid sorting/filtering (`datagrid_sort_filter_test.go`): single-column
+  asc/desc/none header cycling with asc/desc indicator glyphs and sort
+  callbacks, stable equal-key sorting, numeric default comparison, multi-column
+  add/desc/remove descriptors, SetSorts by ColumnID/ClearSort/ToggleSort,
+  custom comparator, ClientSort(false) manual rows/SetRows, keyboard header
+  focus/arrow/Enter/Space sorting, filter button/popover/input/clear/Escape
+  focus restore, live filtering, AND-combined filters, filtered-empty state and
+  a11y, original-row selection preservation when filtered out and restored,
+  initial filter options, custom prefix matcher and ClientFilter(false);
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
