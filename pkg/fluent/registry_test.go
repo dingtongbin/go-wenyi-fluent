@@ -107,6 +107,9 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	})
 	create("fluent.compoundbutton", fluent.CompoundButtonProps{Label: "Primary", Secondary: "Secondary"})
 	create("fluent.hyperlinkbutton", fluent.HyperlinkButtonProps{Label: "Link"})
+	create("fluent.dropdown", fluent.DropdownProps{
+		Items: []fluent.DropdownItem{{Label: "One"}, {Label: "Two"}},
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

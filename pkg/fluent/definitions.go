@@ -19,7 +19,7 @@ func componentNames() []string {
 		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating", "tag",
 		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
 		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
-		"hyperlinkbutton",
+		"hyperlinkbutton", "dropdown",
 	}
 }
 
@@ -381,6 +381,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildHyperlinkButton(parent, props, fonts), nil
+		}),
+		mk("dropdown", "dropdown select", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[DropdownProps](ns, "dropdown", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildDropdown(parent, props, fonts), nil
 		}),
 	}
 }

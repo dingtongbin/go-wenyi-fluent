@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 44 namespaced scene-factory
+  UI and icon fonts into that App and registers the 45 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -435,6 +435,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.SplitButton(parent, label, opts...)` | `fluent.splitbutton` | `SplitButtonProps` |
 | `k.CompoundButton(parent, label, secondary, opts...)` | `fluent.compoundbutton` | `CompoundButtonProps` |
 | `k.HyperlinkButton(parent, label, opts...)` | `fluent.hyperlinkbutton` | `HyperlinkButtonProps` |
+| `k.Dropdown(parent, opts...)` | `fluent.dropdown` | `DropdownProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
@@ -522,6 +523,28 @@ interfaces):
     colors (ForegroundLink/Hover/Pressed, ForegroundDisabled when disabled),
     optional leading icon/loading arc and focus ring; width fits content by
     default.
+- Dropdown: `DropdownItems(items ...DropdownItem)` with
+  `DropdownItem{Label, Description, Icon, Disabled}`, `DropdownSelected(index)`
+  (zero-based; -1 shows the placeholder; `Kit.Dropdown` defaults to -1 while a
+  zero-valued registry `DropdownProps.Selected` selects the first option when
+  items exist), `DropdownPlaceholder(text)` (default "Select an option"),
+  `DropdownLabel(label)` (accessible trigger/list name default "Dropdown"),
+  `DropdownControlled(bool)`, `OnDropdownChange(func(index int))`,
+  `DropdownControl(func(*DropdownController))` (`Selected`, `SetSelected`,
+  `Count`, `Open`, `SetOpen`, `Close`), plus shared `Size`,
+  `Width`/`MinWidth`/`MaxWidth`/`Height`, `Grow()`, `Disabled()`, `Invalid()`
+  (PaletteRedBorder2 error border), `DebugName(name)` and compact density
+  support. The trigger is a native Button showing the selected option's
+  icon/label or the placeholder with a trailing chevron, Button role with
+  Expanded/Disabled flags and ValueNow; the popup is a scene-root absolute
+  List container with ListItem options (Selected/Disabled flags, icon,
+  description, trailing checkmark for the selected option), clamped/flipped
+  inside the window work area, height-limited with wheel/keyboard scrolling,
+  opened by pointer, Enter/Space, Down/Up or typeahead, navigated with
+  arrows/Home/End and typeahead, selected with Enter/Space/pointer, and closed
+  by Escape, Tab, trigger toggle, selection or outside click; focus returns to
+  the trigger on Escape/selection/controller close (outside click leaves focus
+  on the clicked control).
 - Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
   `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
   `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
@@ -962,6 +985,16 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   WinUI double focus ring, disabled/loading states, compact density and
   ContextMenu-backed anchored menus for MenuButton/SplitButton; the 23-definition
   runtime table is unchanged.
+- Dropdown (`Kit.Dropdown` / `fluent.dropdown`) uses the documented public
+  absolute-layout fallback until wenyi exposes a generic overlay primitive
+  (`dingtongbin/wenyi#55`): the option popup is a scene-root absolute List
+  container with ZIndex 1000, viewport-clamped/flipped placement and a
+  height-limited clipped list with wheel/keyboard scrolling. Closing from an
+  option/key callback hides the popup immediately and destroys it safely before
+  the next open; closing from trigger/controller destroys it immediately.
+  Options support disabled/icon/description content and ListItem a11y flags;
+  the trigger is a Button with Expanded/Disabled flags and ValueNow. No theme
+  or ambient state is added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1200,13 +1233,14 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 44 scene-factory components (including
-  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
-  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
-  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
-  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
-  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
-  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 45 scene-factory components (including
+  `fluent.dropdown`, `fluent.togglebutton`, `fluent.menubutton`,
+  `fluent.splitbutton`, `fluent.compoundbutton`, `fluent.hyperlinkbutton`,
+  `fluent.pagination`, `fluent.expander`, `fluent.accordion`,
+  `fluent.skeleton`, `fluent.avatar`, `fluent.presence`, `fluent.persona`,
+  `fluent.tag`, `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`,
+  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
+  `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1265,6 +1299,14 @@ The test suite runs headless with the software renderer and covers:
   link rest/hover/pressed/disabled colors, transparent fill, keyboard/focus
   and disabled state; compact heights, loading arcs, focus ring and registry
   props/rejection for all five;
+- Dropdown (`dropdown_test.go`): pointer/keyboard opening, List/ListItem a11y
+  roles/names/descriptions/Selected/Disabled flags and Expanded trigger flag,
+  arrow/Home/End navigation skipping disabled options, typeahead selection,
+  Enter/Space/pointer selection and change callbacks, Escape/outside-click/
+  trigger close with focus restoration, placeholder/disabled/invalid/compact
+  states, controlled mode and controller methods, popup horizontal clamping,
+  upward flip near the bottom, long-list height limiting/scroll and registry
+  props/rejection;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

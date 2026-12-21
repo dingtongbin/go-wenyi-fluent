@@ -6,6 +6,17 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Dropdown / Select component (issue #38): added `Kit.Dropdown` /
+  `fluent.dropdown` with `DropdownProps`/`DropdownOption`
+  (`DropdownItems` with `DropdownItem{Label, Description, Icon, Disabled}`,
+  `DropdownSelected`, `DropdownPlaceholder`, `DropdownLabel`,
+  `DropdownControlled`, `OnDropdownChange`, `DropdownControl`), trigger
+  placeholder/selected icon+label/chevron with Button role and Expanded/
+  Disabled/ValueNow a11y, scene-root absolute List/ListItem popup fallback
+  with viewport clamping/flipping and height-limited scrolling, pointer/
+  keyboard/typeahead selection, Escape/Tab/outside-click dismissal, focus
+  restoration, invalid/disabled/compact states and controller API. Added
+  headless tests and docs.
 - Button variants (issue #37): added `Kit.ToggleButton` /
   `fluent.togglebutton` (checked/indeterminate/three-state cycling, controller,
   change callbacks, Checked flag and ValueNow a11y, primary/secondary colors),
