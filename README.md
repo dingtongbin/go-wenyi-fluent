@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 61 namespaced scene-factory
+  UI and icon fonts into that App and registers the 62 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -485,6 +485,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Toast(parent, opts...)` | `fluent.toast` | `ToastProps` (alias of `NotificationManagerProps`) |
 | `k.Drawer(parent, opts...)` | `fluent.drawer` | `DrawerProps` |
 | `k.OverlayDrawer(parent, opts...)` | `fluent.overlaydrawer` | `OverlayDrawerProps` (alias of `DrawerProps`) |
+| `k.NavigationView(parent, opts...)` | `fluent.navigationview` | `NavigationViewProps` |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1124,6 +1125,42 @@ interfaces):
   the clicked control for backdrop dismissal. Call `Reposition()` after a
   programmatic window resize to recompute overlay position and inline/overlay
   width clamping.
+- NavigationView (`Kit.NavigationView` returns `*wenyi.Element`):
+  `NavigationViewGroups(groups ...NavigationViewGroup)` /
+  `NavigationViewItems(items ...NavigationViewItem)` (items carry `ID`,
+  `Label`, `A11yName`, `Icon`, `Disabled`; groups carry `Title`, `Items`),
+  `NavigationViewSelected(index)` (default 0, -1 none),
+  `NavigationViewSelectedID(id)`, `NavigationViewExpanded(bool)` (default
+  true), `NavigationViewAdaptive(bool)` (default true),
+  `NavigationViewBreakpoint(px)` (default 640), `NavigationViewTitle(title)`,
+  `NavigationViewLabel(label)` (Group/List name default "Navigation"),
+  `NavigationViewHeader(func(*wenyi.Element))` (header actions hidden in
+  compact mode), `NavigationViewFooter(func(*wenyi.Element))` (always
+  visible), `NavigationViewContent(func(*wenyi.Element))`,
+  `NavigationViewOnSelect(func(index int))`,
+  `NavigationViewOnExpandedChange(func(bool))`,
+  `NavigationViewControl(func(*NavigationViewController))` (`SelectedIndex`,
+  `SetSelected`, `Expanded`, `SetExpanded`, `Toggle`, `Refresh`,
+  `ItemCount`), `DebugName(name)` and `NavigationViewProps` for the registry.
+  The left pane uses `Background2` with a 1px right border and compact
+  `NavigationViewMetrics`: 280/240 expanded, 48/40 icon-only collapsed,
+  36/28 item rows, 40/32 header, 28/24 group headers and 32/28 toggle. Expanded
+  rows show a leading icon and label; collapsed rows hide labels, title, group
+  headers and header actions (no clipped labels) while keeping icons, selection
+  indicator and footer actions. Grouped items render inside a native scrolling
+  ScrollArea; selected rows use `SubtleBackgroundSelected` with a 3px brand
+  indicator; disabled rows are non-focusable/non-selectable with disabled ink
+  and a11y flags; hover/pressed/selected/focus states and WinUI focus rings are
+  applied. Roving single-Tab-stop focus moves and selects with Up/Down/Home/End
+  skipping disabled rows; Enter/Space/click select and invoke `OnSelect`.
+  Accessibility uses Group root, List items container named by title/label,
+  ListItem rows with Selected/Disabled flags and ValueNow 1/0, and Button
+  toggle with Expanded flag and Expand/Collapse names. Adaptive mode starts
+  collapsed below the breakpoint, restores on `Refresh()` after resizing wide,
+  re-collapses below the breakpoint, and explicit SetExpanded/Toggle overrides
+  adaptive collapse; expanded pane width clamps to the viewport. The content
+  host fills remaining width. No theme or ambient state is added; the
+  23-definition runtime table is unchanged.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1437,6 +1474,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   width bounds, header/body/footer slots and a scrolling body ScrollArea,
   close button, callbacks, controller and compact `DrawerMetrics`. No theme or
   ambient state is added; the 23-definition runtime table is unchanged.
+- NavigationView (`Kit.NavigationView` / `fluent.navigationview`) renders a
+  grouped left navigation pane with leading icons, brand selection indicator,
+  title, header/footer action slots, scrolling item ScrollArea, content host,
+  adaptive icon-only collapse below the breakpoint (or explicit collapse),
+  roving Up/Down/Home/End keyboard focus/selection, List/ListItem a11y
+  current/selected state, controller selection/expanded/refresh API and compact
+  `NavigationViewMetrics`. No theme or ambient state is added; the
+  23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1675,8 +1720,9 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 61 scene-factory components (including
-  `fluent.drawer`, `fluent.overlaydrawer`, `fluent.notificationmanager`,
+- registry creation for all 62 scene-factory components (including
+  `fluent.navigationview`, `fluent.drawer`, `fluent.overlaydrawer`,
+  `fluent.notificationmanager`,
   `fluent.toast`, `fluent.popover`, `fluent.flyout`, `fluent.commandbar`,
   `fluent.menubar`, `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
   `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
@@ -1858,6 +1904,15 @@ The test suite runs headless with the software renderer and covers:
   sizing with narrow/wide resize Reposition, overlay min/max/viewport width
   clamping with resize Reposition, side switching, OverlayDrawer alias, and
   compact DrawerMetrics/panel width/close button sizing;
+- NavigationView (`navigationview_test.go`): grouped items, icons, disabled
+  row skipping, selected brand indicator/background and a11y roles/flags/value,
+  pointer selection, roving Up/Down/Home/End keyboard selection, controller
+  selection/collapse/toggle, collapse/expand widths and hidden labels/title/
+  group headers/header actions with visible footer, toggle icon/name/Expanded
+  state, adaptive narrow/wide Refresh transitions and manual override,
+  viewport width clamping, compact density metrics/widths, scrolling item
+  ScrollArea with pinned footer, registry value/pointer/nil options and
+  deterministic debug names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

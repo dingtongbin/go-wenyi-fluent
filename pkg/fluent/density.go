@@ -382,5 +382,21 @@ func CompactMetrics() Metrics {
 		Elevation:       ShadowLevel16,
 		CloseSize:       28,
 	}
+	m.NavigationView = NavigationViewMetrics{
+		PaneWidth:         240,
+		CompactWidth:      40,
+		ItemHeight:        28,
+		ItemRadius:        RadiusMedium,
+		ItemPaddingH:      6,
+		IconSize:          16,
+		IconGap:           8,
+		PanePadding:       2,
+		HeaderHeight:      32,
+		GroupHeaderHeight: 24,
+		IndicatorWidth:    3,
+		IndicatorInset:    2,
+		ToggleSize:        28,
+		Breakpoint:        640,
+	}
 	return m
 }

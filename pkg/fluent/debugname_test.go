@@ -138,6 +138,13 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("toast", kit.Toast(col).Element())
 	add("drawer", kit.Drawer(col, fluent.DrawerTitle("Drawer")).Element())
 	add("overlaydrawer", kit.OverlayDrawer(col, fluent.DrawerTitle("Overlay")).Element())
+	add("navigationview", kit.NavigationView(col,
+		fluent.NavigationViewItems(
+			fluent.NavigationViewItem{Label: "Home", Icon: fluent.IconHome},
+			fluent.NavigationViewItem{Label: "Settings", Icon: fluent.IconSettings},
+		),
+		fluent.NavigationViewTitle("Navigation"),
+	))
 
 	wantRoots := map[string]string{
 		"text":                "fluent.text",
@@ -204,6 +211,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"toast":               "fluent.toast",
 		"drawer":              "fluent.drawer",
 		"overlaydrawer":       "fluent.overlaydrawer",
+		"navigationview":      "fluent.navigationview",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -291,6 +299,12 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.drawer.body", "fluent.drawer.body.content",
 		"fluent.overlaydrawer", "fluent.overlaydrawer.panel", "fluent.overlaydrawer.scrim",
 		"fluent.overlaydrawer.header", "fluent.overlaydrawer.body",
+		"fluent.navigationview", "fluent.navigationview.pane", "fluent.navigationview.pane.header",
+		"fluent.navigationview.pane.toggle", "fluent.navigationview.pane.title",
+		"fluent.navigationview.pane.scroll", "fluent.navigationview.pane.items",
+		"fluent.navigationview.item[0]", "fluent.navigationview.item[0].icon",
+		"fluent.navigationview.item[0].label", "fluent.navigationview.item[0].indicator",
+		"fluent.navigationview.content",
 	)
 
 	// The same tree committed again keeps identical debug names.
