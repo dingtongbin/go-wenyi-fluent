@@ -23,6 +23,7 @@ type Metrics struct {
 	Spinner  SpinnerMetrics
 	Badge    BadgeMetrics
 	Tag      TagMetrics
+	Avatar   AvatarMetrics
 	Card     CardMetrics
 	Tabs     TabsMetrics
 	Field    FieldMetrics
@@ -282,6 +283,60 @@ func (m TagMetrics) For(size Size) TagSize {
 	default:
 		return m.Medium
 	}
+}
+
+// AvatarMetrics defines Avatar and presence badge size ramps.
+type AvatarMetrics struct {
+	Small          float32
+	Medium         float32
+	Large          float32
+	PresenceSmall  float32
+	PresenceMedium float32
+	PresenceLarge  float32
+}
+
+// For returns the avatar diameter for a normalized Size.
+func (m AvatarMetrics) For(size Size) float32 {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		if m.Small > 0 {
+			return m.Small
+		}
+	case SizeLarge:
+		if m.Large > 0 {
+			return m.Large
+		}
+	default:
+		if m.Medium > 0 {
+			return m.Medium
+		}
+	}
+	if m.Medium > 0 {
+		return m.Medium
+	}
+	return 32
+}
+
+// PresenceFor returns the presence badge diameter for a normalized Size.
+func (m AvatarMetrics) PresenceFor(size Size) float32 {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		if m.PresenceSmall > 0 {
+			return m.PresenceSmall
+		}
+	case SizeLarge:
+		if m.PresenceLarge > 0 {
+			return m.PresenceLarge
+		}
+	default:
+		if m.PresenceMedium > 0 {
+			return m.PresenceMedium
+		}
+	}
+	if m.PresenceMedium > 0 {
+		return m.PresenceMedium
+	}
+	return 12
 }
 
 // CardSize is the geometry for Card at one size step.
@@ -607,6 +662,11 @@ func WinUIMetrics() Metrics {
 			Large:       TagSize{Height: 32, PaddingH: 12, IconSize: 20, Radius: RadiusMedium, Role: Body1},
 			IconGap:     SpacingXS,
 			BorderWidth: StrokeThin,
+		},
+
+		Avatar: AvatarMetrics{
+			Small: 24, Medium: 32, Large: 40,
+			PresenceSmall: 10, PresenceMedium: 12, PresenceLarge: 16,
 		},
 
 		Card: CardMetrics{

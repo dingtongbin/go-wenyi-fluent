@@ -228,6 +228,10 @@ func CompactMetrics() Metrics {
 		IconGap:     SpacingXXS,
 		BorderWidth: StrokeThin,
 	}
+	m.Avatar = AvatarMetrics{
+		Small: 20, Medium: 24, Large: 32,
+		PresenceSmall: 8, PresenceMedium: 10, PresenceLarge: 12,
+	}
 	m.Card = CardMetrics{
 		Small:            CardSize{Padding: SpacingSNudge, Radius: RadiusSmall},
 		Medium:           CardSize{Padding: SpacingS, Radius: RadiusMedium},

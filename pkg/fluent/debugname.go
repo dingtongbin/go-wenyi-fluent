@@ -40,6 +40,9 @@ func (o debugNameOption) applySearchBox(p *SearchBoxProps)     { p.DebugName = s
 func (o debugNameOption) applyNumberBox(p *NumberBoxProps)     { p.DebugName = string(o) }
 func (o debugNameOption) applyRating(p *RatingProps)           { p.DebugName = string(o) }
 func (o debugNameOption) applyTag(p *TagProps)                 { p.DebugName = string(o) }
+func (o debugNameOption) applyAvatar(p *AvatarProps)           { p.DebugName = string(o) }
+func (o debugNameOption) applyPresence(p *PresenceProps)       { p.DebugName = string(o) }
+func (o debugNameOption) applyPersona(p *PersonaProps)         { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption      = debugNameOption("")
@@ -74,6 +77,9 @@ var (
 	_ NumberBoxOption   = debugNameOption("")
 	_ RatingOption      = debugNameOption("")
 	_ TagOption         = debugNameOption("")
+	_ AvatarOption      = debugNameOption("")
+	_ PresenceOption    = debugNameOption("")
+	_ PersonaOption     = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Avatar, Persona and presence badge components (issue #68): added
+  `Kit.Avatar` / `fluent.avatar` (deterministic initials/fallback color,
+  cover-cropped texture image with fallback, sizes/shapes/colors/disabled),
+  `Kit.PresenceBadge` / `fluent.presence` (available/away/busy/offline colors,
+  ring/size/labels) and `Kit.Persona` / `fluent.persona` (avatar + primary/
+  secondary text + bottom-right presence overlay, compact/disabled/RTL).
+  Added `Metrics.Avatar` comfortable/compact ramps, headless tests and docs.
 - Tag / Chip component (issue #69): added `Kit.Tag` / `fluent.tag` with
   `TagProps`/`TagOption` (color families, sizes, leading icon, removable close
   action, toggle/selected state, disabled state, click/remove/change
