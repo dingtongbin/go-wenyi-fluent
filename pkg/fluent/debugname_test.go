@@ -174,6 +174,14 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		),
 		fluent.Height(140),
 	))
+	add("datagrid", kit.DataGrid(col,
+		fluent.DataGridColumns(
+			fluent.DataGridColumn{ID: "name", Header: "Name", Width: 160},
+			fluent.DataGridColumn{ID: "size", Header: "Size", Width: 80, Align: wenyi.AlignEnd},
+		),
+		fluent.DataGridRows([]string{"alpha.txt", "12 KB"}, []string{"beta.txt", "48 KB"}),
+		fluent.Height(120),
+	))
 
 	wantRoots := map[string]string{
 		"text":                "fluent.text",
@@ -245,6 +253,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"teachingtip":         "fluent.teachingtip",
 		"coachmark":           "fluent.coachmark",
 		"treeview":            "fluent.treeview",
+		"datagrid":            "fluent.datagrid",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -357,6 +366,11 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.treeview.row[0]", "fluent.treeview.row[0].content", "fluent.treeview.row[0].chevron",
 		"fluent.treeview.row[0].icon", "fluent.treeview.row[0].label",
 		"fluent.treeview.row[1]", "fluent.treeview.row[1].badge", "fluent.treeview.row[1].badge.text",
+		"fluent.datagrid", "fluent.datagrid.header", "fluent.datagrid.header.cell[0]",
+		"fluent.datagrid.header.cell[0].label", "fluent.datagrid.scroll", "fluent.datagrid.content",
+		"fluent.datagrid.spacer.top", "fluent.datagrid.rows", "fluent.datagrid.spacer.bottom",
+		"fluent.datagrid.row[0]", "fluent.datagrid.row[0].cell[0]",
+		"fluent.datagrid.row[0].cell[0].label", "fluent.datagrid.empty", "fluent.datagrid.loading",
 	)
 
 	// The same tree committed again keeps identical debug names.

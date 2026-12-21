@@ -43,6 +43,7 @@ type Metrics struct {
 	Breadcrumb     BreadcrumbMetrics
 	TeachingTip    TeachingTipMetrics
 	TreeView       TreeViewMetrics
+	DataGrid       DataGridMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -674,6 +675,22 @@ type TreeViewMetrics struct {
 	DefaultHeight float32
 }
 
+// DataGridMetrics defines DataGrid header/row heights, column width bounds,
+// cell padding, resize handle and default viewport geometry.
+type DataGridMetrics struct {
+	RowHeight          float32
+	HeaderHeight       float32
+	DefaultColumnWidth float32
+	MinColumnWidth     float32
+	MaxColumnWidth     float32
+	CellPaddingH       float32
+	CellPaddingV       float32
+	DefaultHeight      float32
+	BorderWidth        float32
+	Radius             float32
+	ResizeHandleWidth  float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -1071,6 +1088,20 @@ func WinUIMetrics() Metrics {
 			Radius:        4,
 			BorderWidth:   StrokeThin,
 			DefaultHeight: 240,
+		},
+
+		DataGrid: DataGridMetrics{
+			RowHeight:          32,
+			HeaderHeight:       36,
+			DefaultColumnWidth: 140,
+			MinColumnWidth:     48,
+			MaxColumnWidth:     0,
+			CellPaddingH:       8,
+			CellPaddingV:       4,
+			DefaultHeight:      240,
+			BorderWidth:        StrokeThin,
+			Radius:             4,
+			ResizeHandleWidth:  6,
 		},
 	}
 }
