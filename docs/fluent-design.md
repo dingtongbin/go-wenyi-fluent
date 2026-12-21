@@ -216,21 +216,31 @@ default font (`Font(0)`), so the kit still works without Segoe UI. The gallery
 does not bundle Microsoft font binaries.
 
 Icons use the Windows system icon fonts, loaded per App during `Install` in
-preference order:
+preference order, with an original bundled vector subset as the deterministic
+non-font fallback:
 
-| Tier | File | Rendering |
+| Tier | File / asset | Rendering |
 | --- | --- | --- |
 | Segoe Fluent Icons (Windows 11) | `SegoeIcons.ttf` | Official PUA code points from the Microsoft Segoe Fluent Icons glyph table |
 | Segoe MDL2 Assets (Windows 10) | `segmdl2.ttf` | Same PUA code points for the listed icons |
-| Segoe UI Symbol | `seguisym.ttf` | Unicode symbol fallback (`+`, `✎`, `…`, `↻`, `✓`, `✕`, …) |
-| None available | — | Deterministic Unicode symbol with the label font; checkbox check/mixed marks fall back to vector drawing |
+| Bundled original vector subset (default when no PUA icon font loads, or when `IconSet.UseVectors` is true) | `IconSet.Vectors` (`bundled_icons.go`) | Original Apache-2.0 24×24 polyline/fill geometry rendered on a paint-only Canvas in the resolved color at any size |
+| Segoe UI Symbol | `seguisym.ttf` | Unicode symbol fallback when vector geometry is missing/disabled |
+| Missing vector / unknown glyph | — | Deterministic Unicode symbol with the label font; checkbox check/mixed marks fall back to vector drawing |
 
-No icon font binary is bundled. `IconName` constants (`IconAdd`, `IconEdit`,
-`IconDelete`, `IconMore`, `IconRefresh`, `IconDismiss`, `IconInfo`,
-`IconWarning`, `IconError`, `IconSettings`, `IconSearch`, `IconChevronDown`, …)
-and legacy symbols (`"＋"`, `"✎"`, `"⋯"`, `"↻"`, `"◐"`, `"✕"`, `"⌫"`) resolve
-through the Kit's explicit `IconSet`; arbitrary literal text still renders with
-the label font.
+No icon font binary and no third-party icon asset is bundled. The bundled
+vector subset (`pkg/fluent/bundled_icons.go`) is original geometry authored for
+this repository under Apache-2.0; see `NOTICE`. Apps can override or extend the
+provider per Kit through `Design.Icons.Vectors` (canonical normalized name →
+`IconVector` paths in a 24×24 view box), set `Design.Icons.UseVectors = true`
+to force host-independent vector rendering, or assign a non-nil empty
+`Vectors` map to disable bundled vectors and keep deterministic symbol text.
+`IconName` constants (`IconAdd`, `IconEdit`, `IconDelete`, `IconMore`,
+`IconRefresh`, `IconDismiss`, `IconInfo`, `IconWarning`, `IconError`,
+`IconSettings`, `IconSearch`, `IconChevronDown`, …) and legacy symbols
+(`"＋"`, `"✎"`, `"⋯"`, `"↻"`, `"◐"`, `"✕"`, `"⌫"`) resolve through the Kit's
+explicit `IconSet`; arbitrary literal text still renders with the label font.
+`ResolvedIconText`/`ResolvedIconVariant` remain diagnostic helpers reporting
+the deterministic text symbol fallback for an icon name.
 
 ## 3. Design-system mechanism and component implementation
 
@@ -525,16 +535,22 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    contrast is lost. The official line heights are kept so the core's
    ascent/descent-centering emits optically centered single-line labels,
    inputs, tabs and composed icon rows.
-9. **Windows system icon fonts.** No icon font is bundled. During `Install`
-   the kit loads the first available file from `SegoeIcons.ttf` (Segoe Fluent
-   Icons), `segmdl2.ttf` (Segoe MDL2 Assets) and `seguisym.ttf` (Segoe UI
-   Symbol) into the App and renders canonical `IconName` mappings, legacy
-   symbols and PUA code points with that face. Icon+label Buttons/Tabs,
-   IconButtons, Badge and InfoBar icons use separate icon-font text nodes, and
-   checkbox marks use the icon font glyph where available. When no icon font is
-   available, named icons deterministically use the Unicode fallback symbols
-   with the label font and checkbox marks use vector drawing. Arbitrary literal
-   text passed to `Icon(...)` keeps using the label font.
+9. **Windows system icon fonts and bundled vector fallback.** No icon font is
+   bundled. During `Install` the kit loads the first available file from
+   `SegoeIcons.ttf` (Segoe Fluent Icons), `segmdl2.ttf` (Segoe MDL2 Assets) and
+   `seguisym.ttf` (Segoe UI Symbol) into the App. When a PUA icon font loads and
+   `Design.Icons.UseVectors` is false, canonical `IconName` mappings and PUA
+   code points render with that face. When no PUA icon font is available (for
+   example non-Windows hosts or a missing font directory), or `UseVectors` is
+   true, icons resolve to the original bundled Apache-2.0 vector subset in
+   `Design.Icons.Vectors` and render on a paint-only Canvas in the resolved
+   color at the requested size, independent of host fonts; a name missing from
+   the vector map (or a non-nil empty vector map) falls back to the
+   deterministic Unicode symbol with the label font. Apps can replace the
+   provider per Kit through `Design.Icons` glyphs/symbols/vectors. Icon+label
+   Buttons/Tabs, IconButtons, Badges, InfoBars, standalone Icons and checkbox
+   marks all use this mechanism; arbitrary literal text passed to `Icon(...)`
+   keeps using the label font.
 10. **Native Modal has no built-in scrim or action buttons.** The kit composes
    a scrim Container (`colorBackgroundOverlay`, z-index 38) under the native
    Modal (z-index 40) and toggles the scrim from native opened/closed lifecycle
@@ -783,6 +799,14 @@ comfortable default metrics, the complete compact metrics recipe, derived
 Design/Kit isolation, and headless geometry/pixel coverage for buttons, inputs,
 selection controls, tabs, list rows, badges, cards and dialogs in both
 densities.
+
+`bundled_icons_test.go` verifies the bundled original vector icon subset:
+complete coverage of every default canonical icon, cloned vector point storage,
+host-font-free rendering at 16/20/24 sizes in light/dark palettes across
+standalone Icon, Button, IconButton, Tabs, Badge and InfoBar with semantic
+pixel colors, forced host-independent `UseVectors` mode, custom
+`Design.Icons.Vectors` override and deterministic symbol text fallback for
+missing/disabled vector maps.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

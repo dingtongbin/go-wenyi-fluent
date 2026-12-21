@@ -157,6 +157,9 @@ func TestIconVariantsFallbackAndCustomDesign(t *testing.T) {
 		t.Errorf("filled add fallback = %q, want +", got)
 	}
 
+	// Without an icon font the default bundled vector provider renders the
+	// icons as original vector assets (no Unicode symbol text nodes); the
+	// diagnostic ResolvedIconVariant still reports deterministic symbols.
 	p := kit.Palette()
 	win := newTestWindow(t, app, 420, 240)
 	root := resetRoot(t, win, p.Background2)
@@ -165,33 +168,87 @@ func TestIconVariantsFallbackAndCustomDesign(t *testing.T) {
 	filled := kit.Icon(col, fluent.IconFavoriteStar, fluent.IconFilled(), fluent.DebugName("icon.star.filled"))
 	fallback := kit.Icon(col, fluent.IconAdd, fluent.IconFilled(), fluent.DebugName("icon.add.filled"))
 	commit(t, win)
-	tree := readTree(t, win)
-	if got := dumpNodeByDebugName(t, tree, "icon.star.regular")["text"]; got != "☆" {
-		t.Errorf("regular star text = %v, want ☆", got)
+	snap, err := win.TreeSnapshot()
+	if err != nil {
+		t.Fatalf("TreeSnapshot: %v", err)
 	}
-	if got := dumpNodeByDebugName(t, tree, "icon.star.filled")["text"]; got != "★" {
-		t.Errorf("filled star text = %v, want ★", got)
+	for _, name := range []string{"icon.star.regular", "icon.star.filled", "icon.add.filled"} {
+		node := snap.FindByDebugName(name)
+		if node == nil {
+			t.Fatalf("%s icon node missing", name)
+		}
+		if node.Kind != "container" || len(node.Children) == 0 || node.Children[0].Kind != "canvas" {
+			t.Errorf("%s = kind:%q children:%d, want container with canvas child", name, node.Kind, len(node.Children))
+		}
 	}
-	if got := dumpNodeByDebugName(t, tree, "icon.add.filled")["text"]; got != "+" {
-		t.Errorf("filled add text = %v, want +", got)
+	// Regular and filled vector geometry differ for the star while a name
+	// without a distinct filled vector reuses its regular geometry.
+	reg := kit.Design().Icons.Vectors["favoritestar"]
+	fill := kit.Design().Icons.Vectors["favoritestarfill"]
+	if len(reg.Paths) == 0 || len(fill.Paths) == 0 || reg.Paths[0].Fill || !fill.Paths[0].Fill {
+		t.Errorf("star vectors regular/filled fill flags = %v/%v, want false/true", reg.Paths, fill.Paths)
+	}
+	if len(kit.Design().Icons.Vectors["add"].Paths) == 0 {
+		t.Errorf("add vector missing for filled fallback")
 	}
 	_ = regular
 	_ = filled
 	_ = fallback
 
-	// Custom icon glyphs/symbols supplied through the Kit Design are honored.
+	// Custom icon glyphs/symbols/vectors supplied through the Kit Design are
+	// honored. A canonical name without a vector falls back to its
+	// deterministic symbol text, and a non-nil empty vector map disables the
+	// bundled vectors.
 	customDesign := fluent.WinUIDesign(fluent.LightPalette())
 	customDesign.Icons.Files = []string{"missing-icon-font.ttf"}
 	customDesign.Icons.Glyphs["acmelogo"] = 0xE700
 	customDesign.Icons.Symbols["acmelogo"] = "A"
 	customDesign.Icons.FilledGlyphs["acmelogo"] = 0xE701
 	customDesign.Icons.FilledSymbols["acmelogo"] = "★"
+	customDesign.Icons.Vectors["acmelogo"] = fluent.IconVector{Paths: []fluent.IconVectorPath{
+		{Points: []float32{4, 4, 20, 20}},
+	}}
 	customKit := fluent.New(fluent.WithDesign(customDesign))
 	if got := customKit.ResolvedIconText("acme-logo"); got != "A" {
 		t.Errorf("custom regular symbol = %q, want A", got)
 	}
 	if got := customKit.ResolvedIconVariant("acme-logo", fluent.IconVariantFilled); got != "★" {
 		t.Errorf("custom filled symbol = %q, want ★", got)
+	}
+	customWin := newTestWindow(t, app, 420, 240)
+	customRoot := resetRoot(t, customWin, p.Background2)
+	customRow := customKit.Row(customRoot, fluent.Padding(8), fluent.Gap(8))
+	customIcon := customKit.Icon(customRow, "acme-logo", fluent.DebugName("custom.vector"))
+	missingDesign := fluent.WinUIDesign(fluent.LightPalette())
+	missingDesign.Icons.Files = []string{"missing-icon-font.ttf"}
+	missingDesign.Icons.Symbols["missingglyph"] = "M"
+	missingDesign.Icons.Glyphs["missingglyph"] = 0xE7FF
+	missingDesign.Icons.Vectors = map[string]fluent.IconVector{}
+	missingKit := fluent.New(fluent.WithDesign(missingDesign))
+	missingIcon := missingKit.Icon(customRow, "missingglyph", fluent.DebugName("missing.vector"))
+	disabledIcon := missingKit.Icon(customRow, fluent.IconAdd, fluent.DebugName("symbol.fallback"))
+	commit(t, customWin)
+	if r := layoutOf(t, customIcon); r.W != 20 || r.H != 20 {
+		t.Errorf("custom vector icon layout = %+v, want 20x20", r)
+	}
+	if r := layoutOf(t, missingIcon); r.W != 20 || r.H != 20 {
+		t.Errorf("missing vector fallback layout = %+v, want 20x20", r)
+	}
+	if r := layoutOf(t, disabledIcon); r.W != 20 || r.H != 20 {
+		t.Errorf("symbol fallback layout = %+v, want 20x20", r)
+	}
+	missingSnap, err := customWin.TreeSnapshot()
+	if err != nil {
+		t.Fatalf("custom TreeSnapshot: %v", err)
+	}
+	if n := missingSnap.FindByDebugName("missing.vector"); n == nil || n.Kind != "text" || n.Text != "M" {
+		t.Errorf("missing vector fallback = %+v, want text M", n)
+	}
+	if n := missingSnap.FindByDebugName("symbol.fallback"); n == nil || n.Kind != "text" || n.Text != "+" {
+		t.Errorf("disabled bundled vector fallback = %+v, want text +", n)
+	}
+	if n := missingSnap.FindByDebugName("custom.vector"); n == nil || n.Kind != "container" {
+		t.Errorf("custom vector node = %+v, want container", n)
 	}
 }
 

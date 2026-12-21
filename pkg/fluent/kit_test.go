@@ -171,8 +171,12 @@ func TestFontVariantsLoadedFromSystemFonts(t *testing.T) {
 		t.Fatalf("fallback-font button height = %v", layoutOf(t, btn).H)
 	}
 	tree := readTree(t, win)
-	if !tree.hasText("+") || !tree.hasText("No fonts") {
-		t.Errorf("fallback icon+label button did not render deterministic symbol and label")
+	if !tree.hasText("No fonts") {
+		t.Errorf("fallback icon+label button did not render label")
+	}
+	requireDebugNames(t, tree, "fallback.button.icon")
+	if tree.hasText("+") {
+		t.Errorf("fallback icon unexpectedly used Unicode symbol text instead of bundled vector")
 	}
 }
 

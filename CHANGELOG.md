@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Bundled icon vector asset set and deterministic fallback (issue #28): added
+  an original Apache-2.0 Fluent-style vector subset in `bundled_icons.go`
+  covering every default canonical icon (`IconSet.Vectors`), rendered on
+  paint-only Canvas nodes when no PUA system icon font is loaded or when
+  `IconSet.UseVectors` is true, across standalone Icon, Button, IconButton,
+  Tabs, Badge and InfoBar. Apps can override glyphs/symbols/vectors per Kit
+  through `Design.Icons`; missing vectors or a non-nil empty vector map fall
+  back to deterministic Unicode symbol text. Added NOTICE attribution, docs,
+  and light/dark 16/20/24/missing-glyph/non-Windows tests.
 - Honor the public core's authoritative explicit Button gap (wenyi issue #44):
   composed icon+label Buttons and Tabs now use the recipe leading padding
   directly without subtracting a fixed 6px core gap, keeping labels, icons and

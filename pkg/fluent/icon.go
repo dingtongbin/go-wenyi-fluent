@@ -212,7 +212,6 @@ func (k *Kit) buildIcon(parent *wenyi.Element, props IconProps, fonts *runtimeFo
 	if variant == "" {
 		variant = IconVariantRegular
 	}
-	resolved := k.resolveIconVariant(props.Icon, variant, fonts)
 	color := k.iconColor(props.Role, props.Disabled, props.Color)
 	style := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
@@ -223,14 +222,8 @@ func (k *Kit) buildIcon(parent *wenyi.Element, props IconProps, fonts *runtimeFo
 		// Mirror around the square box center: x' = size - x.
 		style = style.Transform(-1, 0, 0, 1, size, 0)
 	}
-	ts := wenyi.NewTextStyle().
-		Font(resolved.Font).
-		Size(size).
-		LineHeight(size).
-		Color(color).
-		Align(wenyi.TextAlignCenter)
-	el := wenyi.NewText(parent, resolved.Text, style, ts)
-	setElementDebugName(el, debugRoot)
+	node := k.newIconElement(parent, props.Icon, variant, size, size, color, style, fonts, debugRoot)
+	el := node.Element()
 	if props.Disabled {
 		_ = el.SetEnabled(false)
 	}

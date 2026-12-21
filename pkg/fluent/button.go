@@ -99,11 +99,12 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	if hasIcon {
 		resolved = k.resolveIcon(icon, fonts)
 	}
+	vectorOnly := hasIcon && props.Label == "" && resolved.UseVector
 	composed := hasIcon && props.Label != ""
 	// The core always centers the native Button label slot. A plain label with
 	// AlignStart therefore uses the same growing content row as composed
 	// icon+label buttons so the text can align to the leading recipe padding.
-	contentRow := composed || (props.AlignStart && props.Label != "" && !hasIcon)
+	contentRow := composed || vectorOnly || (props.AlignStart && props.Label != "" && !hasIcon)
 	nativeLabel := props.Label
 	if contentRow {
 		nativeLabel = ""
@@ -164,6 +165,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	_ = el.SetTextStyle(nativeStyle)
 
 	var contentIcon, contentLabel *wenyi.Element
+	var iconNode *iconElement
 	if contentRow {
 		contentStyle := wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
@@ -182,15 +184,22 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		content := wenyi.NewRow(el, contentStyle)
 		setElementDebugName(content, debugChildName(debugRoot, "content"))
 		if hasIcon {
-			contentIcon = wenyi.NewText(content, resolved.Text,
-				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
-				iconStyle(initialColor))
-			setElementDebugName(contentIcon, debugChildName(debugRoot, "icon"))
+			if resolved.UseVector {
+				iconNode = k.newIconElement(content, icon, IconVariantRegular, recipe.IconSize, lineHeight, initialColor,
+					wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), fonts, debugChildName(debugRoot, "icon"))
+			} else {
+				contentIcon = wenyi.NewText(content, resolved.Text,
+					wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+					iconStyle(initialColor))
+				setElementDebugName(contentIcon, debugChildName(debugRoot, "icon"))
+			}
 		}
-		contentLabel = wenyi.NewText(content, props.Label,
-			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
-			textStyle)
-		setElementDebugName(contentLabel, debugChildName(debugRoot, "label"))
+		if props.Label != "" {
+			contentLabel = wenyi.NewText(content, props.Label,
+				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+				textStyle)
+			setElementDebugName(contentLabel, debugChildName(debugRoot, "label"))
+		}
 	}
 
 	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
@@ -216,10 +225,15 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		case hover:
 			color = colors.Hover.Foreground
 		}
-		if contentLabel != nil {
-			_ = contentLabel.SetTextStyle(roleStyle(recipe.Role, color, fonts))
+		if contentRow {
+			if contentLabel != nil {
+				_ = contentLabel.SetTextStyle(roleStyle(recipe.Role, color, fonts))
+			}
 			if contentIcon != nil {
 				_ = contentIcon.SetTextStyle(iconStyle(color))
+			}
+			if iconNode != nil {
+				iconNode.SetColor(color)
 			}
 			_ = el.SetTextStyle(roleStyle(recipe.Role, color, fonts))
 			return
@@ -276,10 +290,25 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 	if props.Grow {
 		base = base.FlexGrow(1)
 	}
-	ts := iconStyle(initialColor)
-	el := wenyi.NewButton(parent, resolved.Text, base, ts)
+	var ts wenyi.TextStyle
+	nativeLabel := resolved.Text
+	if resolved.UseVector {
+		nativeLabel = ""
+		ts = roleStyle(recipe.Role, initialColor, fonts)
+	} else {
+		ts = iconStyle(initialColor)
+	}
+	el := wenyi.NewButton(parent, nativeLabel, base, ts)
 	setElementDebugName(el, debugRoot)
 	_ = el.SetTextStyle(ts)
+	var iconNode *iconElement
+	if resolved.UseVector {
+		// The explicit style gap is zero, so the icon canvas centers directly
+		// in the square button without core-gap compensation.
+		iconNode = k.newIconElement(el, props.Label, IconVariantRegular, recipe.IconSize, lineHeight, initialColor,
+			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+			fonts, debugChildName(debugRoot, "icon"))
+	}
 	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
 	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
@@ -299,6 +328,10 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 			color = colors.Pressed.Foreground
 		case hover:
 			color = colors.Hover.Foreground
+		}
+		if iconNode != nil {
+			iconNode.SetColor(color)
+			return
 		}
 		_ = el.SetTextStyle(iconStyle(color))
 	}

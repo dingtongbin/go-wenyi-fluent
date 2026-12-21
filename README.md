@@ -32,11 +32,15 @@ public-ABI fidelity notes are recorded in
   (`ButtonRecipe`, `InputRecipe`, `TabRecipe`, `ChoiceRecipe`,
   `SwitchRecipe`). Same-size Buttons, TextBoxes, Checkboxes, Radios, Switches
   and Sliders share the exact 24/32/40px height ramp.
-- **Real Windows system icon glyphs.** Icons resolve to Segoe Fluent Icons
-  (`SegoeIcons.ttf`, Windows 11), Segoe MDL2 Assets (`segmdl2.ttf`), or Segoe
-  UI Symbol (`seguisym.ttf`) when available; no Microsoft font binary is
-  bundled. When no icon font exists, icons fall back deterministically to
-  Unicode symbols, and checkbox marks fall back to vector drawing.
+- **Real Windows system icon glyphs with a bundled vector fallback.** Icons
+  resolve to Segoe Fluent Icons (`SegoeIcons.ttf`, Windows 11) or Segoe MDL2
+  Assets (`segmdl2.ttf`) when available; no Microsoft font binary is bundled.
+  When no PUA icon font loads (or `Design.Icons.UseVectors` is set), named
+  icons render an original Apache-2.0 bundled vector subset through
+  `Design.Icons.Vectors` on a paint-only Canvas at the requested size/color;
+  missing glyphs and disabled vector maps fall back deterministically to
+  Unicode symbols, and checkbox marks fall back to vector drawing. Apps can
+  override the vector/glyph/symbol provider per Kit through `Design.Icons`.
 - **Typography.** Regular text prefers Segoe UI Variable (`SegUIVar.ttf`) with
   static Segoe UI (`segoeui.ttf`, `seguisb.ttf`, `segoeuib.ttf`) as the
   weight/fallback chain; official Fluent line heights are preserved so text and
@@ -113,8 +117,11 @@ notes).
   `App.LoadFontFile`. Icons try `SegoeIcons.ttf` (Segoe Fluent Icons), then
   `segmdl2.ttf` (Segoe MDL2 Assets), then `seguisym.ttf` (Segoe UI Symbol).
   Missing files are skipped: text degrades to the next face or wenyi's default
-  font, and icons degrade to deterministic Unicode symbols / vector checkbox
-  marks. No Microsoft font binaries are committed to this repository.
+  font, and icons render the bundled original vector subset on a Canvas (with
+  deterministic Unicode symbols only for missing vector geometry) / vector
+  checkbox marks. No Microsoft font binaries or third-party icon assets are
+  committed to this repository; the bundled vector subset is original
+  Apache-2.0 work (see `NOTICE`).
 
 ## Installation and usage
 
@@ -254,8 +261,13 @@ kit := fluent.New(fluent.WithDesign(design))
   `IconEdit`, `IconDelete`, `IconMore`, `IconRefresh`, `IconDismiss`,
   `IconInfo`, `IconWarning`, `IconError`, `IconSettings`, `IconSearch`,
   `IconChevronDown`) to official Segoe Fluent Icons code points with
-  deterministic symbol fallbacks. `Icon(...)` also accepts legacy symbols
-  (`"＋"`, `"✎"`, `"⋯"`, `"↻"`, `"◐"`, `"✕"`, `"⌫"`) and literal text.
+  deterministic symbol fallbacks, and to the original bundled vector subset in
+  `Vectors` (24×24 `IconVector` polyline/fill paths) used when no PUA icon font
+  loads or `UseVectors` is true. Apps can replace or extend `Glyphs`,
+  `FilledGlyphs`, `Symbols`, `FilledSymbols` and `Vectors` per Kit through
+  `Design.Icons`; a non-nil empty `Vectors` map disables bundled vectors.
+  `Icon(...)` also accepts legacy symbols (`"＋"`, `"✎"`, `"⋯"`, `"↻"`, `"◐"`,
+  `"✕"`, `"⌫"`) and literal text.
 - `FontSpec` lists the system font files tried during `Install`; `Typography`
   exposes the 17 official Fluent roles and line heights.
 
@@ -753,8 +765,10 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   backdrop materials.
 - Windows system icon fonts are loaded per App when present (`SegoeIcons.ttf`,
   `segmdl2.ttf`, `seguisym.ttf`); no Microsoft font binaries are bundled. If no
-  icon font loads, named icons render deterministic Unicode symbols (for
-  example `+`, `✎`, `…`, `↻`, `✕`) with the label font.
+  PUA icon font loads (or `Design.Icons.UseVectors` forces vector mode), named
+  icons render the original bundled vector subset on a Canvas with the resolved
+  semantic color at 16/20/24 or explicit sizes; icons missing from the vector
+  map fall back to deterministic Unicode symbols with the label font.
 - Text prefers Segoe UI Variable (`SegUIVar.ttf`) with static Segoe UI weights
   (`segoeui.ttf`, `seguisb.ttf`, `segoeuib.ttf`) as fallback; without those
   files the kit uses wenyi's default font and weight contrast is lost.
@@ -987,6 +1001,12 @@ The test suite runs headless with the software renderer and covers:
   Design glyphs/symbols, RTL mirror transform without layout change, decorative
   hidden vs semantic Image-role accessibility with labels/descriptions and
   disabled flags, registry props and deterministic debug names;
+- bundled icon vectors (`bundled_icons_test.go`): complete original vector
+  coverage of all default canonical icons, cloned vector storage, host-font-free
+  light/dark 16/20/24 rendering across Icon/Button/IconButton/Tabs/Badge/
+  InfoBar with semantic pixel colors, forced `UseVectors` mode, custom
+  `Design.Icons.Vectors` override and deterministic symbol fallback for
+  missing/disabled vectors;
 - View3D and MediaView Fluent wrappers: explicit option/property round-trips,
   default/custom debug names, registry props, typed wrapper resource helpers
   and instance/transform/camera/pick callbacks, headless software View3D pixel
