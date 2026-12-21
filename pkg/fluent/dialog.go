@@ -110,6 +110,7 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 	modalStyle = p.applyShadow(modalStyle, metrics.Elevation)
 	el := wenyi.NewModal(parent, "", "", modalStyle, roleStyle(Body1, res.TextPrimary, fonts))
 	setElementDebugName(el, debugRoot)
+	_ = el.SetA11y(wenyi.A11yRoleDialog, props.Title, props.Message)
 	// WinUI 3 ContentDialog dismisses on Escape and on a backdrop click. The
 	// native Modal exposes those policies as explicit properties; both route
 	// through WY_ACTION_CANCEL and emit WY_EVENT_CANCELED before WY_EVENT_CLOSED.
@@ -218,8 +219,15 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 
 	lifecycle := wenyi.EventClassMask(eventClassLifecycle)
 	activation := wenyi.EventClassMask(wenyi.EventClassActivation)
+	var restoreEl *wenyi.Element
 	_, _ = el.Subscribe(lifecycle, eventOpened, func(wenyi.Event) {
 		closeHandled = false
+		if rootEl := findSceneRoot(parent); rootEl != nil && rootEl.Valid() {
+			if focused := findFocusedElement(rootEl); focused != nil && focused.Valid() &&
+				!popoverSubtreeContains(el, focused.Handle()) {
+				restoreEl = focused
+			}
+		}
 		if scrim.Valid() {
 			_ = scrim.SetVisible(true)
 		}
@@ -229,6 +237,10 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		if scrim.Valid() {
 			_ = scrim.SetVisible(false)
 		}
+		if restoreEl != nil && restoreEl.Valid() && restoreEl.Enabled() {
+			_ = restoreEl.Focus()
+		}
+		restoreEl = nil
 	})
 	// Native Modal activation events are the single callback source: the
 	// confirm/cancel footer buttons invoke WY_ACTION_CONFIRM/WY_ACTION_CANCEL,

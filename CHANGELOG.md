@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Keyboard and accessibility semantics matrix (issue #72): added
+  `pkg/fluent/a11y_keyboard_matrix_test.go` and
+  `docs/accessibility-keyboard-matrix.md` covering every component family's
+  a11y roles, names, descriptions, disabled/selected/checked/expanded states
+  and keyboard/focus contract; automated a11y snapshot, `App.A11yAction` and
+  `Window.DumpA11yJSON` assertions; deterministic key/pointer injection; Tab
+  focus order and roving single-Tab-stop checks; overlay focus traps and focus
+  restoration; component/interaction/expected/actual failure diagnostics.
+  Also added `Dialog` role/name/description and pre-open focus restoration to
+  ContentDialog, and `Tooltip` role/name metadata to Tooltip.
 - Deterministic golden screenshot suite (issue #71): added
   `pkg/fluent/golden_test.go` with committed headless software-renderer
   baselines for controls, Tabs/ListView/FileListView/DataGrid/InfoBar

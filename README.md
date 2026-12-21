@@ -1959,6 +1959,14 @@ go vet ./...
 
 The test suite runs headless with the software renderer and covers:
 
+- keyboard/accessibility semantics matrix (`a11y_keyboard_matrix_test.go`,
+  [`docs/accessibility-keyboard-matrix.md`](docs/accessibility-keyboard-matrix.md)):
+  documented roles, names, descriptions, disabled/selected/checked/expanded
+  states and keyboard/focus contracts for every component family, automated
+  a11y snapshot/A11yAction/DumpA11yJSON assertions, deterministic key/pointer
+  injection, roving single-Tab-stop containers, Tab focus order, overlay focus
+  traps and focus restoration, and component/interaction/expected/actual
+  failure diagnostics;
 - deterministic golden screenshots (`golden_test.go`,
   [`docs/golden-tests.md`](docs/golden-tests.md)): committed 720×520 headless
   software-renderer baselines for controls, Tabs/ListView/FileListView/DataGrid/
