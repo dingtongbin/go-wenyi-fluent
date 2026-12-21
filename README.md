@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 48 namespaced scene-factory
+  UI and icon fonts into that App and registers the 49 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -439,6 +439,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Combobox(parent, opts...)` | `fluent.combobox` | `ComboboxProps` |
 | `k.Calendar(parent, opts...)` | `fluent.calendar` | `CalendarProps` |
 | `k.DatePicker(parent, opts...)` | `fluent.datepicker` | `DatePickerProps` |
+| `k.TimePicker(parent, opts...)` | `fluent.timepicker` | `TimePickerProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
@@ -617,6 +618,32 @@ interfaces):
   closes the popup and restores input focus; Escape/Tab/outside click dismiss
   the popup predictably. The input uses the TextInput role with Expanded/
   Disabled flags; the popup calendar uses Group/List/ListItem roles.
+- TimePicker: `TimePickerValue(time)`, `TimePickerMin(time)`,
+  `TimePickerMax(time)` (inclusive time-of-day bounds, swapped if reversed),
+  `TimePickerFormat(layout)` (Go layout override; default follows mode),
+  `TimePicker12Hour()` (12-hour formatting with AM/PM), `TimePickerShowSeconds()`,
+  `TimePickerMinuteStep(step)` (1-59, default 1), `TimePickerSecondStep(step)`
+  (1-59, default 1), `TimePickerAMLabel(label)` / `TimePickerPMLabel(label)`
+  (default "AM"/"PM"), `TimePickerPlaceholder(text)` (default "Select a time"),
+  `TimePickerLabel(label)` (default "Time"), `TimePickerClearLabel(label)`
+  (default "Clear time"), `OnTimePickerChange(func(time.Time))` (parsed value
+  changes including clearing to zero), shared `OnTextChange(func(string))`,
+  `TimePickerControl(func(*TimePickerController))` (`Value`, `SetValue`,
+  `Text`, `SetText`, `Open`, `SetOpen`, `Close`), plus shared `Size`,
+  `Width`/`MinWidth`/`MaxWidth`/`Height`, `Grow()`, `Disabled()`, `Invalid()`,
+  `DebugName(name)` and compact density support. Values are time-of-day
+  values normalized to 2000-01-01 UTC (date ignored; zero means empty).
+  Typing parses/validates live (empty clears; invalid or out-of-bounds text
+  shows the error border/icon while keeping the last valid value); Up/Down
+  step by minuteStep (Ctrl+Up/Down step seconds when seconds are enabled),
+  PageUp/PageDown shift hours, wrapping over midnight when unbounded and
+  clamping at min/max when bounded. Clicking the field/clock icon or pressing
+  Enter opens a clamped/flipped scene-root absolute multi-column popup (hour,
+  minute, optional second, optional AM/PM period) with scrolled selected rows
+  and List/ListItem/Group a11y roles; clicking an option updates the time and
+  keeps the popup open for multi-column editing; Escape reverts uncommitted
+  text and closes; Tab closes and moves focus; outside click dismisses; the
+  conditional clear action empties the field and emits zero.
 - Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
   `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
   `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
@@ -1087,6 +1114,13 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   dismissal and input focus restoration. Dates are normalized to UTC
   midnight date-only values; no theme or ambient state is added and the
   23-definition runtime table is unchanged.
+- TimePicker (`Kit.TimePicker` / `fluent.timepicker`) is a formatted editable
+  native Input with 12/24-hour and optional seconds formatting, custom AM/PM
+  labels, minute/second step, min/max bounds, midnight rollover, clear/invalid/
+  disabled states and a scene-root absolute multi-column popup using the same
+  documented public absolute-layout fallback (`dingtongbin/wenyi#55`) with
+  clamped/flipped placement and Escape/outside dismissal. No theme or ambient
+  state is added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1325,14 +1359,15 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 48 scene-factory components (including
-  `fluent.calendar`, `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
-  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
-  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
-  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
-  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
-  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
-  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 49 scene-factory components (including
+  `fluent.timepicker`, `fluent.calendar`, `fluent.datepicker`,
+  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
+  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
+  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
+  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
+  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
+  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
+  `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1418,6 +1453,15 @@ The test suite runs headless with the software renderer and covers:
   click dismissal and focus restoration, calendar selection filling the input,
   disabled calendar dates, custom format, compact sizing and registry props/
   rejection;
+- TimePicker (`timepicker_test.go`): 24h Up/Down minute step, PageUp/PageDown
+  hour shift, midnight rollover, typing parse/invalid validation preserving
+  value, Escape revert, clear/disabled/invalid states; 12h formatting with
+  custom AM/PM labels, optional seconds, Ctrl+Up/Down second step, noon and
+  midnight boundaries, custom-label parsing; popup column roles/debug names,
+  selected flags/scroll, option click updating live while keeping popup open
+  and restoring input focus, keyboard stepping while open, Escape/Enter/Tab/
+  outside-click dismissal; min/max clamping and rejected out-of-range options;
+  custom Go layout; compact sizing and registry props/rejection;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

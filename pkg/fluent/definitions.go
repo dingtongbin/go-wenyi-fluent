@@ -19,7 +19,7 @@ func componentNames() []string {
 		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating", "tag",
 		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
 		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
-		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker",
+		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
 	}
 }
 
@@ -409,6 +409,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildDatePicker(parent, props, fonts), nil
+		}),
+		mk("timepicker", "time picker", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TimePickerProps](ns, "timepicker", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildTimePicker(parent, props, fonts), nil
 		}),
 	}
 }

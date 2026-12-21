@@ -438,6 +438,7 @@ Design metrics.
 | `Combobox` | native `Input` + trailing chevron/loading arc + scene-root absolute List popup | Editable Fluent input chrome with underline/validation icon, case-insensitive default or custom filter hook, selection-only vs free-text commit policies, filtered popup rebuilt on edits and clamped/flipped/height-limited like Dropdown, empty "No results" and loading rows with Status role, disabled/invalid/compact states, TextInput role with Expanded flag and List/ListItem option roles, keyboard Enter/Escape/Tab/outside-click handling with focus restoration and controller API; registered as scene factory `fluent.combobox` |
 | `Calendar` | Column of native Button day cells | Fixed six-week 42-day grid including adjacent-month days, header prev/next year and month buttons, today/selected/range/disabled rules, weekday/month/date-format localization hooks, List/ListItem day a11y with Selected/Disabled flags, roving-focus keyboard grid (arrows/Home/End/PageUp/PageDown month/year rollover with day clamping), range-mode two-click ordering, controller; registered as scene factory `fluent.calendar` |
 | `DatePicker` | native `Input` + trailing calendar icon/clear action + scene-root absolute Calendar popup | Editable formatted date field with live parse/validation, min/max/disabled-date/weekday rules, conditional clear action, error border/icon preserving last valid value, clamped/flipped Calendar popup with Escape/Tab/outside-click dismissal and input focus restoration, TextInput role with Expanded flag, controller; registered as scene factory `fluent.datepicker` |
+| `TimePicker` | native `Input` + trailing clock icon/clear action + scene-root absolute multi-column popup | Formatted time-of-day field with 12/24-hour modes, optional seconds, configurable AM/PM labels, minute/second steps, min/max bounds with midnight rollover or clamping, live parse/validation preserving last valid value, clear action, clamped/flipped hour/minute/second/period column popup with scrolled selected rows and List/ListItem/Group a11y roles, Escape/Enter/Tab/outside dismissal, controller; registered as scene factory `fluent.timepicker` |
 | `Expander` | Column + native Button header + lazy body | Header 48px (compact 40px) with leading icon/extra content, rotating 180° chevron, Enter/Space/Left/Right activation, focus ring, lazy body rebuild/destroy, disabled/controlled/uncontrolled state, Expanded/Disabled a11y flags; registered as scene factory `fluent.expander` |
 | `Accordion` | Column of Expanders | Single or multiple expanded modes, controlled/uncontrolled requests, disabled items, controllers, item a11y; registered as scene factory `fluent.accordion` |
 | `Pagination` | Row + native Button page/nav slots + native ContextMenu page-size selector | Page count/current page/sibling count with deterministic ellipsis ranges (first/last always shown), first/previous/next/last nav buttons disabled at boundaries, compact small sizing, disabled state, in-place slot reconciliation preserving focus order, WinUI focus rings and keyboard Tab/Enter/Space activation, selected/disabled/hidden a11y flags and group label, optional page-size ContextMenu selector resetting to page 1, explicit Width trimming first/last and sibling pages, controller API; registered as scene factory `fluent.pagination` |
@@ -761,7 +762,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (48 definitions); the separate
+    factory registry includes `fluent.term` (49 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -934,7 +935,14 @@ and range-mode ordering, localization hooks; and DatePicker format/parse,
 clear and zero-value emission, invalid/out-of-range/disabled validation
 styling and value preservation, popup anchoring/clamping, Escape/Tab/outside
 dismissal and focus restoration, calendar selection, custom format, compact
-sizing and registry props/rejection.
+sizing and registry props/rejection. `timepicker_test.go` verifies
+TimePicker 24h/12h formatting, custom AM/PM labels, optional seconds,
+minute/second stepping, PageUp/PageDown hour shift, midnight/noon rollover,
+typing parse and invalid validation, Escape revert, clear/disabled/invalid
+states, min/max clamping, popup columns/a11y/selection/scroll, option click
+live updates with input focus restoration, keyboard stepping while open,
+Escape/Enter/Tab/outside-click dismissal, custom Go layout, compact sizing and
+registry props/rejection.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

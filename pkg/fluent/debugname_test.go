@@ -115,6 +115,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	)))
 	add("calendar", kit.Calendar(col))
 	add("datepicker", kit.DatePicker(col))
+	add("timepicker", kit.TimePicker(col))
 
 	wantRoots := map[string]string{
 		"text":            "fluent.text",
@@ -168,6 +169,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"combobox":        "fluent.combobox",
 		"calendar":        "fluent.calendar",
 		"datepicker":      "fluent.datepicker",
+		"timepicker":      "fluent.timepicker",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -232,6 +234,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.calendar.weekdays", "fluent.calendar.grid", "fluent.calendar.day[0]",
 		"fluent.datepicker", "fluent.datepicker.underline", "fluent.datepicker.calendar-icon",
 		"fluent.datepicker.clear",
+		"fluent.timepicker", "fluent.timepicker.underline", "fluent.timepicker.clock-icon",
+		"fluent.timepicker.clear",
 	)
 
 	// The same tree committed again keeps identical debug names.
