@@ -1301,7 +1301,8 @@ interfaces):
 - DataGrid (`Kit.DataGrid` returns `*wenyi.Element`):
   `DataGridColumns(cols ...DataGridColumn)` where columns carry `ID`, `Header`,
   `Width`, `MinWidth`, `MaxWidth`, `Align`, `HeaderAlign`, `Wrap`, `Sortable`,
-  `Resizable`, `Filterable`; `DataGridRows(rows ...[]string)`;
+  `Resizable`, `Filterable`, `Editable`, `Reorderable`, `Pinned`
+  (`DataGridPinLeft`/`DataGridPinRight`/`DataGridPinNone`); `DataGridRows(rows ...[]string)`;
   `DataGridLabel(label)` (List name default "Data grid");
   `DataGridSelectionRow`/`DataGridSelectionCell`/`DataGridSelectionNone`
   (implement `DataGridOption` directly; default row),
@@ -1317,6 +1318,16 @@ interfaces):
   string) bool)`, `DataGridFilter(col, query)` / `DataGridFilters(map[int]string)`,
   `DataGridOnSortChange(func([]DataGridSortDescriptor))`,
   `DataGridOnFilterChange(func(col int, query string))`,
+  `DataGridColumnOrder(order ...int)`, `DataGridColumnReorder(bool)`,
+  `DataGridOnColumnReorder(func(order []int))`,
+  `DataGridCellEditable(func(row, col int) bool)`, `DataGridClientEdit(bool)`
+  (default true; false leaves persistence to the app),
+  `DataGridValidateCellEdit(func(row, col int, value string) string)`,
+  `DataGridOnCellEditStart(func(row, col int))`,
+  `DataGridOnCellEditCommit(func(row, col int, value string))`,
+  `DataGridOnCellEditCancel(func(row, col int))`,
+  `DataGridOnCellEditChange(func(row, col int, value string))`,
+  `DataGridOnCellEditInvalid(func(row, col int, value, message string))`,
   `DataGridOnSelectionChange(func(row, col int))` / `DataGridOnSelect`,
   `DataGridOnHeaderClick(func(col int))`,
   `DataGridOnColumnResize(func(col int, width float32))`,
@@ -1331,7 +1342,15 @@ interfaces):
   focusable header Buttons (Enter/Space/pointer cycles sort on `Sortable`
   headers, invokes `OnHeaderClick`, and shows asc/desc chevron indicators) and
   Resizable pointer resize handles (drag within min/max, `OnColumnResize`);
-  `Filterable` headers add a focusable filter button opening an anchored
+  focused resizable headers also resize with Alt+Left/Right (step 16/12px) and
+  reorderable headers (column `Reorderable` or `DataGridColumnReorder(true)`)
+  reorder by pointer drag or Alt+Shift+Left/Right within their pinned group,
+  emitting `OnColumnReorder` and preserving focus. `Pinned` columns stay fixed
+  at the leading/trailing edges while middle columns scroll horizontally through
+  a native horizontal ScrollBar (shown when needed) with controller
+  `HorizontalOffset`/`MaxHorizontalOffset`/`SetHorizontalOffset`/`ScrollToColumn`
+  and automatic reveal on cell focus/keyboard navigation. `Filterable` headers
+  add a focusable filter button opening an anchored
   Popover with a live TextBox and Clear button (filter button description
   reports active query, header description reports filtered state). Single or
   multi-column sorting uses stable client-side sorting with numeric/lexicographic
@@ -1346,14 +1365,24 @@ interfaces):
   cell mode with roving single-Tab-stop cell focus, pointer selection,
   arrow/Home/End/Enter/Space grid navigation, selected row/cell fills, hover/
   pressed states and `OnSelectionChange(row, col)` (col -1 for row selection;
-  -1/-1 for none). Loading replaces rows with a Spinner and loading text;
+  -1/-1 for none). `Editable` columns (or `DataGridCellEditable`) start an
+  inline TextBox editor on Enter: Enter commits and restores focus to the cell,
+  Escape cancels and restores focus, Tab/Shift+Tab commit and move to the
+  adjacent cell, validation failures keep the editor focused with a red border,
+  `OnCellEditInvalid`/`EditError`, and callbacks cover start/change/commit/cancel;
+  ClientEdit(false) emits commit events while leaving row persistence to the app.
+  Loading replaces rows with a Spinner and loading text;
   empty rows show the empty text; toggling loading preserves selection. The
   controller exposes `SelectedRow`, `SelectedCol`, `SelectRow`, `SelectCell`,
   `ClearSelection`, `FocusedCell`, `FocusCell`, `ScrollToCell`, `ColumnWidth`,
   `SetColumnWidth`, `RowCount`, `TotalRowCount`, `ColumnCount`,
   `RenderedRowCount`, `Loading`, `SetLoading`, `Refresh`, `Sorts`, `SetSorts`,
   `ToggleSort`, `ClearSort`, `Filter`, `SetFilter`, `ClearFilter`,
-  `ClearFilters`, `FilterCount`, `IsFiltered` and `SetRows`. The current wenyi
+  `ClearFilters`, `FilterCount`, `IsFiltered`, `SetRows`, `ColumnOrder`,
+  `SetColumnOrder`, `MoveColumn`, `HorizontalOffset`, `MaxHorizontalOffset`,
+  `SetHorizontalOffset`, `ScrollToColumn`, `EditingCell`, `IsEditing`,
+  `BeginEdit`, `CommitEdit`, `CancelEdit`, `EditValue`, `SetEditValue` and
+  `EditError`. The current wenyi
   core A11yRole enum has no Grid/GridCell/ColumnHeader roles; the root uses
   List, body cells use ListItem with Row/Column descriptions and
   Selected/ValueNow, and header cells use Button roles until upstream adds grid
@@ -1719,17 +1748,19 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   List/ListItem a11y fallback states, controller selection/expansion/focus/
   scroll/refresh API and compact `TreeViewMetrics`. No theme or ambient state
   is added; the 23-definition runtime table is unchanged.
-- DataGrid (`Kit.DataGrid` / `fluent.datagrid`) renders read-only tabular data
-  with stable/clamped column widths, ellipsis or wrapped variable-height rows,
-  sortable/filterable focusable headers with asc/desc indicators and anchored
-  filter popovers, pointer-resizable columns, virtualized rows in a native
+- DataGrid (`Kit.DataGrid` / `fluent.datagrid`) renders read-only or inline-
+  editable tabular data with stable/clamped column widths, ellipsis or wrapped
+  variable-height rows, sortable/filterable focusable headers with asc/desc
+  indicators and anchored filter popovers, pointer/keyboard column resizing and
+  reordering, leading/trailing pinned columns under horizontal scroll, inline
+  cell editing with validation/focus lifecycle, virtualized rows in a native
   scrolling ScrollArea, row/cell selection with keyboard grid navigation,
   stable single/multi-column client-side sorting with custom comparators,
   AND-combined client-side filtering with custom matchers and filtered-empty
   state, original-row selection preservation across sort/filter, empty/loading
-  states, controller width/selection/focus/scroll/sort/filter/rows control and
-  compact `DataGridMetrics`. No theme or ambient state is added; the
-  23-definition runtime table is unchanged.
+  states, controller width/selection/focus/scroll/sort/filter/rows/order/
+  horizontal-offset/editing control and compact `DataGridMetrics`. No theme or
+  ambient state is added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -2012,6 +2043,17 @@ The test suite runs headless with the software renderer and covers:
   focus restore, live filtering, AND-combined filters, filtered-empty state and
   a11y, original-row selection preservation when filtered out and restored,
   initial filter options, custom prefix matcher and ClientFilter(false);
+- DataGrid column reorder/pin and editing (`datagrid_columns_edit_test.go`):
+  Alt+Left/Right keyboard resize with min/max clamping, Alt+Shift+Left/Right
+  keyboard reorder, pointer drag reorder without accidental sort, focus
+  preservation, ColumnOrder/MoveColumn/SetColumnOrder validation, pinned
+  left/right columns under horizontal ScrollBar/controller offsets/clamping/
+  ScrollToColumn/keyboard reveal, pinned z-order and reorder, inline editor
+  Enter start/live typing/Enter commit focus restore, Escape cancel, validation
+  failure red border/EditError/OnCellEditInvalid and recovery, Tab/Shift+Tab
+  commit-and-move, invalid Tab refocus, non-editable Enter activation,
+  ClientEdit(false) controlled rows/SetRows, CellEditable hook and controller
+  BeginEdit/CommitEdit/CancelEdit;
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;

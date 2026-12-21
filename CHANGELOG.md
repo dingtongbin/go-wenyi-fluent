@@ -6,6 +6,18 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- DataGrid column resizing/reorder/pinned and cell editing (issue #65): added
+  `DataGridPin`/`DataGridPinLeft`/`DataGridPinRight`, column `Editable`,
+  `Reorderable`, `Pinned`, `DataGridColumnOrder`, `DataGridColumnReorder`,
+  `DataGridOnColumnReorder`, `DataGridCellEditable`, `DataGridClientEdit`,
+  `DataGridValidateCellEdit`, `DataGridOnCellEditStart`/`Commit`/`Cancel`/
+  `Change`/`Invalid`, Alt+Left/Right keyboard resize and Alt+Shift+Left/Right
+  keyboard reorder, pointer drag reorder, leading/trailing pinned columns with
+  native horizontal ScrollBar and controller `ColumnOrder`/`SetColumnOrder`/
+  `MoveColumn`/`HorizontalOffset`/`MaxHorizontalOffset`/`SetHorizontalOffset`/
+  `ScrollToColumn`, inline editor TextBox with Enter/Escape/Tab lifecycle,
+  validation invalid state, focus restoration, controlled edit persistence,
+  controller editing APIs, headless tests and docs.
 - DataGrid sorting and filtering (issue #64): added `DataGridSortDirection`/
   `DataGridSortDescriptor`, `Filterable` columns, `DataGridSorts`,
   `DataGridMultiSort`, `DataGridClientSort`, `DataGridClientFilter`,
