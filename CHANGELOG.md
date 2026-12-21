@@ -6,6 +6,17 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Tabs closable, overflow and keyboard semantics (issue #61): extended
+  `TabItem` with `Closable`/`CloseLabel`, `TabsProps`/options with
+  `TabsClosable`/`Closable()`, `OnTabClose`/`TabsOnClose`,
+  `TabsCloseRemovesTab`, `TabsOverflow`/`TabsScrollable`,
+  `TabsOverflowLabel`, and `TabsController.RemoveTab`, `Width`, `SetWidth`,
+  `Refresh`, `OverflowCount`, `VisibleCount`; added per-tab close buttons
+  (20/16 comfortable/compact), middle-click and Delete close requests without
+  accidental activation, selected-only close focusability, roving Left/Right/
+  Home/End selection/focus with Enter/Space activation, overflow Menu collapse
+  keeping the selected tab visible, lazy panel preservation/rebuild on removal,
+  headless tests and docs.
 - InfoBar responsive horizontal layout and action slot (issue #60): added
   `InfoBarHorizontal(bool)` / `InfoBarHorizontalMode()`,
   `InfoBarHorizontalBreakpoint(px)`, `InfoBarAction(func(*wenyi.Element))`,

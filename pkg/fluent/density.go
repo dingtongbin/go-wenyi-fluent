@@ -273,6 +273,7 @@ func CompactMetrics() Metrics {
 		ContentGap:  SpacingS,
 		BorderWidth: StrokeThin,
 		Radius:      RadiusMedium,
+		CloseSize:   16,
 	}
 	m.Field = FieldMetrics{
 		LabelPadV:      SpacingXXS,

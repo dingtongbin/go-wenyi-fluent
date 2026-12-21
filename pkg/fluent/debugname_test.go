@@ -78,7 +78,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		Content: func(panel *wenyi.Element) {
 			kit.Text(panel, "panel")
 		},
-	}}, fluent.SelectTab(0)))
+	}}, fluent.SelectTab(0), fluent.Closable()))
 	add("dialog", kit.ContentDialog(col, "Title", "Message",
 		fluent.DialogBody(func(body *wenyi.Element) {
 			kit.Text(body, "Body")
@@ -273,9 +273,12 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.infobar", "fluent.infobar.texts", "fluent.infobar.title", "fluent.infobar.message",
 		"fluent.infobar.action", "fluent.infobar.action.button",
 		"fluent.infobar.dismiss", "fluent.infobar.dismiss.button",
-		"fluent.tabs", "fluent.tabs.strip", "fluent.tabs.tab[0]", "fluent.tabs.tab[0].button",
-		"fluent.tabs.tab[0].content", "fluent.tabs.tab[0].icon", "fluent.tabs.tab[0].label",
-		"fluent.tabs.tab[0].underline", "fluent.tabs.panel[0]",
+		"fluent.tabs", "fluent.tabs.strip", "fluent.tabs.tab[0]", "fluent.tabs.tab[0].header",
+		"fluent.tabs.tab[0].button", "fluent.tabs.tab[0].close", "fluent.tabs.tab[0].close.content",
+		"fluent.tabs.tab[0].close.icon", "fluent.tabs.tab[0].content", "fluent.tabs.tab[0].icon",
+		"fluent.tabs.tab[0].label", "fluent.tabs.tab[0].underline", "fluent.tabs.panel[0]",
+		"fluent.tabs.overflow", "fluent.tabs.overflow.content", "fluent.tabs.overflow.icon",
+		"fluent.tabs.overflow-menu",
 		"fluent.dialog", "fluent.dialog.scrim", "fluent.dialog.content", "fluent.dialog.title",
 		"fluent.dialog.message", "fluent.dialog.body", "fluent.dialog.actions",
 		"fluent.dialog.confirm", "fluent.dialog.cancel",

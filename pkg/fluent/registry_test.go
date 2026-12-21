@@ -67,13 +67,13 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		},
 	})
 	create("fluent.tabs", fluent.TabsProps{Tabs: []fluent.TabItem{
-		{Label: "One", Content: func(panel *wenyi.Element) {
+		{Label: "One", Closable: true, Content: func(panel *wenyi.Element) {
 			_ = wenyi.NewText(panel, "first panel", wenyi.NewStyle(), wenyi.NewTextStyle())
 		}},
 		{Label: "Two", Content: func(panel *wenyi.Element) {
 			_ = wenyi.NewText(panel, "second panel", wenyi.NewStyle(), wenyi.NewTextStyle())
 		}},
-	}})
+	}, Closable: true, Overflow: true, OverflowLabel: "More tabs"})
 	create("fluent.dialog", fluent.DialogProps{Title: "Dialog", Message: "Dialog body", ConfirmLabel: "Go"})
 	create("fluent.tooltip", fluent.TooltipProps{Text: "Tooltip text"})
 	create("fluent.term", fluent.TermProps{

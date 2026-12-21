@@ -420,6 +420,7 @@ type TabsMetrics struct {
 	ContentGap  float32
 	BorderWidth float32
 	Radius      float32
+	CloseSize   float32
 }
 
 // For returns the tab geometry for a normalized Size.
@@ -878,6 +879,7 @@ func WinUIMetrics() Metrics {
 			ContentGap:  SpacingM,
 			BorderWidth: StrokeThin,
 			Radius:      RadiusMedium,
+			CloseSize:   20,
 		},
 
 		Field: FieldMetrics{
