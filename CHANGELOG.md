@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fluent gallery component catalog (issue #70): added the `catalog` gallery
+  section with direct public `Kit.*` constructors for every exported component
+  family (base actions/inputs/status, pickers/calendars, data/navigation/
+  skeletons, menus/overlays, file/terminal/3D/media engine wrappers), explicit
+  comfortable and compact density examples, English/Simplified Chinese catalog
+  copy, constructor-coverage and headless layout/geometry/dark-palette tests,
+  and updated gallery documentation.
 - DataGrid column resizing/reorder/pinned and cell editing (issue #65): added
   `DataGridPin`/`DataGridPinLeft`/`DataGridPinRight`, column `Editable`,
   `Reorderable`, `Pinned`, `DataGridColumnOrder`, `DataGridColumnReorder`,

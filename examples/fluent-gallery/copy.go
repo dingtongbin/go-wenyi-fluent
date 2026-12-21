@@ -27,6 +27,7 @@ const (
 	sectionBadges      = "badges"
 	sectionInfoBars    = "infobars"
 	sectionCollections = "collections"
+	sectionCatalogPage = "catalog"
 	sectionOverlays    = "overlays"
 	sectionForm        = "form"
 	sectionStatus      = "status"
@@ -56,6 +57,7 @@ var sectionCatalog = []sectionCopy{
 	{ID: sectionBadges, GroupKey: "nav.group.components", Icon: fluent.IconFlag},
 	{ID: sectionInfoBars, GroupKey: "nav.group.components", Icon: fluent.IconInfo},
 	{ID: sectionCollections, GroupKey: "nav.group.components", Icon: fluent.IconFolder},
+	{ID: sectionCatalogPage, GroupKey: "nav.group.components", Icon: fluent.IconDocument},
 	{ID: sectionOverlays, GroupKey: "nav.group.components", Icon: fluent.IconPreview},
 	{ID: sectionForm, GroupKey: "nav.group.patterns", Icon: fluent.IconPerson},
 	{ID: sectionStatus, GroupKey: "nav.group.patterns", Icon: fluent.IconUpload},

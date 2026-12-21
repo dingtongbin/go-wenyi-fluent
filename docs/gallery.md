@@ -12,7 +12,7 @@ Simplified Chinese catalogs, and a responsive shell.
 | Region | Implementation |
 | --- | --- |
 | Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to the locale-aware status selector), a 1px hairline separator, quiet `Subtle` `Reset` / palette / `中 / EN` commands and one accent `Primary` `New item` action (WinUI 3 CommandBar-style hierarchy). Anchored tooltips explain each action. Below 1000px the brand tag is hidden and the status column narrows to 150px so every action stays inside the window in both locales. |
-| Left navigation pane | 240px `Background1` chrome pane with a `Stroke2` trailing divider and `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (13 sections). Every item is one 36px full-width row: an integrated 3×16px compound-brand indicator at the leading edge, a selected `SubtleBackgroundSelected` pill fill (transparent when unselected, with a faint hover fill), and a `Subtle` runtime Button whose icon and label are left-aligned via `AlignStart()` with identical icon/label indents across all rows. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
+| Left navigation pane | 240px `Background1` chrome pane with a `Stroke2` trailing divider and `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (14 sections). Every item is one 36px full-width row: an integrated 3×16px compound-brand indicator at the leading edge, a selected `SubtleBackgroundSelected` pill fill (transparent when unselected, with a faint hover fill), and a `Subtle` runtime Button whose icon and label are left-aligned via `AlignStart()` with identical icon/label indents across all rows. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
 | Content viewport | A raw `wenyi.ScrollArea` (`gallery.content.scroll`) fills the remaining space. Core scrollbar defaults are left untouched. Its content column uses 32px horizontal padding, 24px top padding, 44px bottom padding and a 20px vertical section rhythm. |
 | Page header | Consistent eyebrow (`Caption1Strong`, brand foreground), page title (`Title2`) and one-sentence description (`Body1`, secondary foreground). |
 | Responsive grid | Equal-width columns with a 16px gutter computed from the actual shell width. Breakpoints: `< 1000px` → 1 column, `1000–1179px` → 2 columns, `≥ 1180px` → 3 columns. A resize settles for two frames before rebuilding; within a breakpoint flex widths are pixel-exact to avoid percentage-width intrinsic-measurement drift. |
@@ -54,9 +54,10 @@ default `en` copy (the `zh-Hans` catalog provides a complete translation).
 | 7 | COMPONENTS | `badges` | Badges & dividers | `Badge tones & appearances` matrix (filled/tint/outline/ghost × 7 colors); `Badge sizes, shapes & icons`; `Dividers` (default, brand, subtle, strong, inset, vertical) with fixed-height row example. |
 | 8 | COMPONENTS | `infobars` | InfoBars | `Tone variants` (WinUI 3 severity surfaces, 16px layered filled severity icons, info/success/warning/danger, dismissible, dismiss updates status); `Wrapping messages` (long message grows surface); `Persistent status` (non-dismissible success/info). |
 | 9 | COMPONENTS | `collections` | Tabs & collections | `Tabs` (Preview/Details/Activity, runtime local state, lazy panel build/release, bindings inside panels); `Keyed collection` (ReconcileChildren badges, bound count, Add item dialog flow, Reset restoration). |
-| 10 | COMPONENTS | `overlays` | Dialogs & tooltips | `ContentDialog` (bound open state + live selector state text, Open dialog button, create/cancel behavior, opened dialog uses the WinUI 3 content layer + equal-width Create/Cancel command space); `Tooltips` (anchored default, 400ms delayed, inverted). |
-| 11 | PATTERNS | `form` | Form pattern | 2:1 desktop pattern (stacked on narrower widths): `Profile form` (bound name/email/endpoint/release notes, welcome Checkbox, density Radio group, notifications/small Switch, quota Slider, Save/Discard/Reset actions); `Live preview` (selector title, visibility bound to welcome, Continue/Later/What's new tooltip); `Form state` (bound status, quota, density, preview state). |
-| 12 | PATTERNS | `status` | Sync & status | 2:1 desktop pattern: `Sync & storage` (shared quota slider + progress bar, ticking spinners, bound badges); `Update channel` (timer-bound progress bar and percentage); `Workspace notice` (dismissible InfoBar reporting into shared status). |
+| 10 | COMPONENTS | `catalog` | Component catalog | Direct public `Kit.*` constructors for every exported component family: `Actions, inputs & status` (buttons, text, badge, tag, icon, avatar, presence, rating, persona, search/number/text/textarea, checkbox/radio/switch/toggle, slider, progress, spinner, divider, field, surface, card, row/column, infobar, tabs, list); `Pickers & calendars` (dropdown, combobox, calendar, date/time/color pickers, tag/people pickers); `Data, navigation & skeletons` (list, tree, grid, breadcrumb, command bar, menu bar, expander, accordion, pagination, navigation view, skeleton variants); `Menus, overlays & engine wrappers` (context menu, menu, popover, flyout, teaching tip, coachmark, notifications/toast, drawers, dialog, tooltip, file list, terminal, 3D and media); `Comfortable & compact density` (explicit comfortable and compact kits side by side). Engine wrappers are included, not excluded; utility/non-visual `Kit` methods are not components. |
+| 11 | COMPONENTS | `overlays` | Dialogs & tooltips | `ContentDialog` (bound open state + live selector state text, Open dialog button, create/cancel behavior, opened dialog uses the WinUI 3 content layer + equal-width Create/Cancel command space); `Tooltips` (anchored default, 400ms delayed, inverted). |
+| 12 | PATTERNS | `form` | Form pattern | 2:1 desktop pattern (stacked on narrower widths): `Profile form` (bound name/email/endpoint/release notes, welcome Checkbox, density Radio group, notifications/small Switch, quota Slider, Save/Discard/Reset actions); `Live preview` (selector title, visibility bound to welcome, Continue/Later/What's new tooltip); `Form state` (bound status, quota, density, preview state). |
+| 13 | PATTERNS | `status` | Sync & status | 2:1 desktop pattern: `Sync & storage` (shared quota slider + progress bar, ticking spinners, bound badges); `Update channel` (timer-bound progress bar and percentage); `Workspace notice` (dismissible InfoBar reporting into shared status). |
 
 ## 3. State and runtime integration
 
@@ -183,7 +184,7 @@ evidence. The default headless size is 1200×840; use `--width 1024` or
 `--width 820` to inspect the two-column and one-column responsive layouts
 (the shell hides the brand tag and tightens status width below 1000px so the
 language/palette actions are not clipped). The refreshed capture set covers
-all 13 sections for `en` and `zh-Hans` in light and dark palettes, plus
+all 14 sections for `en` and `zh-Hans` in light and dark palettes, plus
 light/dark dialog overlays for both locales; Chinese glyphs render through
 wenyi's system fallback discovery (`msyh.ttc`) without clipping or overflow.
 
@@ -199,6 +200,13 @@ covers:
   native navigation button activation, page/tile content, layout bounds,
   scrollable overflow, binding counts, dark/light palette tokens and icons,
   and that all 23 runtime definitions were instantiated across the gallery.
+- `TestGalleryCatalogCoversAllKitComponentConstructors` and
+  `TestGalleryCatalogRendersDensityLayoutAndPalette` — every exported `Kit.*`
+  component constructor appears in a gallery page, all catalog components and
+  wrappers render with expected debug names, comfortable/compact density
+  geometry is asserted, no visible catalog node overflows the content viewport
+  horizontally, and the dark-palette rebuild preserves catalog density and
+  copy.
 - `TestGalleryFormBindingsAndCoarseAudit` — single transaction updating many
   keys with zero Go `SetProps`/rebuild/reconcile/binding calls, native callback
   dispatch, selector/binding projections on Form and Status pages, and zero
@@ -240,7 +248,7 @@ Additional gallery test files cover config and i18n:
   and interpolation formats, language switch transaction + subscription +
   deferred single rebuild preserving store state/section/tab, dynamic
   selector/status/preview/dialog/tooltip updates, no per-frame sync on idle
-  frames, all 13 Chinese sections rendered without missing keys or leaked
+  frames, all 14 Chinese sections rendered without missing keys or leaked
   English copy, and app-bar tooltip localization.
 
 ## 6. Remaining limits

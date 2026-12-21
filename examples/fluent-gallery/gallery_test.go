@@ -280,8 +280,8 @@ var allRuntimeComponents = []fluent.RuntimeComponent{
 
 func TestGalleryCatalogFlagsAndRuntimeDefinitions(t *testing.T) {
 	g, _ := newGalleryTestEnv(t, options{section: "overview"})
-	if len(sectionCatalog) != 13 {
-		t.Fatalf("section catalog = %d entries, want 13", len(sectionCatalog))
+	if len(sectionCatalog) != 14 {
+		t.Fatalf("section catalog = %d entries, want 14", len(sectionCatalog))
 	}
 	seen := make(map[string]bool)
 	groups := make([]string, 0, 4)
@@ -557,6 +557,11 @@ func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 		},
 		sectionCollections: {
 			"Tabs", "Keyed collection", "Preview", "Details", "Activity", "6 items", "Add item",
+		},
+		sectionCatalogPage: {
+			"Actions, inputs & status", "Pickers & calendars", "Data, navigation & skeletons",
+			"Menus, overlays & engine wrappers", "Comfortable & compact density",
+			"Compact density uses the 24/28/32 control ramp and tighter rows, headers and gaps.",
 		},
 		sectionOverlays: {
 			"ContentDialog", "Tooltips", "Closed", "Open dialog", "Delayed 400ms", "Inverted", "Default",
