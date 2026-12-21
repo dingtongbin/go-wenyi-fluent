@@ -24,6 +24,7 @@ type Metrics struct {
 	Badge    BadgeMetrics
 	Tag      TagMetrics
 	Avatar   AvatarMetrics
+	Skeleton SkeletonMetrics
 	Card     CardMetrics
 	Tabs     TabsMetrics
 	Field    FieldMetrics
@@ -337,6 +338,14 @@ func (m AvatarMetrics) PresenceFor(size Size) float32 {
 		return m.PresenceMedium
 	}
 	return 12
+}
+
+// SkeletonMetrics defines Skeleton placeholder defaults and rhythm.
+type SkeletonMetrics struct {
+	TextHeight float32
+	CircleSize float32
+	LineGap    float32
+	Radius     float32
 }
 
 // CardSize is the geometry for Card at one size step.
@@ -667,6 +676,10 @@ func WinUIMetrics() Metrics {
 		Avatar: AvatarMetrics{
 			Small: 24, Medium: 32, Large: 40,
 			PresenceSmall: 10, PresenceMedium: 12, PresenceLarge: 16,
+		},
+
+		Skeleton: SkeletonMetrics{
+			TextHeight: 12, CircleSize: 32, LineGap: 8, Radius: RadiusMedium,
 		},
 
 		Card: CardMetrics{

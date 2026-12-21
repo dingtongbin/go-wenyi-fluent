@@ -69,6 +69,9 @@ func TestWinUIMetricsControlRampConsistency(t *testing.T) {
 	if m.Tabs.Medium.Height != 44 || m.Tabs.Medium.UnderlineHeight != 3 || m.Tabs.Medium.UnderlineInset != 12 {
 		t.Errorf("medium tabs metrics = %+v", m.Tabs.Medium)
 	}
+	if m.Skeleton.TextHeight != 12 || m.Skeleton.CircleSize != 32 || m.Skeleton.LineGap != 8 {
+		t.Errorf("skeleton metrics = %+v, want 12/32/8", m.Skeleton)
+	}
 	if m.Avatar.Medium != 32 || m.Avatar.Small != 24 || m.Avatar.Large != 40 || m.Avatar.PresenceMedium != 12 {
 		t.Errorf("avatar metrics = %+v, want 24/32/40 and presence 10/12/16", m.Avatar)
 	}

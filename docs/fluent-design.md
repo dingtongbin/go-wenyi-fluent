@@ -429,6 +429,7 @@ Design metrics.
 | `Icon` | native `Text` | Standalone icon primitive over the explicit Design `IconSet`: sizes 16/20/24 from `Metrics.Icon` or explicit `IconSize`, semantic color roles resolved from the palette (inherit/primary/secondary/tertiary/disabled/brand/danger/success/warning/on-brand/inverted/link) or explicit `IconColor`, disabled ForegroundDisabled ink + a11y disabled flag, regular/filled glyph variants with regular fallback for names without a distinct filled form, deterministic Unicode fallback when no icon font loads, `IconMirror` horizontal RTL reflection around the icon box without layout change, decorative icons hidden from the accessibility tree by default, and `IconLabel`/`IconDescription` semantic Image-role metadata; registered as scene factory `fluent.icon` |
 | `Text` | native `Text` | Role font size/line height/weight from `Typography`, Foreground1 default, wrap and align options; vertical-container text uses width:100% so painting wraps; optional `TextSelectable(bool)` enables native read-only selection/copy mode with framework default Copy/Select All menu (plain Text remains non-selectable) |
 | `Button`, `IconButton` | native `Button` | Shared `ButtonRecipe`: heights 24/32/40, min widths 64/96/96, paddings 3/8, 5/12, 8/16, radius 4, 1px border, roles Caption1 / Body1Strong / Subtitle2, icon sizes 16/20/24, icon gaps 4/6/6; primary/secondary/subtle/outline/transparent state recipes; icon+label content composes an icon-font glyph and label node inside the native Button at the recipe leading padding (explicit style gap is authoritative and zero); focus keeps the resting border width and adds the WinUI 3 2px+1px double focus ring overlay |
+| `Skeleton` | container + shimmer overlay | Rectangle/circle/text shapes with palette or explicit base/highlight colors, 12/10px text lines and 32/24px circles comfortable/compact, radius defaults, optional shimmer driven by the native animation clock (`Window.Run`/`App.Frame`/`Animation.Seek`) with `SkeletonControl` active/pause/hide and reduced-motion static fallback, hidden decorative or labeled Status accessibility; `SkeletonText`/`SkeletonListRow`/`SkeletonCard` helpers; registered as scene factory `fluent.skeleton` |
 | `Avatar` | container + Image/Text | Deterministic initials (first/last word, CJK two-rune), palette fallback color, cover-cropped App texture image with nil/invalid fallback, 24/32/40 (compact 20/24/32) sizes, circular/square shapes, disabled ink and Image-role accessibility; registered as scene factory `fluent.avatar` |
 | `PresenceBadge` | container | Circular presence indicator with Available/Away/Busy/Offline Fluent status colors, separation ring color, 10/12/16 (compact 8/10/12) or explicit sizes and Image-role state labels; registered as scene factory `fluent.presence` |
 | `Persona` | Row + Avatar + presence overlay + Text column | Avatar + primary/secondary text row, optional bottom-right presence badge, compact/disabled/RTL variants, Group-role accessibility; registered as scene factory `fluent.persona` |
@@ -748,7 +749,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (35 definitions); the separate
+    factory registry includes `fluent.term` (36 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -881,6 +882,9 @@ activation and removal, selected/disabled/compact/color states, accessibility
 roles/flags and registry props. `avatar_test.go` verifies Avatar initials/
 colors/sizes/shapes/image fallback and texture rendering, PresenceBadge state
 colors/labels, and Persona text/presence/compact/disabled/RTL/accessibility.
+`skeleton_test.go` verifies Skeleton shapes/colors/accessibility, native
+shimmer animation phases, active/inactive and reduced-motion behavior, compact
+metrics, composition helpers and registry props.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

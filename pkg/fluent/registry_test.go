@@ -92,6 +92,7 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	create("fluent.avatar", fluent.AvatarProps{Name: "Ada Lovelace"})
 	create("fluent.presence", fluent.PresenceProps{State: fluent.PresenceAvailable})
 	create("fluent.persona", fluent.PersonaProps{Name: "Ada Lovelace", Secondary: "Engineering"})
+	create("fluent.skeleton", fluent.SkeletonProps{Shape: fluent.SkeletonText})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

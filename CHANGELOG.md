@@ -6,6 +6,14 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Skeleton / Shimmer loading placeholders (issue #67): added `Kit.Skeleton` /
+  `fluent.skeleton` with rectangle/circle/text shapes, explicit sizes/radius
+  and colors, `SkeletonShimmer` native-clock pulsing animation (Window.Run/
+  App.Frame/Animation.Seek), `SkeletonActive`/`SkeletonControl` pause/hide,
+  reduced-motion static fallback, decorative-hidden or labeled Status
+  accessibility, and `SkeletonText`/`SkeletonListRow`/`SkeletonCard`
+  composition helpers using `Metrics.Skeleton` comfortable/compact rhythm.
+  Added light/dark animation-phase tests and docs.
 - Avatar, Persona and presence badge components (issue #68): added
   `Kit.Avatar` / `fluent.avatar` (deterministic initials/fallback color,
   cover-cropped texture image with fallback, sizes/shapes/colors/disabled),

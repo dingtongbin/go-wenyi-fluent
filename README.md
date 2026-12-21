@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 35 namespaced scene-factory
+  UI and icon fonts into that App and registers the 36 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -438,6 +438,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Avatar(parent, name, opts...)` | `fluent.avatar` | `AvatarProps` |
 | `k.PresenceBadge(parent, state, opts...)` | `fluent.presence` | `PresenceProps` |
 | `k.Persona(parent, name, secondary, opts...)` | `fluent.persona` | `PersonaProps` |
+| `k.Skeleton(parent, opts...)` | `fluent.skeleton` | `SkeletonProps` |
 | `k.TextArea(parent, value, opts...)` | `fluent.textarea` | `TextAreaProps` |
 | `k.Checkbox(parent, label, checked, opts...)` | `fluent.checkbox` | `CheckboxProps` |
 | `k.Radio(parent, label, checked, opts...)` | `fluent.radio` | `RadioProps` |
@@ -526,6 +527,22 @@ interfaces):
   valid value and restores the formatted value on blur, Enter or a step
   action. The native input uses the TextInput role with accessible value and
   Increment/Decrement button names (wenyi has no separate spinbutton role).
+
+- Skeleton / Shimmer: `SkeletonRectangle`, `SkeletonCircle`, `SkeletonText`
+  shapes; shared `Width(px)`, `Height(px)`, `Radius(px)`; `SkeletonShimmer()`
+  enables the native-clock pulsing highlight (advanced by `Window.Run` /
+  `App.Frame` / `Animation.Seek`), `SkeletonActive(bool)` and
+  `SkeletonControl(func(*SkeletonController))` (`Active`, `SetActive`,
+  `Animation`) control whether shimmer runs; reduced-motion Designs
+  (`Design.Appearance.ReducedMotion`) keep a static placeholder with no
+  animation; `SkeletonColor(color)` / `SkeletonHighlightColor(color)` override
+  local palette defaults; decorative skeletons are hidden from accessibility by
+  default or become Status-role placeholders with `SkeletonLabel(text)`.
+  Composition helpers `SkeletonText(parent, lines, opts...)`,
+  `SkeletonListRow(parent, opts...)` and `SkeletonCard(parent, opts...)`
+  compose common list rows and card placeholders using the Design
+  `Metrics.Skeleton` comfortable/compact rhythm (text 12/10px, circle
+  32/24px, gap 8/6px).
 
 - Avatar / PresenceBadge / Persona: `Avatar` renders deterministic up-to-two
   rune initials (first/last word; CJK single names keep two runes), a
@@ -1096,10 +1113,10 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 35 scene-factory components (including
-  `fluent.avatar`, `fluent.presence`, `fluent.persona`, `fluent.tag`,
-  `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`,
-  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
+- registry creation for all 36 scene-factory components (including
+  `fluent.skeleton`, `fluent.avatar`, `fluent.presence`, `fluent.persona`,
+  `fluent.tag`, `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`,
+  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
   `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
   options and unknown names, callbacks, and mixed composition with a second
   tiny kit in the same App;
@@ -1131,6 +1148,12 @@ The test suite runs headless with the software renderer and covers:
   colors/sizes/ring/labels, Persona primary/secondary text, bottom-right
   presence overlay, compact/disabled/RTL variants, group accessibility and
   registry props;
+- Skeleton/Shimmer (`skeleton_test.go`): rectangle/circle/text shapes,
+  palette/custom colors, hidden decorative vs labeled Status accessibility,
+  native animation phases via `Animation.Seek`/`App.Frame`, active/inactive
+  pause/hide, reduced-motion static fallback, compact density rhythm,
+  SkeletonText/SkeletonListRow/SkeletonCard helpers, registry props and debug
+  names;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

@@ -232,6 +232,9 @@ func CompactMetrics() Metrics {
 		Small: 20, Medium: 24, Large: 32,
 		PresenceSmall: 8, PresenceMedium: 10, PresenceLarge: 12,
 	}
+	m.Skeleton = SkeletonMetrics{
+		TextHeight: 10, CircleSize: 24, LineGap: 6, Radius: RadiusMedium,
+	}
 	m.Card = CardMetrics{
 		Small:            CardSize{Padding: SpacingSNudge, Radius: RadiusSmall},
 		Medium:           CardSize{Padding: SpacingS, Radius: RadiusMedium},
