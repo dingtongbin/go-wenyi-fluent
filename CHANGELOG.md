@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- TagPicker / PeoplePicker composite inputs (issue #45): added `Kit.TagPicker`
+  / `fluent.tagpicker` and `Kit.PeoplePicker` / `fluent.peoplepicker` sharing a
+  token-input primitive (`TagPickerProps`/`PeoplePickerProps` alias,
+  `PickerOption`, `PickerToken`, `PickerItem`, `PickerController`), with
+  reconciled removable focusable chips (icons for tags, deterministic initials
+  avatars for people), editable query input, duplicate and max-count
+  enforcement, optional custom token creation, default/custom filtering,
+  loading/empty suggestion rows, clamped/flipped scene-root absolute
+  suggestion popup fallback, keyboard navigation/selection/removal/dismissal,
+  controller API and compact sizing. Added headless tests and docs.
 - ColorPicker component (issue #44): added `Kit.ColorPicker` /
   `fluent.colorpicker` with `ColorPickerProps`/`ColorPickerOption`
   (`ColorPickerValue`, `ColorPickerFormat` hex/rgb/hsv, `ColorPickerAlpha`,

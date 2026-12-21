@@ -1200,9 +1200,9 @@ func setButtonA11yFlags(el *wenyi.Element, set, clear uint32) {
 	if el == nil || !el.Valid() {
 		return
 	}
-	flags := uint64(wenyi.A11yFlagFocusable)
+	flags := uint64(0)
 	if info, err := el.A11y(); err == nil {
-		flags |= uint64(info.Flags)
+		flags = uint64(info.Flags)
 	}
 	flags &^= uint64(clear)
 	flags |= uint64(set)

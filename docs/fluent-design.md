@@ -440,6 +440,7 @@ Design metrics.
 | `DatePicker` | native `Input` + trailing calendar icon/clear action + scene-root absolute Calendar popup | Editable formatted date field with live parse/validation, min/max/disabled-date/weekday rules, conditional clear action, error border/icon preserving last valid value, clamped/flipped Calendar popup with Escape/Tab/outside-click dismissal and input focus restoration, TextInput role with Expanded flag, controller; registered as scene factory `fluent.datepicker` |
 | `TimePicker` | native `Input` + trailing clock icon/clear action + scene-root absolute multi-column popup | Formatted time-of-day field with 12/24-hour modes, optional seconds, configurable AM/PM labels, minute/second steps, min/max bounds with midnight rollover or clamping, live parse/validation preserving last valid value, clear action, clamped/flipped hour/minute/second/period column popup with scrolled selected rows and List/ListItem/Group a11y roles, Escape/Enter/Tab/outside dismissal, controller; registered as scene factory `fluent.timepicker` |
 | `ColorPicker` | native `Input` + leading swatch trigger + trailing chevron + scene-root absolute swatch popup | Hex/RGB/HSV formatting and parsing, explicit alpha option with alpha slider, default/custom preset swatches, recent swatch list with cap and callback, checkerboard swatch previews, invalid border/icon preserving last valid value, arrow-key swatch grid navigation, Enter/Space selection, Escape/Tab/outside-click dismissal and clamped/flipped popup placement; registered as scene factory `fluent.colorpicker` |
+| `TagPicker` / `PeoplePicker` | Row field + reconciled token chips + native `Input` + scene-root absolute suggestion popup | Single-line composite token field with removable focusable chips (optional leading icon or deterministic initials avatar for PeoplePicker), editable query input, duplicate and max-count enforcement, optional custom token creation, case-insensitive default/custom filter, loading/empty Status rows, disabled suggestion skipping, keyboard arrow/Enter/Backspace/Delete/Escape/Tab handling, outside-click dismissal and clamped/flipped popup; PeoplePicker renders avatar chips and suggestion avatars; registered as scene factories `fluent.tagpicker` and `fluent.peoplepicker` |
 | `Expander` | Column + native Button header + lazy body | Header 48px (compact 40px) with leading icon/extra content, rotating 180° chevron, Enter/Space/Left/Right activation, focus ring, lazy body rebuild/destroy, disabled/controlled/uncontrolled state, Expanded/Disabled a11y flags; registered as scene factory `fluent.expander` |
 | `Accordion` | Column of Expanders | Single or multiple expanded modes, controlled/uncontrolled requests, disabled items, controllers, item a11y; registered as scene factory `fluent.accordion` |
 | `Pagination` | Row + native Button page/nav slots + native ContextMenu page-size selector | Page count/current page/sibling count with deterministic ellipsis ranges (first/last always shown), first/previous/next/last nav buttons disabled at boundaries, compact small sizing, disabled state, in-place slot reconciliation preserving focus order, WinUI focus rings and keyboard Tab/Enter/Space activation, selected/disabled/hidden a11y flags and group label, optional page-size ContextMenu selector resetting to page 1, explicit Width trimming first/last and sibling pages, controller API; registered as scene factory `fluent.pagination` |
@@ -763,7 +764,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (50 definitions); the separate
+    factory registry includes `fluent.term` (52 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -950,7 +951,14 @@ presets, recent list seeding/capping/callbacks, popup anchoring/a11y/flags,
 selected-swatch auto-focus, arrow navigation, Enter selection with focus
 restoration, pointer swatch selection, alpha slider live updates, Escape/Tab/
 outside-click dismissal, popup flip, compact sizing and registry props/
-rejection.
+rejection. `picker_test.go` verifies TagPicker/PeoplePicker token chips/icons/
+avatars/remove actions, popup filtering excluding selected tokens, disabled
+suggestion skipping, typing query callbacks, Enter selection/custom creation,
+duplicate/max-count enforcement, chip pointer/keyboard removal and input
+Backspace last-token removal, Escape/Tab/outside dismissal, disabled/invalid
+states, async loading/empty/SetItems/SetQuery controller flows, custom filter
+hook, PeoplePicker avatar suggestions and default no-custom policy, compact
+sizing and registry props/rejection.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

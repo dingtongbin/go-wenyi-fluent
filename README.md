@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 50 namespaced scene-factory
+  UI and icon fonts into that App and registers the 52 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -441,6 +441,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.DatePicker(parent, opts...)` | `fluent.datepicker` | `DatePickerProps` |
 | `k.TimePicker(parent, opts...)` | `fluent.timepicker` | `TimePickerProps` |
 | `k.ColorPicker(parent, opts...)` | `fluent.colorpicker` | `ColorPickerProps` |
+| `k.TagPicker(parent, opts...)` | `fluent.tagpicker` | `TagPickerProps` |
+| `k.PeoplePicker(parent, opts...)` | `fluent.peoplepicker` | `PeoplePickerProps` (alias of `TagPickerProps`) |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
@@ -675,6 +677,31 @@ interfaces):
   (Left/Right/Up/Down across the 8-column grid), Enter/Space selection with
   focus restored to the input, Escape/Tab dismissal, outside-click close and
   automatic recent-list updates.
+- TagPicker / PeoplePicker: `PickerTokens(tokens...)` seeds selected tokens
+  (`PickerToken{ID, Label, Description, Icon, Color}`), `PickerItems(items...)`
+  seeds suggestion rows (`PickerItem{ID, Label, Description, Icon, Color,
+  Disabled}`), `PickerPlaceholder(text)` (default "Add tag" / "Add people"),
+  `PickerLabel(label)` (accessible name default "Tag picker" / "People picker"),
+  `PickerMaxCount(n)` (0 = unlimited), `PickerAllowCustom(bool)` (default true
+  for TagPicker, false for PeoplePicker), `PickerFilter(func(PickerItem, string)
+  bool)` (case-insensitive label/description substring default),
+  `PickerEmptyText(text)` (default "No results"), `PickerLoadingText(text)`
+  (default "Loading…"), `OnPickerChange(func([]PickerToken))`,
+  `OnPickerQueryChange(func(string))`, `PickerControl(func(*PickerController))`
+  (`Tokens`, `SetTokens`, `AddToken`, `RemoveTokenAt`, `Clear`, `Count`,
+  `Query`, `SetQuery`, `Items`, `SetItems`, `Loading`, `SetLoading`, `Open`,
+  `SetOpen`, `Close`), plus shared `Size`, `Width`/`MinWidth`/`MaxWidth`/
+  `Height`, `Grow()`, `Disabled()`, `Invalid()`, `Loading(bool)`,
+  `DebugName(name)` and compact density support. Chips are removable focusable
+  buttons (icon or deterministic initials avatar for PeoplePicker) reconciled
+  in place; the native input filters suggestions, Backspace removes the last
+  token when empty, Enter selects the active suggestion or creates a custom
+  token when allowed, duplicate and max-count rules are enforced, disabled
+  suggestions are skipped, and the scene-root absolute suggestion popup clamps/
+  flips with loading and empty Status rows. Up/Down/Enter/Escape/Tab and
+  outside-click dismissal match the other popup inputs; `PeoplePickerProps`,
+  `PeoplePickerOption`, `PeoplePickerController`, `TagPickerOption` and
+  `TagPickerController` are aliases of the shared picker types.
 - Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
   `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
   `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
@@ -1160,6 +1187,15 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   with checkerboard alpha previews, arrow-key navigation and Escape/Tab/
   outside-click dismissal. No theme or ambient state is added; the
   23-definition runtime table is unchanged.
+- TagPicker / PeoplePicker (`Kit.TagPicker`, `Kit.PeoplePicker` /
+  `fluent.tagpicker`, `fluent.peoplepicker`) share a single-line token-input
+  primitive with reconciled removable chips, an editable query input, async
+  loading/empty suggestion rows, duplicate/max-count enforcement, optional
+  custom token creation, a scene-root absolute suggestion popup using the same
+  documented public absolute-layout fallback (`dingtongbin/wenyi#55`), and a
+  PeoplePicker adapter that renders deterministic initials avatars on chips
+  and suggestions. No theme or ambient state is added; the 23-definition
+  runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1398,15 +1434,16 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 50 scene-factory components (including
-  `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
-  `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
-  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
-  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
-  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
-  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
-  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
-  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 52 scene-factory components (including
+  `fluent.tagpicker`, `fluent.peoplepicker`, `fluent.colorpicker`,
+  `fluent.timepicker`, `fluent.calendar`, `fluent.datepicker`,
+  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
+  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
+  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
+  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
+  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
+  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
+  `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1510,6 +1547,15 @@ The test suite runs headless with the software renderer and covers:
   Space selection closing and restoring input focus, pointer swatch click,
   alpha slider live updates, Escape/Tab/outside-click dismissal, popup flip
   above near bottom, compact sizing and registry props/rejection;
+- TagPicker / PeoplePicker (`picker_test.go`): initial chips/icons/remove
+  buttons/a11y names, popup filtering excluding selected tokens, disabled
+  suggestion skipping, typing query callback, Enter selection and custom
+  creation, max-count/duplicate enforcement, pointer remove button chip
+  reconciliation, chip focus + Delete/Backspace removal, input Backspace last
+  token removal, Escape/Tab/outside-click dismissal, disabled/invalid states;
+  async Loading/empty/SetItems/SetQuery controller flows, custom filter hook,
+  PeoplePicker initials-avatar chips/suggestions and no custom tokens by
+  default, compact chip/row sizing and registry props/rejection;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom
