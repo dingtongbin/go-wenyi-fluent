@@ -38,6 +38,7 @@ type Metrics struct {
 	CommandBar CommandBarMetrics
 	Popover    PopoverMetrics
 	Toast      ToastMetrics
+	Drawer     DrawerMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -593,6 +594,20 @@ type ToastMetrics struct {
 	ActionPaddingH float32
 }
 
+// DrawerMetrics defines Drawer/OverlayDrawer width bounds, chrome and slots.
+type DrawerMetrics struct {
+	Width           float32
+	MinWidth        float32
+	MaxWidth        float32
+	Padding         float32
+	HeaderMinHeight float32
+	FooterPadding   float32
+	BorderWidth     float32
+	Radius          float32
+	Elevation       int
+	CloseSize       float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -923,6 +938,19 @@ func WinUIMetrics() Metrics {
 			DismissSize:    28,
 			ActionHeight:   24,
 			ActionPaddingH: 8,
+		},
+
+		Drawer: DrawerMetrics{
+			Width:           320,
+			MinWidth:        240,
+			MaxWidth:        480,
+			Padding:         16,
+			HeaderMinHeight: 48,
+			FooterPadding:   12,
+			BorderWidth:     StrokeThin,
+			Radius:          0,
+			Elevation:       ShadowLevel16,
+			CloseSize:       32,
 		},
 	}
 }

@@ -370,5 +370,17 @@ func CompactMetrics() Metrics {
 		ActionHeight:   24,
 		ActionPaddingH: 6,
 	}
+	m.Drawer = DrawerMetrics{
+		Width:           280,
+		MinWidth:        200,
+		MaxWidth:        420,
+		Padding:         12,
+		HeaderMinHeight: 40,
+		FooterPadding:   8,
+		BorderWidth:     StrokeThin,
+		Radius:          0,
+		Elevation:       ShadowLevel16,
+		CloseSize:       28,
+	}
 	return m
 }
