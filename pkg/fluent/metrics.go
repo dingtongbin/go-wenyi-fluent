@@ -25,6 +25,7 @@ type Metrics struct {
 	Tag      TagMetrics
 	Avatar   AvatarMetrics
 	Skeleton SkeletonMetrics
+	Expander ExpanderMetrics
 	Card     CardMetrics
 	Tabs     TabsMetrics
 	Field    FieldMetrics
@@ -346,6 +347,16 @@ type SkeletonMetrics struct {
 	CircleSize float32
 	LineGap    float32
 	Radius     float32
+}
+
+// ExpanderMetrics defines Expander/Accordion header geometry.
+type ExpanderMetrics struct {
+	HeaderHeight float32
+	PaddingH     float32
+	BodyPadding  float32
+	Radius       float32
+	IconSize     float32
+	ChevronSize  float32
 }
 
 // CardSize is the geometry for Card at one size step.
@@ -680,6 +691,11 @@ func WinUIMetrics() Metrics {
 
 		Skeleton: SkeletonMetrics{
 			TextHeight: 12, CircleSize: 32, LineGap: 8, Radius: RadiusMedium,
+		},
+
+		Expander: ExpanderMetrics{
+			HeaderHeight: 48, PaddingH: SpacingM, BodyPadding: SpacingL,
+			Radius: RadiusMedium, IconSize: 20, ChevronSize: 16,
 		},
 
 		Card: CardMetrics{

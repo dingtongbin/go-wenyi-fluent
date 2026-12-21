@@ -223,6 +223,9 @@ func normalizeDesign(d Design) Design {
 		if m.Skeleton == (SkeletonMetrics{}) {
 			m.Skeleton = dm.Skeleton
 		}
+		if m.Expander == (ExpanderMetrics{}) {
+			m.Expander = dm.Expander
+		}
 		if m.Card == (CardMetrics{}) {
 			m.Card = dm.Card
 		}
