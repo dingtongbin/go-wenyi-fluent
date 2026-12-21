@@ -34,6 +34,8 @@ type TextBoxProps struct {
 	OnChange func(string)
 	// DebugName overrides the component root debug name.
 	DebugName string
+	// debugComponent distinguishes SearchBox from TextBox in debug names.
+	debugComponent string
 }
 
 // TextBoxOption configures k.TextBox.
@@ -247,7 +249,11 @@ func (u *inputFocusUnderline) sync() {
 
 func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *runtimeFonts) *wenyi.Element {
 	p := k.design.Palette
-	debugRoot := componentDebugName(k, "textbox", props.DebugName)
+	component := props.debugComponent
+	if component == "" {
+		component = "textbox"
+	}
+	debugRoot := componentDebugName(k, component, props.DebugName)
 	size := normalizeSize(props.Size)
 	recipe := k.design.InputRecipe(size)
 	colors := recipe.States

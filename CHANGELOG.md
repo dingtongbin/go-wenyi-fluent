@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- SearchBox component (issue #40): added `Kit.SearchBox` / `fluent.searchbox`
+  with `SearchBoxProps`/`SearchBoxOption` (`SearchLabel`, `OnSearch`,
+  `ClearLabel`, shared input options), leading search icon, conditional clear
+  action with accessible name/callback/focus restoration, Enter submit
+  callback, TextInput accessibility role, disabled/read-only/invalid/compact
+  states and docs toolbar/filter-bar usage. Added headless tests.
 - TextBox/TextArea icon slots and clear action (issue #46): added
   `LeadingIcon`, `TrailingIcon`, `ClearButton`, `ClearLabel`, `TrailingAction`
   and `RTL` options/props/runtime props for inputs, with reserved slot padding
