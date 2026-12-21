@@ -12,14 +12,36 @@ import (
 	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
-// DataGridColumn describes one read-only DataGrid column. Width defaults to
-// the DataGridMetrics default column width and is clamped to MinWidth/MaxWidth
-// (default MinWidth from metrics, unlimited MaxWidth when zero). Wrap enables
-// multi-line cells and grows affected row heights; otherwise cell text is
-// single-line with ellipsis truncation. Sortable marks a sorting-ready header
-// that cycles sort descriptors and activates OnHeaderClick; Resizable enables
-// the pointer resize handle; Filterable adds a filter button and anchored
-// filter popover.
+// DataGridPin selects whether a column is pinned to the leading edge, trailing
+// edge or scrolls with the middle columns.
+type DataGridPin string
+
+const (
+	DataGridPinNone  DataGridPin = ""
+	DataGridPinLeft  DataGridPin = "left"
+	DataGridPinRight DataGridPin = "right"
+)
+
+func normalizeDataGridPin(pin DataGridPin) DataGridPin {
+	switch pin {
+	case DataGridPinLeft, DataGridPinRight:
+		return pin
+	default:
+		return DataGridPinNone
+	}
+}
+
+// DataGridColumn describes one read-only or editable DataGrid column. Width
+// defaults to the DataGridMetrics default column width and is clamped to
+// MinWidth/MaxWidth (default MinWidth from metrics, unlimited MaxWidth when
+// zero). Wrap enables multi-line cells and grows affected row heights;
+// otherwise cell text is single-line with ellipsis truncation. Sortable marks
+// a sorting-ready header that cycles sort descriptors and activates
+// OnHeaderClick; Resizable enables pointer and Alt+Left/Right resize;
+// Reorderable enables pointer drag and Alt+Shift+Left/Right reorder; Filterable
+// adds a filter button and anchored filter popover; Editable enables inline
+// cell editing on Enter; Pinned pins the column to the leading/trailing edge
+// during horizontal scrolling.
 type DataGridColumn struct {
 	ID          string
 	Header      string
@@ -32,6 +54,9 @@ type DataGridColumn struct {
 	Sortable    bool
 	Resizable   bool
 	Filterable  bool
+	Editable    bool
+	Pinned      DataGridPin
+	Reorderable bool
 }
 
 // DataGridSortDirection selects ascending or descending sort order.
@@ -136,6 +161,18 @@ type DataGridProps struct {
 	Filters           map[int]string
 	SortComparator    func(col int, a, b string) int
 	FilterMatcher     func(col int, cell, query string) bool
+	ColumnOrder       []int
+	ColumnReorder     bool
+	OnColumnReorder   func(order []int)
+	CellEditable      func(row, col int) bool
+	ClientEdit        bool
+	clientEditSet     bool
+	ValidateCellEdit  func(row, col int, value string) string
+	OnCellEditStart   func(row, col int)
+	OnCellEditCommit  func(row, col int, value string)
+	OnCellEditCancel  func(row, col int)
+	OnCellEditChange  func(row, col int, value string)
+	OnCellEditInvalid func(row, col int, value, message string)
 	OnSortChange      func(sorts []DataGridSortDescriptor)
 	OnFilterChange    func(col int, query string)
 	Background        wenyi.Color
@@ -158,34 +195,49 @@ type DataGridOption interface{ applyDataGrid(*DataGridProps) }
 // DataGridController exposes programmatic selection, focus, scrolling, column
 // width and loading control over a DataGrid.
 type DataGridController struct {
-	selectedRowFn      func() int
-	selectedColFn      func() int
-	selectRowFn        func(int) bool
-	selectCellFn       func(int, int) bool
-	clearSelectionFn   func() bool
-	focusedCellFn      func() (int, int)
-	focusCellFn        func(int, int) bool
-	scrollToCellFn     func(int, int) bool
-	columnWidthFn      func(int) float32
-	setColumnWidthFn   func(int, float32) bool
-	rowCountFn         func() int
-	columnCountFn      func() int
-	renderedRowCountFn func() int
-	loadingFn          func() bool
-	setLoadingFn       func(bool)
-	refreshFn          func()
-	sortsFn            func() []DataGridSortDescriptor
-	setSortsFn         func([]DataGridSortDescriptor) bool
-	toggleSortFn       func(int) bool
-	clearSortFn        func() bool
-	filterFn           func(int) string
-	setFilterFn        func(int, string) bool
-	clearFilterFn      func(int) bool
-	clearFiltersFn     func() bool
-	filterCountFn      func() int
-	totalRowCountFn    func() int
-	isFilteredFn       func() bool
-	setRowsFn          func(...[]string) bool
+	selectedRowFn         func() int
+	selectedColFn         func() int
+	selectRowFn           func(int) bool
+	selectCellFn          func(int, int) bool
+	clearSelectionFn      func() bool
+	focusedCellFn         func() (int, int)
+	focusCellFn           func(int, int) bool
+	scrollToCellFn        func(int, int) bool
+	columnWidthFn         func(int) float32
+	setColumnWidthFn      func(int, float32) bool
+	rowCountFn            func() int
+	columnCountFn         func() int
+	renderedRowCountFn    func() int
+	loadingFn             func() bool
+	setLoadingFn          func(bool)
+	refreshFn             func()
+	sortsFn               func() []DataGridSortDescriptor
+	setSortsFn            func([]DataGridSortDescriptor) bool
+	toggleSortFn          func(int) bool
+	clearSortFn           func() bool
+	filterFn              func(int) string
+	setFilterFn           func(int, string) bool
+	clearFilterFn         func(int) bool
+	clearFiltersFn        func() bool
+	filterCountFn         func() int
+	totalRowCountFn       func() int
+	isFilteredFn          func() bool
+	setRowsFn             func(...[]string) bool
+	columnOrderFn         func() []int
+	setColumnOrderFn      func([]int) bool
+	moveColumnFn          func(int, int) bool
+	horizontalOffsetFn    func() float32
+	setHorizontalOffsetFn func(float32) bool
+	maxHorizontalOffsetFn func() float32
+	scrollToColumnFn      func(int) bool
+	editingCellFn         func() (int, int)
+	isEditingFn           func() bool
+	beginEditFn           func(int, int) bool
+	commitEditFn          func() bool
+	cancelEditFn          func() bool
+	editValueFn           func() string
+	setEditValueFn        func(string) bool
+	editErrorFn           func() string
 }
 
 // SelectedRow returns the selected row index or -1.
@@ -419,6 +471,132 @@ func (c *DataGridController) SetRows(rows ...[]string) bool {
 		return false
 	}
 	return c.setRowsFn(rows...)
+}
+
+// ColumnOrder returns the current column order permutation (indices into the
+// original column definitions).
+func (c *DataGridController) ColumnOrder() []int {
+	if c == nil || c.columnOrderFn == nil {
+		return nil
+	}
+	return c.columnOrderFn()
+}
+
+// SetColumnOrder replaces the column order permutation, emits
+// OnColumnReorder and reflows headers/cells/pinned positions.
+func (c *DataGridController) SetColumnOrder(order []int) bool {
+	if c == nil || c.setColumnOrderFn == nil {
+		return false
+	}
+	return c.setColumnOrderFn(order)
+}
+
+// MoveColumn moves a column by delta positions within its pinned group in
+// visual order and emits OnColumnReorder.
+func (c *DataGridController) MoveColumn(col, delta int) bool {
+	if c == nil || c.moveColumnFn == nil {
+		return false
+	}
+	return c.moveColumnFn(col, delta)
+}
+
+// HorizontalOffset returns the current horizontal scroll offset for unpinned
+// columns.
+func (c *DataGridController) HorizontalOffset() float32 {
+	if c == nil || c.horizontalOffsetFn == nil {
+		return 0
+	}
+	return c.horizontalOffsetFn()
+}
+
+// MaxHorizontalOffset returns the maximum horizontal scroll offset.
+func (c *DataGridController) MaxHorizontalOffset() float32 {
+	if c == nil || c.maxHorizontalOffsetFn == nil {
+		return 0
+	}
+	return c.maxHorizontalOffsetFn()
+}
+
+// SetHorizontalOffset scrolls unpinned columns horizontally within bounds;
+// pinned columns remain fixed.
+func (c *DataGridController) SetHorizontalOffset(offset float32) bool {
+	if c == nil || c.setHorizontalOffsetFn == nil {
+		return false
+	}
+	return c.setHorizontalOffsetFn(offset)
+}
+
+// ScrollToColumn scrolls horizontally to reveal an unpinned column.
+func (c *DataGridController) ScrollToColumn(col int) bool {
+	if c == nil || c.scrollToColumnFn == nil {
+		return false
+	}
+	return c.scrollToColumnFn(col)
+}
+
+// EditingCell returns the row/column currently being edited or (-1,-1).
+func (c *DataGridController) EditingCell() (int, int) {
+	if c == nil || c.editingCellFn == nil {
+		return -1, -1
+	}
+	return c.editingCellFn()
+}
+
+// IsEditing reports whether a cell editor is active.
+func (c *DataGridController) IsEditing() bool {
+	if c == nil || c.isEditingFn == nil {
+		return false
+	}
+	return c.isEditingFn()
+}
+
+// BeginEdit starts inline editing of an editable cell.
+func (c *DataGridController) BeginEdit(row, col int) bool {
+	if c == nil || c.beginEditFn == nil {
+		return false
+	}
+	return c.beginEditFn(row, col)
+}
+
+// CommitEdit validates and commits the active edit; invalid values keep the
+// editor open and return false.
+func (c *DataGridController) CommitEdit() bool {
+	if c == nil || c.commitEditFn == nil {
+		return false
+	}
+	return c.commitEditFn()
+}
+
+// CancelEdit cancels the active edit and restores focus to the cell.
+func (c *DataGridController) CancelEdit() bool {
+	if c == nil || c.cancelEditFn == nil {
+		return false
+	}
+	return c.cancelEditFn()
+}
+
+// EditValue returns the current inline editor text.
+func (c *DataGridController) EditValue() string {
+	if c == nil || c.editValueFn == nil {
+		return ""
+	}
+	return c.editValueFn()
+}
+
+// SetEditValue replaces the inline editor text.
+func (c *DataGridController) SetEditValue(value string) bool {
+	if c == nil || c.setEditValueFn == nil {
+		return false
+	}
+	return c.setEditValueFn(value)
+}
+
+// EditError returns the current edit validation error message, if any.
+func (c *DataGridController) EditError() string {
+	if c == nil || c.editErrorFn == nil {
+		return ""
+	}
+	return c.editErrorFn()
 }
 
 // ---- DataGrid options ----
@@ -692,6 +870,132 @@ func DataGridOnFilterChange(fn func(col int, query string)) dataGridFilterChange
 	return dataGridFilterChangeOption{fn: fn}
 }
 
+type dataGridColumnOrderOption []int
+
+func (o dataGridColumnOrderOption) applyDataGrid(p *DataGridProps) {
+	p.ColumnOrder = append([]int(nil), o...)
+}
+
+// DataGridColumnOrder sets the initial column order permutation.
+func DataGridColumnOrder(order ...int) dataGridColumnOrderOption {
+	return dataGridColumnOrderOption(append([]int(nil), order...))
+}
+
+type dataGridColumnReorderOption bool
+
+func (o dataGridColumnReorderOption) applyDataGrid(p *DataGridProps) {
+	p.ColumnReorder = bool(o)
+}
+
+// DataGridColumnReorder makes every column reorderable by drag and keyboard.
+func DataGridColumnReorder(v bool) dataGridColumnReorderOption {
+	return dataGridColumnReorderOption(v)
+}
+
+type dataGridColumnReorderCallbackOption struct{ fn func([]int) }
+
+func (o dataGridColumnReorderCallbackOption) applyDataGrid(p *DataGridProps) {
+	p.OnColumnReorder = o.fn
+}
+
+// DataGridOnColumnReorder registers the column-order callback.
+func DataGridOnColumnReorder(fn func(order []int)) dataGridColumnReorderCallbackOption {
+	return dataGridColumnReorderCallbackOption{fn: fn}
+}
+
+type dataGridCellEditableOption struct{ fn func(int, int) bool }
+
+func (o dataGridCellEditableOption) applyDataGrid(p *DataGridProps) {
+	p.CellEditable = o.fn
+}
+
+// DataGridCellEditable overrides per-cell editability (default column.Editable).
+func DataGridCellEditable(fn func(row, col int) bool) dataGridCellEditableOption {
+	return dataGridCellEditableOption{fn: fn}
+}
+
+type dataGridClientEditOption bool
+
+func (o dataGridClientEditOption) applyDataGrid(p *DataGridProps) {
+	p.ClientEdit = bool(o)
+	p.clientEditSet = true
+}
+
+// DataGridClientEdit controls whether a valid commit updates local rows
+// (default true; false leaves persistence to the app).
+func DataGridClientEdit(v bool) dataGridClientEditOption {
+	return dataGridClientEditOption(v)
+}
+
+type dataGridValidateEditOption struct{ fn func(int, int, string) string }
+
+func (o dataGridValidateEditOption) applyDataGrid(p *DataGridProps) {
+	p.ValidateCellEdit = o.fn
+}
+
+// DataGridValidateCellEdit validates a cell value; non-empty return marks the
+// editor invalid and keeps editing active.
+func DataGridValidateCellEdit(fn func(row, col int, value string) string) dataGridValidateEditOption {
+	return dataGridValidateEditOption{fn: fn}
+}
+
+type dataGridEditStartOption struct{ fn func(int, int) }
+
+func (o dataGridEditStartOption) applyDataGrid(p *DataGridProps) {
+	p.OnCellEditStart = o.fn
+}
+
+// DataGridOnCellEditStart registers the edit-start callback.
+func DataGridOnCellEditStart(fn func(row, col int)) dataGridEditStartOption {
+	return dataGridEditStartOption{fn: fn}
+}
+
+type dataGridEditCommitOption struct{ fn func(int, int, string) }
+
+func (o dataGridEditCommitOption) applyDataGrid(p *DataGridProps) {
+	p.OnCellEditCommit = o.fn
+}
+
+// DataGridOnCellEditCommit registers the edit-commit callback.
+func DataGridOnCellEditCommit(fn func(row, col int, value string)) dataGridEditCommitOption {
+	return dataGridEditCommitOption{fn: fn}
+}
+
+type dataGridEditCancelOption struct{ fn func(int, int) }
+
+func (o dataGridEditCancelOption) applyDataGrid(p *DataGridProps) {
+	p.OnCellEditCancel = o.fn
+}
+
+// DataGridOnCellEditCancel registers the edit-cancel callback.
+func DataGridOnCellEditCancel(fn func(row, col int)) dataGridEditCancelOption {
+	return dataGridEditCancelOption{fn: fn}
+}
+
+type dataGridEditChangeOption struct{ fn func(int, int, string) }
+
+func (o dataGridEditChangeOption) applyDataGrid(p *DataGridProps) {
+	p.OnCellEditChange = o.fn
+}
+
+// DataGridOnCellEditChange registers the live editor text callback.
+func DataGridOnCellEditChange(fn func(row, col int, value string)) dataGridEditChangeOption {
+	return dataGridEditChangeOption{fn: fn}
+}
+
+type dataGridEditInvalidOption struct {
+	fn func(int, int, string, string)
+}
+
+func (o dataGridEditInvalidOption) applyDataGrid(p *DataGridProps) {
+	p.OnCellEditInvalid = o.fn
+}
+
+// DataGridOnCellEditInvalid registers the validation-failure callback.
+func DataGridOnCellEditInvalid(fn func(row, col int, value, message string)) dataGridEditInvalidOption {
+	return dataGridEditInvalidOption{fn: fn}
+}
+
 type dataGridSelectionChangeOption struct{ fn func(int, int) }
 
 func (o dataGridSelectionChangeOption) applyDataGrid(p *DataGridProps) {
@@ -797,6 +1101,17 @@ var (
 	_ DataGridOption = DataGridFilters(nil)
 	_ DataGridOption = DataGridOnSortChange(nil)
 	_ DataGridOption = DataGridOnFilterChange(nil)
+	_ DataGridOption = DataGridColumnOrder()
+	_ DataGridOption = DataGridColumnReorder(true)
+	_ DataGridOption = DataGridOnColumnReorder(nil)
+	_ DataGridOption = DataGridCellEditable(nil)
+	_ DataGridOption = DataGridClientEdit(true)
+	_ DataGridOption = DataGridValidateCellEdit(nil)
+	_ DataGridOption = DataGridOnCellEditStart(nil)
+	_ DataGridOption = DataGridOnCellEditCommit(nil)
+	_ DataGridOption = DataGridOnCellEditCancel(nil)
+	_ DataGridOption = DataGridOnCellEditChange(nil)
+	_ DataGridOption = DataGridOnCellEditInvalid(nil)
 	_ DataGridOption = DataGridOnSelectionChange(nil)
 	_ DataGridOption = DataGridOnSelect(nil)
 	_ DataGridOption = DataGridOnHeaderClick(nil)
@@ -984,6 +1299,48 @@ func defaultDataGridFilterMatch(cell, query string) bool {
 	return strings.Contains(strings.ToLower(cell), q)
 }
 
+func dataGridViewportWidth(root *wenyi.Element, props DataGridProps, borderW float32) float32 {
+	w := props.Width
+	if w <= 0 {
+		if root != nil && root.Valid() {
+			if rect, err := root.Layout(); err == nil && rect.W > 0 {
+				w = rect.W
+			} else if parent, ok, err := root.Parent(); err == nil && ok && parent != nil && parent.Valid() {
+				if rect, err := parent.Layout(); err == nil && rect.W > 0 {
+					w = rect.W
+				}
+			}
+			if w <= 0 {
+				if scene := findSceneRoot(root); scene != nil && scene.Valid() {
+					if rect, err := scene.Layout(); err == nil && rect.W > 0 {
+						w = rect.W
+					} else if app := root.App(); app != nil {
+						for _, win := range app.Windows() {
+							if win == nil {
+								continue
+							}
+							wr := win.Root()
+							if wr == nil || !wr.Valid() || wr.Handle() != scene.Handle() {
+								continue
+							}
+							if info, err := win.ScaleInfo(); err == nil && info.LayoutWidth > 0 {
+								w = float32(info.LayoutWidth)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if w <= 0 {
+		return 0
+	}
+	if borderW > 0 && w > 2*borderW {
+		w -= 2 * borderW
+	}
+	return w
+}
+
 // DataGrid builds a read-only Fluent DataGrid/Table: column definitions with
 // stable/clamped widths, ellipsis or wrapped cells with variable row heights,
 // sortable/filterable headers with sort indicators and anchored filter
@@ -1056,6 +1413,12 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	}
 	if metrics.FilterPopupWidth <= 0 {
 		metrics.FilterPopupWidth = 220
+	}
+	if metrics.ColumnResizeStep <= 0 {
+		metrics.ColumnResizeStep = 16
+	}
+	if metrics.HorizontalScrollbarHeight <= 0 {
+		metrics.HorizontalScrollbarHeight = 12
 	}
 	rowBaseH := props.RowHeight
 	if rowBaseH <= 0 {
@@ -1157,10 +1520,37 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		}
 		widths[i] = w
 	}
-	colOffsets := make([]float32, colCount+1)
-	for i := 0; i < colCount; i++ {
-		colOffsets[i+1] = colOffsets[i] + widths[i]
+	pins := make([]DataGridPin, colCount)
+	for i, col := range columns {
+		pins[i] = normalizeDataGridPin(col.Pinned)
 	}
+	order := make([]int, colCount)
+	for i := range order {
+		order[i] = i
+	}
+	if len(props.ColumnOrder) == colCount {
+		seen := make([]bool, colCount)
+		valid := true
+		for _, idx := range props.ColumnOrder {
+			if idx < 0 || idx >= colCount || seen[idx] {
+				valid = false
+				break
+			}
+			seen[idx] = true
+		}
+		if valid {
+			copy(order, props.ColumnOrder)
+		}
+	}
+	colOffsets := make([]float32, colCount)
+	colLocalOffsets := make([]float32, colCount)
+	pinnedLeftW := float32(0)
+	pinnedRightW := float32(0)
+	middleTotalW := float32(0)
+	viewportW := float32(0)
+	maxHOffset := float32(0)
+	hOffset := float32(0)
+	updatingHScroll := false
 
 	cellTextOrig := func(orig, col int) string {
 		if orig < 0 || orig >= len(allRows) || col < 0 || col >= colCount {
@@ -1309,6 +1699,17 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		FlexGrow(1).
 		FlexShrink(1))
 	setElementDebugName(scroll, debugChildName(debugRoot, "scroll"))
+	hscroll := wenyi.NewScrollBar(root, false, 0, 0, 1, metrics.HorizontalScrollbarHeight, wenyi.NewStyle().
+		Display(wenyi.DisplayNone).
+		WidthPercent(100).
+		Height(metrics.HorizontalScrollbarHeight).
+		FlexShrink(0))
+	setElementDebugName(hscroll, debugChildName(debugRoot, "hscroll"))
+	_ = hscroll.SetA11y(wenyi.A11yRoleNone, "", "")
+	_ = hscroll.SetMany(map[wenyi.Property]wenyi.Value{
+		wenyi.PropA11yFlags: wenyi.UintValue(uint64(wenyi.A11yFlagHidden)),
+	})
+	_ = hscroll.SetVisible(false)
 	content := wenyi.NewColumn(scroll, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).
@@ -1412,38 +1813,70 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	resizingCol := -1
 	resizeStartX := float32(0)
 	resizeStartWidth := float32(0)
+	headerPressedCol := -1
+	headerPressX := float32(0)
+	headerDragging := false
+	pendingTabRow := -1
+	pendingTabCol := -1
+	pendingEditorFocus := false
+	clientEdit := true
+	if props.clientEditSet {
+		clientEdit = props.ClientEdit
+	}
+	editingRow := -1
+	editingCol := -1
+	editingOrig := -1
+	editingValue := ""
+	editingError := ""
+	var editorHost, editorInput *wenyi.Element
+	var staleEditors []*wenyi.Element
 	estimatedViewportH := dataGridViewportHeight(root, props, metrics, headerH)
 
 	var (
-		recomputeOffsets    func()
-		recomputeRowHeights func()
-		applyHeaderCell     func(*dataGridHeaderCell)
-		applyCellStyle      func(*dataGridRowSlot, *dataGridCellVisual)
-		updateFocusable     func()
-		updateWindow        func(bool)
-		currentViewportH    func() float32
-		scrollToOffset      func(float32)
-		ensureRowVisible    func(int)
-		notifySelection     func()
-		setSelection        func(int, int, bool) bool
-		updateHeaderCells   func()
-		updateStateViews    func()
-		moveFocus           func(int, int, bool, bool) bool
-		handleCellPointer   func(*dataGridRowSlot, int, wenyi.Event)
-		handleCellKey       func(*dataGridRowSlot, int, wenyi.Event)
-		handleCellHover     func(*dataGridRowSlot, int, bool)
-		handleCellPress     func(*dataGridRowSlot, int, bool)
-		handleHeaderPointer func(*dataGridHeaderCell, wenyi.Event)
-		handleHeaderKey     func(*dataGridHeaderCell, wenyi.Event)
-		handleHeaderHover   func(*dataGridHeaderCell, bool)
-		handleHeaderPress   func(*dataGridHeaderCell, bool)
-		ensureSlots         func(int)
-		createRowSlot       func(int) *dataGridRowSlot
-		setColumnWidth      func(int, float32, bool) bool
-		applyView           func(bool)
-		toggleSort          func(int) bool
-		setColumnFilter     func(int, string, bool) bool
-		clearAllFilters     func() bool
+		rebuildColumnLayout  func(bool)
+		recomputeRowHeights  func()
+		applyHeaderCell      func(*dataGridHeaderCell)
+		applyCellStyle       func(*dataGridRowSlot, *dataGridCellVisual)
+		updateFocusable      func()
+		updateWindow         func(bool)
+		currentViewportH     func() float32
+		scrollToOffset       func(float32)
+		ensureRowVisible     func(int)
+		notifySelection      func()
+		setSelection         func(int, int, bool) bool
+		updateHeaderCells    func()
+		updateStateViews     func()
+		moveFocus            func(int, int, bool, bool) bool
+		handleCellPointer    func(*dataGridRowSlot, int, wenyi.Event)
+		handleCellKey        func(*dataGridRowSlot, int, wenyi.Event)
+		handleCellHover      func(*dataGridRowSlot, int, bool)
+		handleCellPress      func(*dataGridRowSlot, int, bool)
+		handleHeaderPointer  func(*dataGridHeaderCell, wenyi.Event)
+		handleHeaderKey      func(*dataGridHeaderCell, wenyi.Event)
+		handleHeaderHover    func(*dataGridHeaderCell, bool)
+		handleHeaderPress    func(*dataGridHeaderCell, bool)
+		ensureSlots          func(int)
+		createRowSlot        func(int) *dataGridRowSlot
+		setColumnWidth       func(int, float32, bool) bool
+		resizeColumnBy       func(int, float32) bool
+		applyView            func(bool)
+		toggleSort           func(int) bool
+		setColumnFilter      func(int, string, bool) bool
+		clearAllFilters      func() bool
+		setHorizontalOffset  func(float32, bool) bool
+		ensureColumnVisible  func(int)
+		visualOrderCols      func() []int
+		samePinnedGroup      func(int, int) bool
+		reorderColumnsVisual func(int, int) bool
+		moveColumnBy         func(int, int) bool
+		cleanupStaleEditors  func()
+		clearDebugTree       func(*wenyi.Element)
+		beginEdit            func(int, int) bool
+		commitEdit           func(bool) bool
+		cancelEdit           func() bool
+		applyEditorState     func()
+		positionEditor       func()
+		focusCellElement     func(int, int)
 	)
 
 	notifySelection = func() {
@@ -1480,12 +1913,252 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		return true
 	}
 
-	recomputeOffsets = func() {
-		colOffsets[0] = 0
-		for i := 0; i < colCount; i++ {
-			colOffsets[i+1] = colOffsets[i] + widths[i]
+	visualOrderCols = func() []int {
+		out := make([]int, 0, colCount)
+		for _, idx := range order {
+			if pins[idx] == DataGridPinLeft {
+				out = append(out, idx)
+			}
+		}
+		for _, idx := range order {
+			if pins[idx] == DataGridPinNone {
+				out = append(out, idx)
+			}
+		}
+		for _, idx := range order {
+			if pins[idx] == DataGridPinRight {
+				out = append(out, idx)
+			}
+		}
+		return out
+	}
+	samePinnedGroup = func(a, b int) bool {
+		if a < 0 || a >= colCount || b < 0 || b >= colCount {
+			return false
+		}
+		return pins[a] == pins[b]
+	}
+	rebuildColumnLayout = func(updateVisuals bool) {
+		vp := dataGridViewportWidth(root, props, borderW)
+		if vp <= 0 {
+			vp = 0
+			for _, w := range widths {
+				vp += w
+			}
+		}
+		viewportW = vp
+		pinnedLeftW = 0
+		pinnedRightW = 0
+		middleTotalW = 0
+		x := float32(0)
+		for _, idx := range order {
+			if pins[idx] == DataGridPinLeft {
+				colOffsets[idx] = x
+				x += widths[idx]
+			}
+		}
+		pinnedLeftW = x
+		x = 0
+		for _, idx := range order {
+			if pins[idx] == DataGridPinNone {
+				colLocalOffsets[idx] = x
+				x += widths[idx]
+			}
+		}
+		middleTotalW = x
+		x = 0
+		for _, idx := range order {
+			if pins[idx] == DataGridPinRight {
+				colLocalOffsets[idx] = x
+				x += widths[idx]
+			}
+		}
+		pinnedRightW = x
+		middleViewportW := viewportW - pinnedLeftW - pinnedRightW
+		if middleViewportW < 0 {
+			middleViewportW = 0
+		}
+		maxHOffset = middleTotalW - middleViewportW
+		if maxHOffset < 0 {
+			maxHOffset = 0
+		}
+		if hOffset < 0 {
+			hOffset = 0
+		}
+		if hOffset > maxHOffset {
+			hOffset = maxHOffset
+		}
+		for _, idx := range order {
+			switch pins[idx] {
+			case DataGridPinLeft:
+				// colOffsets already set
+			case DataGridPinRight:
+				colOffsets[idx] = viewportW - pinnedRightW + colLocalOffsets[idx]
+			default:
+				colOffsets[idx] = pinnedLeftW + colLocalOffsets[idx] - hOffset
+			}
+		}
+		if hscroll != nil && hscroll.Valid() {
+			if maxHOffset > 0.5 {
+				_ = hscroll.SetStyle(wenyi.NewStyle().
+					Display(wenyi.DisplayBlock).
+					WidthPercent(100).
+					Height(metrics.HorizontalScrollbarHeight).
+					FlexShrink(0))
+				_ = hscroll.SetVisible(true)
+				updatingHScroll = true
+				_ = hscroll.SetMinimum(0)
+				_ = hscroll.SetMaximum(float64(maxHOffset))
+				if math.Abs(float64(hscroll.FloatValue())-float64(hOffset)) > 0.001 {
+					_ = hscroll.SetValue(float64(hOffset))
+				}
+				updatingHScroll = false
+			} else {
+				_ = hscroll.SetStyle(wenyi.NewStyle().
+					Display(wenyi.DisplayNone).
+					WidthPercent(100).
+					Height(metrics.HorizontalScrollbarHeight).
+					FlexShrink(0))
+				_ = hscroll.SetVisible(false)
+			}
+		}
+		if updateVisuals {
+			if updateHeaderCells != nil {
+				updateHeaderCells()
+			}
+			if applyCellStyle != nil {
+				for _, slot := range slots {
+					if slot == nil || slot.rowIndex < 0 {
+						continue
+					}
+					for _, cell := range slot.cells {
+						applyCellStyle(slot, cell)
+					}
+				}
+			}
+			if positionEditor != nil {
+				positionEditor()
+			}
 		}
 	}
+	rebuildColumnLayout(false)
+
+	setHorizontalOffset = func(offset float32, notify bool) bool {
+		_ = notify
+		if math.IsNaN(float64(offset)) || math.IsInf(float64(offset), 0) {
+			return false
+		}
+		if offset < 0 {
+			offset = 0
+		}
+		if offset > maxHOffset {
+			offset = maxHOffset
+		}
+		if math.Abs(float64(offset-hOffset)) < 0.001 {
+			return false
+		}
+		hOffset = offset
+		rebuildColumnLayout(true)
+		return true
+	}
+	ensureColumnVisible = func(col int) {
+		if col < 0 || col >= colCount || pins[col] != DataGridPinNone {
+			return
+		}
+		middleViewportW := viewportW - pinnedLeftW - pinnedRightW
+		if middleViewportW <= 0 || maxHOffset <= 0 {
+			return
+		}
+		start := colLocalOffsets[col]
+		end := start + widths[col]
+		target := hOffset
+		if start < hOffset {
+			target = start
+		} else if end > hOffset+middleViewportW {
+			target = end - middleViewportW
+		}
+		if target < 0 {
+			target = 0
+		}
+		if target > maxHOffset {
+			target = maxHOffset
+		}
+		if math.Abs(float64(target-hOffset)) > 0.001 {
+			hOffset = target
+			rebuildColumnLayout(true)
+		}
+	}
+	reorderColumnsVisual = func(dragCol, targetCol int) bool {
+		if dragCol < 0 || dragCol >= colCount || targetCol < 0 || targetCol >= colCount || dragCol == targetCol {
+			return false
+		}
+		if !samePinnedGroup(dragCol, targetCol) {
+			return false
+		}
+		vis := visualOrderCols()
+		dragIdx, targetIdx := -1, -1
+		for i, c := range vis {
+			if c == dragCol {
+				dragIdx = i
+			}
+			if c == targetCol {
+				targetIdx = i
+			}
+		}
+		if dragIdx < 0 || targetIdx < 0 {
+			return false
+		}
+		next := append([]int(nil), vis[:dragIdx]...)
+		next = append(next, vis[dragIdx+1:]...)
+		next = append(next[:targetIdx], append([]int{dragCol}, next[targetIdx:]...)...)
+		copy(order, next)
+		rebuildColumnLayout(false)
+		updateHeaderCells()
+		updateWindow(false)
+		if positionEditor != nil {
+			positionEditor()
+		}
+		if props.OnColumnReorder != nil {
+			props.OnColumnReorder(append([]int(nil), order...))
+		}
+		return true
+	}
+	moveColumnBy = func(col, delta int) bool {
+		if col < 0 || col >= colCount || delta == 0 {
+			return false
+		}
+		vis := visualOrderCols()
+		idx := -1
+		for i, c := range vis {
+			if c == col {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			return false
+		}
+		targetIdx := idx + delta
+		if targetIdx < 0 || targetIdx >= len(vis) {
+			return false
+		}
+		return reorderColumnsVisual(col, vis[targetIdx])
+	}
+	resizeColumnBy = func(col int, delta float32) bool {
+		if col < 0 || col >= colCount || !columns[col].Resizable {
+			return false
+		}
+		return setColumnWidth(col, widths[col]+delta, true)
+	}
+	hscroll.OnValueChange(func(v float64) {
+		if updatingHScroll {
+			return
+		}
+		if hscroll != nil && hscroll.Valid() && math.Abs(float64(hscroll.FloatValue())-v) > 0.5 {
+			return
+		}
+		setHorizontalOffset(float32(v), false)
+	})
 
 	recomputeRowHeights = func() {
 		if len(rowHeights) != rowCount {
@@ -1562,6 +2235,10 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		if avail < 1 {
 			avail = 1
 		}
+		headerZ := int32(1)
+		if pins[cell.col] != DataGridPinNone {
+			headerZ = 2
+		}
 		geom := wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
@@ -1570,11 +2247,12 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			Left(colOffsets[cell.col]).Top(0).
 			Width(widths[cell.col]).Height(headerH).
 			PaddingTRBL(0, padRight, 0, padLeft).
-			Background(clearFill).
+			Background(p.Background2).
 			BorderWidth(1).
 			BorderColor(clearStroke).
 			Radius(0).
 			FlexShrink(0).
+			ZIndex(headerZ).
 			Cursor(wenyi.CursorHand)
 		_ = cell.btn.SetStyle(geom)
 		_ = cell.btn.SetHoverStyle(geom.Background(p.SubtleBackgroundHover))
@@ -1647,7 +2325,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 					Top((headerH - metrics.FilterButtonSize) * 0.5).
 					Width(metrics.FilterButtonSize).
 					Height(metrics.FilterButtonSize).
-					ZIndex(2))
+					ZIndex(3))
 				_ = cell.filterHolder.SetVisible(true)
 				if cell.filterBtn != nil && cell.filterBtn.Valid() {
 					query := filters[cell.col]
@@ -1700,7 +2378,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		rowSelected := selectionMode == DataGridSelectionRow && selectedRow == rowIdx
 		cellSelected := selectionMode == DataGridSelectionCell && selectedRow == rowIdx && selectedCol == colIdx
 		isSelected := rowSelected || cellSelected
-		restBg := clearFill
+		restBg := p.Background1
 		if isSelected {
 			restBg = p.SubtleBackgroundSelected
 		} else if slot.pressed {
@@ -1723,6 +2401,10 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		if rowIdx == focusRow && colIdx == focusCol {
 			borderCol = p.StrokeFocus2
 		}
+		cellZ := int32(1)
+		if pins[colIdx] != DataGridPinNone {
+			cellZ = 2
+		}
 		geom := wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
@@ -1736,12 +2418,13 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			BorderColor(borderCol).
 			Radius(0).
 			FlexShrink(0).
+			ZIndex(cellZ).
 			Cursor(wenyi.CursorArrow)
 		_ = cell.btn.SetStyle(geom)
 		_ = cell.btn.SetHoverStyle(geom.Background(hoverBg))
 		_ = cell.btn.SetPressedStyle(geom.Background(pressedBg))
 		_ = cell.btn.SetStateStyle(wenyi.StateFocus, geom.Background(restBg).BorderColor(p.StrokeFocus2))
-		_ = cell.btn.SetDisabledStyle(geom.Background(clearFill))
+		_ = cell.btn.SetDisabledStyle(geom.Background(p.Background1))
 		contentAlign := wenyi.AlignCenter
 		if col.Wrap {
 			contentAlign = wenyi.AlignStart
@@ -1856,6 +2539,20 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			_, _ = btn.OnHoverChange(func(v bool) { handleCellHover(slot, c, v) })
 			_, _ = btn.OnPressedChange(func(v bool) { handleCellPress(slot, c, v) })
 			_, _ = btn.OnFocusChange(func(v bool) {
+				if v && pendingEditorFocus {
+					pendingEditorFocus = false
+					if editorInput != nil && editorInput.Valid() {
+						_ = editorInput.Focus()
+					}
+					return
+				}
+				if v && pendingTabRow >= 0 {
+					row, col := pendingTabRow, pendingTabCol
+					pendingTabRow = -1
+					pendingTabCol = -1
+					moveFocus(row, col, true, true)
+					return
+				}
 				if !v || slot.rowIndex < 0 {
 					return
 				}
@@ -2023,6 +2720,9 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		}
 		renderedCount = rendered
 		updateFocusable()
+		if positionEditor != nil {
+			positionEditor()
+		}
 	}
 
 	scrollToOffset = func(offset float32) {
@@ -2074,6 +2774,29 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		viewRows = computeViewRows()
 		rowCount = len(viewRows)
 		selectedRow = viewIndexForOrig(selectedOrig)
+		if editingRow >= 0 {
+			if newRow := viewIndexForOrig(editingOrig); newRow >= 0 {
+				editingRow = newRow
+			} else {
+				oldRow, oldCol := editingRow, editingCol
+				if editorHost != nil && editorHost.Valid() {
+					hideElementTree(editorHost)
+					_ = editorHost.SetVisible(false)
+					clearDebugTree(editorHost)
+					staleEditors = append(staleEditors, editorHost)
+				}
+				editorHost = nil
+				editorInput = nil
+				editingRow = -1
+				editingCol = -1
+				editingOrig = -1
+				editingValue = ""
+				editingError = ""
+				if props.OnCellEditCancel != nil {
+					props.OnCellEditCancel(oldRow, oldCol)
+				}
+			}
+		}
 		if rowCount == 0 {
 			focusRow = 0
 		} else {
@@ -2206,20 +2929,308 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		if selectFocus {
 			setSelection(row, col, true)
 		}
+		ensureColumnVisible(col)
 		ensureRowVisible(row)
 		updateWindow(false)
 		if focusElement {
-			for _, slot := range slots {
-				if slot != nil && slot.rowIndex == row {
-					for _, cell := range slot.cells {
-						if cell != nil && cell.col == col && cell.btn != nil && cell.btn.Valid() {
-							_ = cell.btn.Focus()
-							break
-						}
-					}
-					break
+			focusCellElement(row, col)
+		}
+		return true
+	}
+
+	clearDebugTree = func(el *wenyi.Element) {
+		if el == nil || !el.Valid() {
+			return
+		}
+		_ = el.SetDebugName("")
+		children, err := el.Children()
+		if err != nil {
+			return
+		}
+		for _, child := range children {
+			clearDebugTree(child)
+		}
+	}
+	cleanupStaleEditors = func() {
+		if len(staleEditors) == 0 {
+			return
+		}
+		kept := staleEditors[:0]
+		for _, el := range staleEditors {
+			if el == nil || !el.Valid() {
+				continue
+			}
+			if err := el.Destroy(); err != nil {
+				hideElementTree(el)
+				_ = el.SetVisible(false)
+				kept = append(kept, el)
+			}
+		}
+		staleEditors = kept
+	}
+	focusCellElement = func(row, col int) {
+		if row < 0 || row >= rowCount || col < 0 || col >= colCount {
+			return
+		}
+		for _, slot := range slots {
+			if slot == nil || slot.rowIndex != row {
+				continue
+			}
+			for _, cell := range slot.cells {
+				if cell != nil && cell.col == col && cell.btn != nil && cell.btn.Valid() {
+					_ = cell.btn.Focus()
+					return
 				}
 			}
+		}
+	}
+	positionEditor = func() {
+		if editorHost == nil || !editorHost.Valid() || editingRow < 0 || editingCol < 0 || editingCol >= colCount {
+			return
+		}
+		rowIdx := editingRow
+		if editingOrig >= 0 {
+			if idx := viewIndexForOrig(editingOrig); idx >= 0 {
+				rowIdx = idx
+			}
+		}
+		if rowIdx < 0 || rowIdx >= rowCount {
+			return
+		}
+		borderCol := p.Stroke2
+		if editingError != "" {
+			borderCol = p.PaletteRedBorder2
+		}
+		_ = editorHost.SetStyle(wenyi.NewStyle().
+			Display(wenyi.DisplayRow).
+			AlignItems(wenyi.AlignCenter).
+			Absolute().
+			Left(colOffsets[editingCol]).Top(rowOffsets[rowIdx]).
+			Width(widths[editingCol]).Height(rowHeights[rowIdx]).
+			Background(p.Background1).
+			BorderWidth(1).
+			BorderColor(borderCol).
+			Radius(2).
+			ZIndex(5).
+			FlexShrink(0))
+		_ = editorHost.SetVisible(true)
+	}
+	applyEditorState = func() {
+		positionEditor()
+		if editorInput != nil && editorInput.Valid() && editingCol >= 0 && editingCol < colCount {
+			name := columns[editingCol].Header
+			if name == "" {
+				name = fmt.Sprintf("Column %d", editingCol+1)
+			}
+			_ = editorInput.SetA11y(wenyi.A11yRoleTextInput, "Edit "+name, editingError)
+		}
+	}
+	beginEdit = func(row, col int) bool {
+		if row < 0 || row >= rowCount || row >= len(viewRows) || col < 0 || col >= colCount || loading {
+			return false
+		}
+		editable := columns[col].Editable
+		if props.CellEditable != nil {
+			editable = props.CellEditable(row, col)
+		}
+		if !editable {
+			return false
+		}
+		if editingRow >= 0 {
+			if editingRow == row && editingCol == col {
+				return true
+			}
+			_ = cancelEdit()
+		}
+		cleanupStaleEditors()
+		orig := viewRows[row]
+		value := cellTextOrig(orig, col)
+		rowIdx := row
+		if rowIdx < 0 || rowIdx >= rowCount {
+			return false
+		}
+		editingRow = rowIdx
+		editingCol = col
+		editingOrig = orig
+		editingValue = value
+		editingError = ""
+		host := wenyi.NewContainer(content, wenyi.NewStyle().
+			Display(wenyi.DisplayRow).
+			AlignItems(wenyi.AlignCenter).
+			Absolute().
+			Left(colOffsets[col]).Top(rowOffsets[rowIdx]).
+			Width(widths[col]).Height(rowHeights[rowIdx]).
+			Background(p.Background1).
+			BorderWidth(1).
+			BorderColor(p.Stroke2).
+			Radius(2).
+			ZIndex(5).
+			FlexShrink(0))
+		setElementDebugName(host, debugChildName(debugRoot, "editor"))
+		_ = host.SetA11y(wenyi.A11yRoleNone, "", "")
+		editorHost = host
+		inputW := widths[col] - 2
+		if inputW < 1 {
+			inputW = 1
+		}
+		input := k.TextBox(host, value,
+			Width(inputW), SizeSmall,
+			DebugName(debugRoot+".editor.input"),
+			OnTextChange(func(v string) {
+				editingValue = v
+				if editingError != "" {
+					editingError = ""
+					applyEditorState()
+				}
+				if props.OnCellEditChange != nil && editingRow >= 0 {
+					props.OnCellEditChange(editingRow, editingCol, v)
+				}
+			}))
+		editorInput = input
+		applyEditorState()
+		_, _ = input.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
+			if isCapturePhase(ev) || editingRow < 0 {
+				return
+			}
+			switch ev.Key {
+			case 13: // Enter commits and restores cell focus
+				commitEdit(true)
+			case 27: // Escape cancels and restores cell focus
+				cancelEdit()
+			case 9: // Tab commits then moves to adjacent cell; Shift+Tab reverses
+				rowNow, colNow, origNow := editingRow, editingCol, editingOrig
+				if commitEdit(false) {
+					newRow := rowNow
+					if idx := viewIndexForOrig(origNow); idx >= 0 {
+						newRow = idx
+					}
+					shift := ev.Modifiers&1 != 0
+					nextRow, nextCol := newRow, colNow
+					moved := false
+					if shift {
+						if colNow > 0 {
+							nextCol = colNow - 1
+							moved = true
+						} else if newRow > 0 {
+							nextRow = newRow - 1
+							nextCol = colCount - 1
+							moved = true
+						}
+					} else {
+						if colNow+1 < colCount {
+							nextCol = colNow + 1
+							moved = true
+						} else if newRow+1 < rowCount {
+							nextRow = newRow + 1
+							nextCol = 0
+							moved = true
+						}
+					}
+					if moved {
+						pendingTabRow = nextRow
+						pendingTabCol = nextCol
+					} else {
+						pendingTabRow = newRow
+						pendingTabCol = colNow
+					}
+				} else {
+					pendingEditorFocus = true
+				}
+			}
+		})
+		_ = input.Focus()
+		_ = input.SetSelectionRange(int64(len(value)), int64(len(value)))
+		if props.OnCellEditStart != nil {
+			props.OnCellEditStart(row, col)
+		}
+		return true
+	}
+	commitEdit = func(restoreFocus bool) bool {
+		if editingRow < 0 || editingCol < 0 || editorHost == nil || !editorHost.Valid() {
+			return false
+		}
+		row, col, orig := editingRow, editingCol, editingOrig
+		value := editingValue
+		if editorInput != nil && editorInput.Valid() {
+			value = editorInput.Text()
+		}
+		editingValue = value
+		if props.ValidateCellEdit != nil {
+			if msg := props.ValidateCellEdit(row, col, value); msg != "" {
+				editingError = msg
+				applyEditorState()
+				if props.OnCellEditInvalid != nil {
+					props.OnCellEditInvalid(row, col, value, msg)
+				}
+				return false
+			}
+		}
+		editingError = ""
+		if editorHost != nil && editorHost.Valid() {
+			hideElementTree(editorHost)
+			_ = editorHost.SetVisible(false)
+			clearDebugTree(editorHost)
+			staleEditors = append(staleEditors, editorHost)
+		}
+		editorHost = nil
+		editorInput = nil
+		editingRow = -1
+		editingCol = -1
+		editingOrig = -1
+		editingValue = ""
+		editingError = ""
+		if clientEdit && orig >= 0 && orig < len(allRows) {
+			for len(allRows[orig]) <= col {
+				allRows[orig] = append(allRows[orig], "")
+			}
+			allRows[orig][col] = value
+		}
+		if props.OnCellEditCommit != nil {
+			props.OnCellEditCommit(row, col, value)
+		}
+		applyView(false)
+		if restoreFocus {
+			newRow := viewIndexForOrig(orig)
+			if newRow >= 0 {
+				focusRow = newRow
+				focusCol = col
+				ensureColumnVisible(col)
+				ensureRowVisible(newRow)
+				updateWindow(false)
+				focusCellElement(newRow, col)
+			}
+		}
+		return true
+	}
+	cancelEdit = func() bool {
+		if editingRow < 0 || editingCol < 0 {
+			return false
+		}
+		row, col, orig := editingRow, editingCol, editingOrig
+		if editorHost != nil && editorHost.Valid() {
+			hideElementTree(editorHost)
+			_ = editorHost.SetVisible(false)
+			clearDebugTree(editorHost)
+			staleEditors = append(staleEditors, editorHost)
+		}
+		editorHost = nil
+		editorInput = nil
+		editingRow = -1
+		editingCol = -1
+		editingOrig = -1
+		editingValue = ""
+		editingError = ""
+		if props.OnCellEditCancel != nil {
+			props.OnCellEditCancel(row, col)
+		}
+		newRow := viewIndexForOrig(orig)
+		if newRow >= 0 {
+			focusRow = newRow
+			focusCol = col
+			ensureColumnVisible(col)
+			ensureRowVisible(newRow)
+			updateWindow(false)
+			focusCellElement(newRow, col)
 		}
 		return true
 	}
@@ -2270,14 +3281,10 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		focusRow = row
 		focusCol = col
 		setSelection(row, col, true)
+		ensureColumnVisible(col)
 		ensureRowVisible(row)
 		updateWindow(false)
-		for _, c := range slot.cells {
-			if c.col == col && c.btn != nil && c.btn.Valid() {
-				_ = c.btn.Focus()
-				break
-			}
-		}
+		focusCellElement(row, col)
 	}
 
 	handleCellKey = func(slot *dataGridRowSlot, col int, ev wenyi.Event) {
@@ -2306,12 +3313,22 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			moveFocus(row, 0, true, true)
 		case 35: // End
 			moveFocus(row, colCount-1, true, true)
-		case 13, 32: // Enter/Space select focused cell and activate on Enter
+		case 13: // Enter starts editing on editable cells, else selects/activates
+			editable := columns[col].Editable
+			if props.CellEditable != nil {
+				editable = props.CellEditable(row, col)
+			}
+			if editable && beginEdit(row, col) {
+				return
+			}
 			setSelection(row, col, true)
 			updateWindow(false)
-			if ev.Key == 13 && props.OnCellActivate != nil {
+			if props.OnCellActivate != nil {
 				props.OnCellActivate(row, col)
 			}
+		case 32: // Space selects focused cell
+			setSelection(row, col, true)
+			updateWindow(false)
 		}
 	}
 
@@ -2349,41 +3366,58 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				}
 			}
 		}
-		if col.Sortable {
-			toggleSort(cell.col)
-			if props.OnHeaderClick != nil {
-				props.OnHeaderClick(cell.col)
-			}
-		}
+		headerPressedCol = cell.col
+		headerPressX = ev.PointerX
+		headerDragging = false
 	}
 
 	handleHeaderKey = func(cell *dataGridHeaderCell, ev wenyi.Event) {
-		if isCapturePhase(ev) || cell == nil {
+		if isCapturePhase(ev) || cell == nil || cell.col < 0 || cell.col >= colCount {
 			return
+		}
+		alt := ev.Modifiers&4 != 0
+		shift := ev.Modifiers&1 != 0
+		if alt && (ev.Key == 37 || ev.Key == 39) {
+			dir := float32(1)
+			intDir := 1
+			if ev.Key == 37 {
+				dir = -1
+				intDir = -1
+			}
+			if shift {
+				moveColumnBy(cell.col, intDir)
+			} else {
+				resizeColumnBy(cell.col, dir*metrics.ColumnResizeStep)
+			}
+			return
+		}
+		vis := visualOrderCols()
+		visIdx := -1
+		for i, c := range vis {
+			if c == cell.col {
+				visIdx = i
+				break
+			}
+		}
+		focusVis := func(idx int) {
+			if idx < 0 || idx >= len(vis) {
+				return
+			}
+			if target := headerCells[vis[idx]]; target != nil && target.btn != nil && target.btn.Valid() {
+				_ = target.btn.Focus()
+			}
 		}
 		switch ev.Key {
 		case 37: // Left
-			if cell.col > 0 {
-				if prev := headerCells[cell.col-1]; prev != nil && prev.btn != nil {
-					_ = prev.btn.Focus()
-				}
-			}
+			focusVis(visIdx - 1)
 		case 39: // Right
-			if cell.col+1 < colCount {
-				if next := headerCells[cell.col+1]; next != nil && next.btn != nil {
-					_ = next.btn.Focus()
-				}
-			}
+			focusVis(visIdx + 1)
 		case 36: // Home
-			if len(headerCells) > 0 && headerCells[0] != nil && headerCells[0].btn != nil {
-				_ = headerCells[0].btn.Focus()
-			}
+			focusVis(0)
 		case 35: // End
-			if len(headerCells) > 0 && headerCells[len(headerCells)-1] != nil && headerCells[len(headerCells)-1].btn != nil {
-				_ = headerCells[len(headerCells)-1].btn.Focus()
-			}
+			focusVis(len(vis) - 1)
 		case 13, 32: // Enter/Space activate sortable header
-			if cell.col >= 0 && cell.col < colCount && columns[cell.col].Sortable {
+			if columns[cell.col].Sortable {
 				toggleSort(cell.col)
 				if props.OnHeaderClick != nil {
 					props.OnHeaderClick(cell.col)
@@ -2407,10 +3441,13 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			return true
 		}
 		widths[col] = w
-		recomputeOffsets()
 		recomputeRowHeights()
+		rebuildColumnLayout(false)
 		updateHeaderCells()
 		updateWindow(false)
+		if positionEditor != nil {
+			positionEditor()
+		}
 		if notify && props.OnColumnResize != nil {
 			props.OnColumnResize(col, w)
 		}
@@ -2542,6 +3579,21 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			cell.filterPopover = filterPopover
 		}
 		headerCells[c] = cell
+		_, _ = btn.OnFocusChange(func(v bool) {
+			if v && pendingEditorFocus {
+				pendingEditorFocus = false
+				if editorInput != nil && editorInput.Valid() {
+					_ = editorInput.Focus()
+				}
+				return
+			}
+			if v && pendingTabRow >= 0 {
+				row, col := pendingTabRow, pendingTabCol
+				pendingTabRow = -1
+				pendingTabCol = -1
+				moveFocus(row, col, true, true)
+			}
+		})
 		_, _ = btn.OnHoverChange(func(v bool) { handleHeaderHover(cell, v) })
 		_, _ = btn.OnPressedChange(func(v bool) { handleHeaderPress(cell, v) })
 		_, _ = btn.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerDown, func(ev wenyi.Event) {
@@ -2553,21 +3605,81 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	}
 	updateHeaderCells()
 
-	// Global pointer move/up subscriptions drive column resize.
+	// Global pointer move/up subscriptions drive column resize, reorder drag and
+	// header click activation on release.
 	rootEl := findSceneRoot(root)
 	if rootEl != nil && rootEl.Valid() {
 		_, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerMove, func(ev wenyi.Event) {
-			if isCapturePhase(ev) || resizingCol < 0 || resizingCol >= colCount {
+			if isCapturePhase(ev) {
 				return
 			}
-			delta := ev.PointerX - resizeStartX
-			_ = setColumnWidth(resizingCol, resizeStartWidth+delta, true)
+			if resizingCol >= 0 && resizingCol < colCount {
+				delta := ev.PointerX - resizeStartX
+				_ = setColumnWidth(resizingCol, resizeStartWidth+delta, true)
+				return
+			}
+			if headerPressedCol >= 0 && headerPressedCol < colCount &&
+				(props.ColumnReorder || columns[headerPressedCol].Reorderable) {
+				if !headerDragging && math.Abs(float64(ev.PointerX-headerPressX)) > 6 {
+					headerDragging = true
+				}
+				if headerDragging {
+					localX := ev.PointerX
+					if rect, err := header.Layout(); err == nil {
+						localX -= rect.X
+					}
+					target := -1
+					for _, c := range visualOrderCols() {
+						if localX >= colOffsets[c] && localX < colOffsets[c]+widths[c] {
+							target = c
+							break
+						}
+					}
+					if target >= 0 && target != headerPressedCol && samePinnedGroup(headerPressedCol, target) {
+						reorderColumnsVisual(headerPressedCol, target)
+					}
+				}
+			}
+		})
+		_, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
+			if isCapturePhase(ev) {
+				return
+			}
+			if pendingEditorFocus {
+				pendingEditorFocus = false
+				if editorInput != nil && editorInput.Valid() {
+					_ = editorInput.Focus()
+				}
+				return
+			}
+			if pendingTabRow < 0 {
+				return
+			}
+			row, col := pendingTabRow, pendingTabCol
+			pendingTabRow = -1
+			pendingTabCol = -1
+			moveFocus(row, col, true, true)
 		})
 		_, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerUp, func(ev wenyi.Event) {
 			if isCapturePhase(ev) {
 				return
 			}
-			resizingCol = -1
+			if resizingCol >= 0 {
+				resizingCol = -1
+				return
+			}
+			if headerPressedCol >= 0 {
+				col := headerPressedCol
+				dragged := headerDragging
+				headerPressedCol = -1
+				headerDragging = false
+				if !dragged && col >= 0 && col < colCount && columns[col].Sortable {
+					toggleSort(col)
+					if props.OnHeaderClick != nil {
+						props.OnHeaderClick(col)
+					}
+				}
+			}
 		})
 	}
 
@@ -2657,6 +3769,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				if row < 0 || row >= rowCount || col < 0 || col >= colCount {
 					return false
 				}
+				ensureColumnVisible(col)
 				ensureRowVisible(row)
 				updateWindow(false)
 				return true
@@ -2756,6 +3869,88 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				applyView(false)
 				return true
 			},
+			columnOrderFn: func() []int { return append([]int(nil), order...) },
+			setColumnOrderFn: func(next []int) bool {
+				if len(next) != colCount {
+					return false
+				}
+				seen := make([]bool, colCount)
+				for _, idx := range next {
+					if idx < 0 || idx >= colCount || seen[idx] {
+						return false
+					}
+					seen[idx] = true
+				}
+				same := true
+				for i := range next {
+					if next[i] != order[i] {
+						same = false
+						break
+					}
+				}
+				if same {
+					return false
+				}
+				copy(order, next)
+				rebuildColumnLayout(false)
+				updateHeaderCells()
+				updateWindow(false)
+				if positionEditor != nil {
+					positionEditor()
+				}
+				if props.OnColumnReorder != nil {
+					props.OnColumnReorder(append([]int(nil), order...))
+				}
+				return true
+			},
+			moveColumnFn:          func(col, delta int) bool { return moveColumnBy(col, delta) },
+			horizontalOffsetFn:    func() float32 { return hOffset },
+			setHorizontalOffsetFn: func(offset float32) bool { return setHorizontalOffset(offset, true) },
+			maxHorizontalOffsetFn: func() float32 { return maxHOffset },
+			scrollToColumnFn: func(col int) bool {
+				if col < 0 || col >= colCount {
+					return false
+				}
+				ensureColumnVisible(col)
+				updateWindow(false)
+				return true
+			},
+			editingCellFn: func() (int, int) {
+				if editingRow < 0 || editingCol < 0 {
+					return -1, -1
+				}
+				return editingRow, editingCol
+			},
+			isEditingFn: func() bool { return editingRow >= 0 && editorHost != nil && editorHost.Valid() },
+			beginEditFn: func(row, col int) bool { return beginEdit(row, col) },
+			commitEditFn: func() bool {
+				return commitEdit(true)
+			},
+			cancelEditFn: func() bool { return cancelEdit() },
+			editValueFn: func() string {
+				if editorInput != nil && editorInput.Valid() {
+					return editorInput.Text()
+				}
+				return editingValue
+			},
+			setEditValueFn: func(value string) bool {
+				if editingRow < 0 || editorInput == nil || !editorInput.Valid() {
+					return false
+				}
+				editingValue = value
+				if err := editorInput.SetText(value); err != nil {
+					return false
+				}
+				if editingError != "" {
+					editingError = ""
+					applyEditorState()
+				}
+				if props.OnCellEditChange != nil {
+					props.OnCellEditChange(editingRow, editingCol, value)
+				}
+				return true
+			},
+			editErrorFn: func() string { return editingError },
 		})
 	}
 	return root

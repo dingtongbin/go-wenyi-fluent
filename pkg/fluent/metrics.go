@@ -678,20 +678,22 @@ type TreeViewMetrics struct {
 // DataGridMetrics defines DataGrid header/row heights, column width bounds,
 // cell padding, resize handle and default viewport geometry.
 type DataGridMetrics struct {
-	RowHeight          float32
-	HeaderHeight       float32
-	DefaultColumnWidth float32
-	MinColumnWidth     float32
-	MaxColumnWidth     float32
-	CellPaddingH       float32
-	CellPaddingV       float32
-	DefaultHeight      float32
-	BorderWidth        float32
-	Radius             float32
-	ResizeHandleWidth  float32
-	SortIconSize       float32
-	FilterButtonSize   float32
-	FilterPopupWidth   float32
+	RowHeight                 float32
+	HeaderHeight              float32
+	DefaultColumnWidth        float32
+	MinColumnWidth            float32
+	MaxColumnWidth            float32
+	CellPaddingH              float32
+	CellPaddingV              float32
+	DefaultHeight             float32
+	BorderWidth               float32
+	Radius                    float32
+	ResizeHandleWidth         float32
+	SortIconSize              float32
+	FilterButtonSize          float32
+	FilterPopupWidth          float32
+	ColumnResizeStep          float32
+	HorizontalScrollbarHeight float32
 }
 
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
@@ -1094,20 +1096,22 @@ func WinUIMetrics() Metrics {
 		},
 
 		DataGrid: DataGridMetrics{
-			RowHeight:          32,
-			HeaderHeight:       36,
-			DefaultColumnWidth: 140,
-			MinColumnWidth:     48,
-			MaxColumnWidth:     0,
-			CellPaddingH:       8,
-			CellPaddingV:       4,
-			DefaultHeight:      240,
-			BorderWidth:        StrokeThin,
-			Radius:             4,
-			ResizeHandleWidth:  6,
-			SortIconSize:       12,
-			FilterButtonSize:   20,
-			FilterPopupWidth:   220,
+			RowHeight:                 32,
+			HeaderHeight:              36,
+			DefaultColumnWidth:        140,
+			MinColumnWidth:            48,
+			MaxColumnWidth:            0,
+			CellPaddingH:              8,
+			CellPaddingV:              4,
+			DefaultHeight:             240,
+			BorderWidth:               StrokeThin,
+			Radius:                    4,
+			ResizeHandleWidth:         6,
+			SortIconSize:              12,
+			FilterButtonSize:          20,
+			FilterPopupWidth:          220,
+			ColumnResizeStep:          16,
+			HorizontalScrollbarHeight: 12,
 		},
 	}
 }
