@@ -480,6 +480,7 @@ Design metrics.
 | `NavigationView` | Row of left pane Column + content host, native ScrollArea, native Button rows/toggle | Fluent left navigation pane with grouped items, leading icons, brand 3px selection indicator and SubtleBackgroundSelected rows, disabled rows, title, header action/footer slots, arbitrary content host, native scrolling item list, adaptive icon-only collapse below the configurable breakpoint (and explicit expand/collapse/toggle without clipped labels), expanded 280/240 and compact 48/40 widths, 36/28 item rows, roving single-Tab-stop Up/Down/Home/End keyboard selection skipping disabled items, Enter/Space/click selection callbacks, List/ListItem/Selected/Disabled/ValueNow a11y and Button toggle with Expanded flag, controller selection/expanded/refresh API, compact `NavigationViewMetrics`; registered as scene factory `fluent.navigationview` |
 | `Breadcrumb` | Row trail of native Button items/current row + separators + overflow Button + anchored generic Menu | Fluent breadcrumb trail with leading icons, disabled rows, non-interactive semibold current item with Selected/ValueNow a11y, icon/text customizable separators hidden from a11y, Width/MaxItems overflow collapse of earlier items into an anchored accessible Menu with disabled rows and focus restoration, roving single-Tab-stop Left/Right/Home/End focus with RTL order/arrow inversion and default mirrored chevron, Group/List/ListItem a11y roles, controller width/max-items/overflow queries, compact toolbar height and compact `BreadcrumbMetrics`; registered as scene factory `fluent.breadcrumb` |
 | `TeachingTip` / `Coachmark` | scene-root absolute surface + arrow canvas | Fluent first-run/tutorial tip using the documented public absolute-layout fallback (`dingtongbin/wenyi#55`): anchored element/point or viewport-corner placement, Top/Bottom/Left/Right preferred sides with flipping and 8px work-area clamping, pointer arrow, title/body/tone icon, step label, primary/secondary/close actions, Dialog role with title name and body description, light-dismiss/outside-click/Escape/focus-trap/restore/auto-focus policies, deterministic dismiss reasons, coachmark step/next/previous/content callbacks and controller, compact `TeachingTipMetrics`; registered as scene factories `fluent.teachingtip` and `fluent.coachmark` |
+| `TreeView` | native `ScrollArea` + virtual reusable `Button` row slots + spacers | Fluent hierarchical tree with expand/collapse chevrons, leading icons, trailing tint badges, fixed 32/28px rows, 16/14px indentation, single/multiple selection, disabled-node skipping, lazy first-expansion child callback, roving Up/Down/Home/End/Left/Right/Enter/Space keyboard semantics, bounded virtual row pool over top/bottom spacers (large trees render only viewport slots), controller selection/expansion/focus/scroll/refresh, compact `TreeViewMetrics`; core has no Tree/TreeItem a11y roles so root uses List and rows use ListItem with Expanded/Selected/Disabled flags, ValueNow and Level description; registered as scene factory `fluent.treeview` |
 | `View3D` | native `View3D` (type 26) | Explicit local 3D viewport: default 320×240 host (Width/Height/MinWidth/MinHeight/Grow/Padding options), `View3DCamera` (default `wenyi.DefaultCamera()`), `View3DClearColor` or shared `Background`, `View3DMSAA` (native 1/4, default 4), `View3DDepth` (default enabled), `View3DPicking` (default enabled), `View3DRenderScale` (native default 1), `View3DContinuous` (default off) and `OnView3DCameraChanged`/`OnView3DTransformChanged`/`OnView3DPicked` callbacks. `Kit.View3D` returns a typed `*View3D` wrapper forwarding camera/color/MSAA/depth/picking/render-scale/continuous properties, instance add/remove/clear/count/transform helpers, pick/query helpers (`PickAt`, `PickInstanceAt`, `QueryCamera`, `ViewBounds`, `View3DCaps`), subscriptions and public-API resource helpers (`NewMesh`, `NewMaterial`, `NewInstance`, `AddMeshInstance`). No palette/theme derivation; registered as scene factory `fluent.view3d` |
 | `MediaView` | native `MediaView` (type 29) | Explicit local audio/video player: default 320×200 host with shared geometry options, `MediaSource`, `MediaControlsVisible` (default on), `MediaAutoplay`, `MediaLoop`, `MediaVolume`, `MediaMuted`, `MediaPlaybackRate`, `MediaAudioOnly`, explicit local `MediaBackgroundColor`/`MediaControlColor`/`MediaTrackColor`/`MediaAccentColor`/`MediaControlHeight` (zero keeps native defaults, never derived from `Palette`), and state/metadata/position/ended/error/buffering/backend-unavailable callbacks. `Kit.MediaView` returns a typed `*MediaView` wrapper with properties, play/pause/stop/toggle/seek/seek-relative/volume/mute/reload actions, property/query/backend helpers and subscription methods. Playback is delegated by libwenyi to an optional external media core; missing cores leave a valid component in `MediaStateError` with structured errors. Registered as scene factory `fluent.mediaview` |
 
@@ -784,7 +785,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (65 definitions); the separate
+    factory registry includes `fluent.term` (66 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -1067,7 +1068,15 @@ RemoveTab selection/panel/out-of-range/last-tab behavior, roving Left/Right/
 Home/End selection/focus, Enter/Space activation, explicit/auto-width overflow
 counts and selected-tab reveal, overflow Menu items/activation/Expanded state,
 controller SetWidth/Refresh after resize, TabsOverflow(false)/TabsScrollable
-and compact close/overflow geometry.
+and compact close/overflow geometry. `treeview_test.go` verifies hierarchical
+node expansion/collapse/selection via pointer and keyboard, leading icons,
+trailing tint badges, disabled-node skipping, List/ListItem a11y fallback
+roles/flags/ValueNow/Level descriptions, roving focus Left/Right/Home/End/
+Up/Down/Enter/Space, multi selection and controller select/toggle/clear,
+lazy first-expansion loading/fixed-row layout/collapse-reuse/empty lazy nodes,
+controller expand/collapse/focus/scroll, bounded virtual row pool over 2000
+nodes, native ScrollArea MaxOffset/ScrollTo/scroll-event updates, compact
+metrics and registry value/pointer/nil options/debug names.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
@@ -1181,6 +1190,7 @@ are derived from the explicit `Kit` namespace and each component's props/options
   | `NavigationView` | `.pane`, `.pane.header`, `.pane.toggle`, `.pane.toggle.content`, `.pane.toggle.open`/`.close`, `.pane.title`, `.pane.header-actions`, `.pane.scroll` (native ScrollArea), `.pane.items`, `.group[i].title`, `.group[i].title.label`, `.item[j]`, `.item[j].content`, `.item[j].indicator`, `.item[j].icon`, `.item[j].label`, `.pane.footer`, `.content` |
   | `Breadcrumb` | `.trail`, `.item[i]`, `.item[i].content`, `.item[i].icon`, `.item[i].label`, `.separator[i]`, `.separator[i].icon`/`.text`, `.overflow`, `.overflow.content`, `.overflow.icon`, `.overflow-menu` (hidden Menu root; open popup derives `.overflow-menu.popup`, `.overflow-menu.item[j]`) |
   | `TeachingTip` / `Coachmark` | `.surface`, `.header`, `.icon`, `.title`, `.close`, `.step`, `.body`, `.actions`, `.primary`, `.secondary`, `.arrow` |
+  | `TreeView` | `.scroll` (native ScrollArea), `.content`, `.spacer.top`, `.rows`, `.spacer.bottom`, `.row[slot]`, `.row[slot].content`, `.row[slot].indent`, `.row[slot].chevron`, `.row[slot].icon`, `.row[slot].label`, `.row[slot].spacer`, `.row[slot].badge`, `.row[slot].badge.text`; `slot` is the rendered virtual row slot (0 is the first rendered row, not a stable node index) |
   | `View3D` | (none; the native View3D node owns its viewport child) |
   | `MediaView` | (none; the native MediaView node owns its internal canvas) |
 

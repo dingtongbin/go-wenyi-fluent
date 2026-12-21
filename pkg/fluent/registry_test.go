@@ -226,6 +226,15 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		StepCount:     3,
 		DebugName:     "registry.coachmark",
 	})
+	create("fluent.treeview", fluent.TreeViewProps{
+		Nodes: []fluent.TreeNode{
+			{ID: "root", Label: "Root", Icon: fluent.IconFolder, Expanded: true, Children: []fluent.TreeNode{
+				{ID: "child", Label: "Child", Badge: "2"},
+			}},
+		},
+		Height:    180,
+		DebugName: "registry.treeview",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

@@ -22,7 +22,7 @@ func componentNames() []string {
 		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
 		"colorpicker", "tagpicker", "peoplepicker", "menu", "menubar", "commandbar",
 		"popover", "flyout", "notificationmanager", "toast", "drawer", "overlaydrawer",
-		"navigationview", "breadcrumb", "teachingtip", "coachmark",
+		"navigationview", "breadcrumb", "teachingtip", "coachmark", "treeview",
 	}
 }
 
@@ -531,6 +531,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildTeachingTip(parent, props, "coachmark", "Coachmark").Element(), nil
+		}),
+		mk("treeview", "hierarchical tree view", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[TreeViewProps](ns, "treeview", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildTreeView(parent, props, fonts), nil
 		}),
 	}
 }

@@ -42,6 +42,7 @@ type Metrics struct {
 	NavigationView NavigationViewMetrics
 	Breadcrumb     BreadcrumbMetrics
 	TeachingTip    TeachingTipMetrics
+	TreeView       TreeViewMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -658,6 +659,21 @@ type TeachingTipMetrics struct {
 	CloseSize   float32
 }
 
+// TreeViewMetrics defines TreeView virtual row height, indentation, chevron,
+// icon, badge, padding and default viewport geometry.
+type TreeViewMetrics struct {
+	RowHeight     float32
+	Indent        float32
+	ChevronSize   float32
+	IconSize      float32
+	Gap           float32
+	PaddingH      float32
+	BadgeHeight   float32
+	Radius        float32
+	BorderWidth   float32
+	DefaultHeight float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -1042,6 +1058,19 @@ func WinUIMetrics() Metrics {
 			ArrowSize:   10,
 			Offset:      8,
 			CloseSize:   32,
+		},
+
+		TreeView: TreeViewMetrics{
+			RowHeight:     32,
+			Indent:        16,
+			ChevronSize:   12,
+			IconSize:      16,
+			Gap:           6,
+			PaddingH:      8,
+			BadgeHeight:   20,
+			Radius:        4,
+			BorderWidth:   StrokeThin,
+			DefaultHeight: 240,
 		},
 	}
 }
