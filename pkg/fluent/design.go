@@ -97,6 +97,9 @@ func normalizeDesign(d Design) Design {
 		if m.FocusRingWidth <= 0 {
 			m.FocusRingWidth = dm.FocusRingWidth
 		}
+		if m.Icon == (IconMetrics{}) {
+			m.Icon = dm.Icon
+		}
 		if m.Button == (ButtonMetrics{}) {
 			m.Button = dm.Button
 		}
@@ -159,8 +162,14 @@ func normalizeDesign(d Design) Design {
 		if d.Icons.Glyphs == nil {
 			d.Icons.Glyphs = make(map[string]rune)
 		}
+		if d.Icons.FilledGlyphs == nil {
+			d.Icons.FilledGlyphs = make(map[string]rune)
+		}
 		if d.Icons.Symbols == nil {
 			d.Icons.Symbols = make(map[string]string)
+		}
+		if d.Icons.FilledSymbols == nil {
+			d.Icons.FilledSymbols = make(map[string]string)
 		}
 		if d.Icons.Aliases == nil {
 			d.Icons.Aliases = make(map[string]string)

@@ -11,6 +11,7 @@ package fluent
 type Metrics struct {
 	FocusRingWidth float32
 
+	Icon     IconMetrics
 	Button   ButtonMetrics
 	Input    InputMetrics
 	TextArea TextAreaMetrics
@@ -60,6 +61,36 @@ func (r SizeRamp) For(size Size) SizeSpec {
 	default:
 		return r.Medium
 	}
+}
+
+// IconMetrics defines the standalone Icon size ramp (16/20/24px) shared with
+// the control icon sizes.
+type IconMetrics struct {
+	Small  float32
+	Medium float32
+	Large  float32
+}
+
+// For returns the pixel size for a normalized Size.
+func (m IconMetrics) For(size Size) float32 {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		if m.Small > 0 {
+			return m.Small
+		}
+	case SizeLarge:
+		if m.Large > 0 {
+			return m.Large
+		}
+	default:
+		if m.Medium > 0 {
+			return m.Medium
+		}
+	}
+	if m.Medium > 0 {
+		return m.Medium
+	}
+	return 20
 }
 
 // ButtonMetrics defines the shared Button ramp (useButtonStyles.styles.ts).
@@ -380,6 +411,7 @@ func (m ListViewMetrics) For(size Size) ListViewSize {
 func WinUIMetrics() Metrics {
 	return Metrics{
 		FocusRingWidth: StrokeThick,
+		Icon:           IconMetrics{Small: 16, Medium: 20, Large: 24},
 
 		Button: ButtonMetrics{
 			Sizes: SizeRamp{

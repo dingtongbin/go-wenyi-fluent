@@ -112,14 +112,18 @@ const (
 
 // IconSet is the explicit icon configuration owned by a Design. It maps
 // canonical icon names to Segoe Fluent Icons / Segoe MDL2 Assets code points
-// and deterministic Unicode fallbacks, and lists the system font files tried
-// during Install in preference order.
+// and deterministic Unicode fallbacks, lists the system font files tried
+// during Install in preference order, and optionally maps filled variants.
+// Filled glyphs/symbols fall back to the regular entry when a name has no
+// distinct filled form in the selected font.
 type IconSet struct {
-	Files   []string
-	Glyphs  map[string]rune
-	Symbols map[string]string
-	Aliases map[string]string
-	Legacy  map[string]string
+	Files         []string
+	Glyphs        map[string]rune
+	FilledGlyphs  map[string]rune
+	Symbols       map[string]string
+	FilledSymbols map[string]string
+	Aliases       map[string]string
+	Legacy        map[string]string
 }
 
 // DefaultIconSet returns a fresh copy of the official WinUI 3 icon mapping.
@@ -215,6 +219,11 @@ func DefaultIconSet() IconSet {
 		"font":             0xE8D2,
 		"fontcolor":        0xE8D3,
 	}
+	// Distinct filled glyphs available in Segoe Fluent Icons / MDL2 Assets.
+	// Names without an entry fall back to their regular glyph and symbol.
+	filledGlyphs := map[string]rune{
+		"favoritestar": 0xE735,
+	}
 	symbols := map[string]string{
 		"add":              "+",
 		"edit":             "✎",
@@ -304,6 +313,9 @@ func DefaultIconSet() IconSet {
 		"font":             "A",
 		"fontcolor":        "A",
 	}
+	filledSymbols := map[string]string{
+		"favoritestar": "★",
+	}
 	aliases := map[string]string{
 		"close":          "dismiss",
 		"cancel":         "dismiss",
@@ -362,27 +374,37 @@ func DefaultIconSet() IconSet {
 		"☆": "favoritestar",
 	}
 	return IconSet{
-		Files:   []string{"SegoeIcons.ttf", "segmdl2.ttf", "seguisym.ttf"},
-		Glyphs:  glyphs,
-		Symbols: symbols,
-		Aliases: aliases,
-		Legacy:  legacy,
+		Files:         []string{"SegoeIcons.ttf", "segmdl2.ttf", "seguisym.ttf"},
+		Glyphs:        glyphs,
+		FilledGlyphs:  filledGlyphs,
+		Symbols:       symbols,
+		FilledSymbols: filledSymbols,
+		Aliases:       aliases,
+		Legacy:        legacy,
 	}
 }
 
 func (s IconSet) clone() IconSet {
 	out := IconSet{
-		Files:   append([]string(nil), s.Files...),
-		Glyphs:  make(map[string]rune, len(s.Glyphs)),
-		Symbols: make(map[string]string, len(s.Symbols)),
-		Aliases: make(map[string]string, len(s.Aliases)),
-		Legacy:  make(map[string]string, len(s.Legacy)),
+		Files:         append([]string(nil), s.Files...),
+		Glyphs:        make(map[string]rune, len(s.Glyphs)),
+		FilledGlyphs:  make(map[string]rune, len(s.FilledGlyphs)),
+		Symbols:       make(map[string]string, len(s.Symbols)),
+		FilledSymbols: make(map[string]string, len(s.FilledSymbols)),
+		Aliases:       make(map[string]string, len(s.Aliases)),
+		Legacy:        make(map[string]string, len(s.Legacy)),
 	}
 	for k, v := range s.Glyphs {
 		out.Glyphs[k] = v
 	}
+	for k, v := range s.FilledGlyphs {
+		out.FilledGlyphs[k] = v
+	}
 	for k, v := range s.Symbols {
 		out.Symbols[k] = v
+	}
+	for k, v := range s.FilledSymbols {
+		out.FilledSymbols[k] = v
 	}
 	for k, v := range s.Aliases {
 		out.Aliases[k] = v
@@ -453,22 +475,38 @@ type resolvedIcon struct {
 // a symbol from that face is used; otherwise the deterministic Unicode symbol
 // is rendered with the label font.
 func (k *Kit) resolveIcon(icon string, fonts *runtimeFonts) resolvedIcon {
+	return k.resolveIconVariant(icon, IconVariantRegular, fonts)
+}
+
+// resolveIconVariant resolves an icon in the requested regular or filled
+// variant. Filled names without a distinct filled glyph/symbol fall back to
+// the regular mapping so every icon remains renderable.
+func (k *Kit) resolveIconVariant(icon string, variant IconVariant, fonts *runtimeFonts) resolvedIcon {
 	if icon == "" {
 		return resolvedIcon{}
 	}
 	canonical, mapped, rawPUA := k.design.Icons.iconCanonical(icon)
 	if mapped && canonical != "" {
+		symbol, hasSymbol := k.design.Icons.Symbols[canonical]
+		if variant == IconVariantFilled {
+			if filled, ok := k.design.Icons.FilledSymbols[canonical]; ok && filled != "" {
+				symbol, hasSymbol = filled, true
+			}
+		}
 		if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA {
+			if variant == IconVariantFilled {
+				if glyph, ok := k.design.Icons.FilledGlyphs[canonical]; ok {
+					return resolvedIcon{Text: string(glyph), Font: fonts.icon, IsFontGlyph: true}
+				}
+			}
 			if glyph, ok := k.design.Icons.Glyphs[canonical]; ok {
 				return resolvedIcon{Text: string(glyph), Font: fonts.icon, IsFontGlyph: true}
 			}
 		}
-		if fonts != nil && fonts.icon != 0 {
-			if symbol, ok := k.design.Icons.Symbols[canonical]; ok && symbol != "" {
-				return resolvedIcon{Text: symbol, Font: fonts.icon, IsFontGlyph: true}
-			}
+		if fonts != nil && fonts.icon != 0 && hasSymbol && symbol != "" {
+			return resolvedIcon{Text: symbol, Font: fonts.icon, IsFontGlyph: true}
 		}
-		if symbol, ok := k.design.Icons.Symbols[canonical]; ok && symbol != "" {
+		if hasSymbol && symbol != "" {
 			return resolvedIcon{Text: symbol, Font: fonts.fontForWeight(FontWeightRegular)}
 		}
 	}
@@ -503,4 +541,14 @@ func (k *Kit) ResolvedIconText(icon string) string {
 		return New().resolveIcon(icon, nil).Text
 	}
 	return k.resolveIcon(icon, nil).Text
+}
+
+// ResolvedIconVariant reports the glyph text used for an icon in the requested
+// regular or filled variant without requiring an installed App. Names without
+// a distinct filled mapping fall back to the regular glyph/symbol.
+func (k *Kit) ResolvedIconVariant(icon string, variant IconVariant) string {
+	if k == nil {
+		return New().resolveIconVariant(icon, variant, nil).Text
+	}
+	return k.resolveIconVariant(icon, variant, nil).Text
 }

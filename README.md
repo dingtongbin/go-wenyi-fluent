@@ -177,7 +177,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 27 namespaced scene-factory
+  UI and icon fonts into that App and registers the 28 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -338,6 +338,7 @@ struct (value or pointer) through `App.CreateComponent`.
 
 | Direct method (examples) | Registry name | Props type for registry |
 | --- | --- | --- |
+| `k.Icon(parent, icon, opts...)` | `fluent.icon` | `IconProps` |
 | `k.Text(parent, text, opts...)` | `fluent.text` | `TextProps` |
 | `k.Button(parent, label, opts...)`, `k.IconButton(parent, icon, opts...)` | `fluent.button` | `ButtonProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
@@ -380,6 +381,18 @@ interfaces):
   `ButtonOutline`, `ButtonTransparent`, `AlignStart()` (left-align a plain
   label or composed icon+label content for navigation/list rows),
   `OnClick(func(*wenyi.Element))`.
+- Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
+  `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
+  `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
+  `IconColorBrand`, `IconColorDanger`, `IconColorSuccess`,
+  `IconColorWarning`, `IconColorOnBrand`, `IconColorInverted`, `IconColorLink`,
+  `IconColorInherit`) or explicit `IconColor(color)`, `IconRegular()` /
+  `IconFilled()` glyph variants (filled names without a distinct filled glyph
+  fall back to regular), `IconMirror(bool)` horizontal RTL/directional
+  mirroring, `Disabled()` (foreground-disabled ink + disabled a11y flag),
+  `IconLabel(text)` / `IconDescription(text)` for semantic Image-role icons
+  (decorative by default and hidden from the accessibility tree, or forced
+  decorative with `IconDecorative()`), and `DebugName(name)`.
 - Text: text roles (`Body1`, `Body1Strong`, `Body2`, `Caption1`, …,
   `Title1`–`Title3`, `LargeTitle`, `Display`), `TextColor(color)`,
   `Wrap(bool)`, `Align(wenyi.TextAlign)`, `RoleOf(role)`,
@@ -870,11 +883,17 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 27 scene-factory components (including
-  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
+- registry creation for all 28 scene-factory components (including
+  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
   `fluent.mediaview`) with nil/value/pointer options, rejection of unsupported
   options and unknown names, callbacks, and mixed composition with a second
   tiny kit in the same App;
+- standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
+  semantic color roles and explicit colors in light/dark palettes, disabled
+  ink, regular/filled variants with deterministic fallback symbols, custom
+  Design glyphs/symbols, RTL mirror transform without layout change, decorative
+  hidden vs semantic Image-role accessibility with labels/descriptions and
+  disabled flags, registry props and deterministic debug names;
 - View3D and MediaView Fluent wrappers: explicit option/property round-trips,
   default/custom debug names, registry props, typed wrapper resource helpers
   and instance/transform/camera/pick callbacks, headless software View3D pixel

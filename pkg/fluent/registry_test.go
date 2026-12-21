@@ -84,6 +84,7 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		DebugName:  "registry.contextmenu",
 	})
 	create("fluent.text", fluent.TextProps{Text: "Selectable", Selectable: true})
+	create("fluent.icon", fluent.IconProps{Icon: fluent.IconAdd, Size: fluent.SizeMedium})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

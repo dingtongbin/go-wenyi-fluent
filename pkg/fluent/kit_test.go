@@ -67,7 +67,7 @@ func TestInstallRegistersNamespacedComponents(t *testing.T) {
 	}
 	expected := []string{
 		"fluent.badge", "fluent.button", "fluent.card", "fluent.checkbox", "fluent.column",
-		"fluent.contextmenu", "fluent.dialog", "fluent.divider", "fluent.field", "fluent.infobar",
+		"fluent.contextmenu", "fluent.dialog", "fluent.divider", "fluent.field", "fluent.icon", "fluent.infobar",
 		"fluent.listview", "fluent.mediaview", "fluent.progressbar", "fluent.radio",
 		"fluent.row", "fluent.slider", "fluent.spinner", "fluent.surface", "fluent.switch",
 		"fluent.tabs", "fluent.term", "fluent.text", "fluent.textarea", "fluent.textbox",

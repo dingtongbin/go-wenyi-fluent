@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Standalone Icon primitive (issue #29): added `Kit.Icon` /
+  `fluent.icon` with `IconProps`/`IconOption` (`Size` 16/20/24 ramp or
+  `IconSize`, semantic `IconRole` colors or explicit `IconColor`, `Disabled`,
+  `IconRegular`/`IconFilled` variants with deterministic fallback symbols,
+  `IconMirror` RTL reflection, decorative-hidden vs semantic
+  `IconLabel`/`IconDescription` accessibility, custom Design `IconSet`
+  glyph/symbol/filled overrides, and `DebugName`). Added `Metrics.Icon` and
+  filled glyph/symbol maps in `IconSet`; updated registry/debug-name coverage,
+  tests and docs.
 - ContentDialog native close paths (issue #59): enabled native Modal
   Escape/backdrop dismissal and routed `OnConfirm`/`OnCancel` through the
   native Modal Confirmed/Canceled activation events so footer buttons, Escape,
