@@ -9,6 +9,9 @@ func TestWinUIMetricsControlRampConsistency(t *testing.T) {
 	if m.FocusRingWidth != StrokeThick {
 		t.Errorf("FocusRingWidth = %v, want %v", m.FocusRingWidth, StrokeThick)
 	}
+	if m.Density != ComfortableDensity {
+		t.Errorf("Density = %q, want comfortable", m.Density)
+	}
 	if m.Icon.Small != 16 || m.Icon.Medium != 20 || m.Icon.Large != 24 {
 		t.Errorf("Icon size ramp = %+v, want 16/20/24", m.Icon)
 	}
