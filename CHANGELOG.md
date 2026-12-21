@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- MenuBar component (issue #49): added `Kit.MenuBar` / `fluent.menubar` with
+  `MenuBarItem`/`MenuBarProps`/`MenuBarOption` (`MenuBarItems`, `MenuBarLabel`,
+  `MenuBarOpenOnHover`, `MenuBarOnItemActivated`, `MenuBarOnOpenChange`,
+  `MenuBarOnDismissed`, `MenuBarControl`, shared size/debug options), roving
+  horizontal focus, `&`/`AccessKey` mnemonics with Alt+mnemonic and controller
+  `OpenMnemonic` hooks, Down/Up/Enter/Space/click opening, open-menu Left/Right
+  switching, hover switching, click-commit/toggle semantics, Menu/MenuItem
+  accessibility roles, viewport-aware resizing behavior, headless tests and
+  docs. Extended `Menu` with `MenuOnHorizontalNavigate` and `OpenBelowLast`.
 - Menu component (issue #48): added `Kit.Menu` / `fluent.menu` returning a
   typed `*Menu` wrapper with `MenuItem`/`MenuProps`/`MenuOption` (`MenuItems`,
   `MenuLabel`, `MenuOnItemActivated`, `MenuOnDismissed`, `MenuOnOpenChange`,

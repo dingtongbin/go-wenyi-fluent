@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 53 namespaced scene-factory
+  UI and icon fonts into that App and registers the 54 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -477,6 +477,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Term(parent, opts...)` | `fluent.term` | `TermProps` |
 | `k.ContextMenu(parent, opts...)` | `fluent.contextmenu` | `ContextMenuProps` |
 | `k.Menu(parent, opts...)` | `fluent.menu` | `MenuProps` |
+| `k.MenuBar(parent, opts...)` | `fluent.menubar` | `MenuBarProps` |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -941,23 +942,48 @@ interfaces):
   default "Menu"), `MenuOnItemActivated(func(path []int))` (index path from the
   root including separators; submenu indexes append per level),
   `MenuOnDismissed(func())` (Escape/Tab/outside click; item activation does not
-  emit it), `MenuOnOpenChange(func(bool))`, `MenuAnchor(el)` (default focus
-  return/outside-click anchor), shared `SizeSmall`/`SizeMedium`/`SizeLarge`,
-  `Width`/`MinWidth`/`MaxWidth` (popup width; Width applies to the root popup),
-  `ItemHeight(px)`, `Background`, `Border(width, color)`, `Radius`, `TextColor`
-  (explicit local values; defaults Background1, Stroke2, 1px border, radius 4,
-  padding 4, Foreground1, MenuMetrics heights 24/32/40 comfortable and
-  24/28/32 compact), `DebugName(name)`, plus `MenuProps` for the registry.
-  The typed wrapper exposes `Element`, `OpenAt(x, y)`, `OpenBelow(anchor)`,
-  `Close`, `Dismiss`, `Open`, `SetItems`, `Items`, `ItemCount`, `ItemAt(path)`
-  and `ActivePath`. Rows support leading icons, checkable toggles (a `Checked`
-  item is automatically checkable), radio groups with sibling exclusivity,
-  disabled and separator rows, right-aligned display accelerators and nested
-  `Submenu` slices; keyboard Up/Down/Home/End/Right/Left/Enter/Space/Escape/Tab
-  and typeahead work across nested panels, pointer hover/click opens submenus,
-  disabled rows never activate, and the scene-root absolute popup fallback
-  (`dingtongbin/wenyi#55`) clamps/flips root and submenu placement inside the
-  viewport with height-limited scrolling and focus restoration.
+  emit it), `MenuOnOpenChange(func(bool))`, `MenuOnHorizontalNavigate(func(
+  direction int) bool)` (root-panel Left/Right hook for menu-bar composition),
+  `MenuAnchor(el)` (default focus return/outside-click anchor), shared
+  `SizeSmall`/`SizeMedium`/`SizeLarge`, `Width`/`MinWidth`/`MaxWidth` (popup
+  width; Width applies to the root popup), `ItemHeight(px)`, `Background`,
+  `Border(width, color)`, `Radius`, `TextColor` (explicit local values; defaults
+  Background1, Stroke2, 1px border, radius 4, padding 4, Foreground1,
+  MenuMetrics heights 24/32/40 comfortable and 24/28/32 compact),
+  `DebugName(name)`, plus `MenuProps` for the registry. The typed wrapper
+  exposes `Element`, `OpenAt(x, y)`, `OpenBelow(anchor)`, `OpenBelowLast(anchor)`
+  (focus last enabled item for Up-arrow opening), `Close`, `Dismiss`, `Open`,
+  `SetItems`, `Items`, `ItemCount`, `ItemAt(path)` and `ActivePath`. Rows
+  support leading icons, checkable toggles (a `Checked` item is automatically
+  checkable), radio groups with sibling exclusivity, disabled and separator
+  rows, right-aligned display accelerators and nested `Submenu` slices;
+  keyboard Up/Down/Home/End/Right/Left/Enter/Space/Escape/Tab and typeahead work
+  across nested panels, pointer hover/click opens submenus, disabled rows never
+  activate, and the scene-root absolute popup fallback (`dingtongbin/wenyi#55`)
+  clamps/flips root and submenu placement inside the viewport with height-limited
+  scrolling and focus restoration.
+- MenuBar (`Kit.MenuBar` returns `*fluent.Element`): `MenuBarItem{Label,
+  A11yName, AccessKey, Disabled, Items}` with `MenuBarItems(items...)`,
+  `MenuBarLabel(label)` (root Menu accessible name default "Menu bar"),
+  `MenuBarOpenOnHover(bool)` (default false; hover switching while a menu is
+  already open is always enabled), `MenuBarOnItemActivated(func(item int, path
+  []int))`, `MenuBarOnOpenChange(func(index int))` (open top-level index or -1),
+  `MenuBarOnDismissed(func())`, `MenuBarControl(func(*MenuBarController))`
+  (`OpenIndex`, `Open`, `Close`, `ActiveIndex`, `SetActive`, `ItemCount`,
+  `OpenMnemonic`), shared `SizeSmall`/`SizeMedium`/`SizeLarge` and
+  `DebugName(name)`, plus `MenuBarProps` for the registry. `&` in a label marks
+  its Alt mnemonic (`"&File"` renders "File", Alt+F); `AccessKey` overrides it.
+  Top-level triggers are native subtle Buttons with roving focus (only the
+  active enabled trigger is Tab-focusable; Left/Right wrap skipping disabled
+  items), Enter/Space/click/Down open the anchored Menu, Up opens it with the
+  last enabled item focused, and while a menu is open Left/Right switch between
+  enabled top-level menus (except inside submenus), Up/Down/Home/End/typeahead
+  navigate, Enter activates and Escape/Tab/outside click dismiss and restore
+  trigger focus. Alt+mnemonic works while the bar has focus and the controller
+  `OpenMnemonic` hook is available for application-level shortcuts. Use
+  `Kit.MenuBar` for an in-window Fluent application menu; use native OS window
+  menus for the system menu bar, OS-global accelerators or platform-native
+  screen-reader menus.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1227,6 +1253,17 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   flipping for root and submenu panels, keyboard/typeahead navigation, focus
   restoration and Menu/MenuItem accessibility roles. No theme or ambient state
   is added; the 23-definition runtime table is unchanged.
+- MenuBar (`Kit.MenuBar` / `fluent.menubar`) composes top-level native Button
+  triggers with anchored generic Menu drop-downs, roving horizontal focus
+  (single Tab stop, Left/Right wrap skipping disabled items), Down/Up/Enter/
+  Space/click opening, open-menu Left/Right switching across top-level menus,
+  hover switching and optional `MenuBarOpenOnHover`, Alt+mnemonic parsing
+  (`&File` or `AccessKey`) plus a controller `OpenMnemonic` hook, Menu/MenuItem
+  roles with Expanded/Disabled/Focusable flags, and reflow/open placement after
+  window resizing. Use it for in-window Fluent application menus; native OS
+  window menus remain the right choice for the system menu bar, OS-global
+  shortcuts or platform screen-reader menus. No theme or ambient state is
+  added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1465,8 +1502,8 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 53 scene-factory components (including
-  `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
+- registry creation for all 54 scene-factory components (including
+  `fluent.menubar`, `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
   `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
   `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
   `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
@@ -1596,6 +1633,16 @@ The test suite runs headless with the software renderer and covers:
   screen-boundary root flip and submenu left flip/clamping, compact MenuMetrics
   heights/padding/separator, explicit width/height/colors overrides, OpenAt
   clamping, SetItems/Items/ItemAt deep copies and registry value/pointer props;
+- MenuBar (`menubar_test.go`): `&`/AccessKey mnemonic parsing and stripped
+  labels, Menu/MenuItem roles with names/descriptions/Expanded/Disabled/
+  Focusable flags, single roving Tab stop and Left/Right wrap skipping disabled
+  items, Down/Up opening (Up focuses last enabled item), open-menu Left/Right
+  switching, nested submenu Right/Left/Enter activation, Escape dismissal and
+  trigger focus restoration, Alt+mnemonic opening and disabled no-op, controller
+  Open/Close/SetActive/OpenMnemonic hooks, pointer click open/commit/toggle and
+  hover switching (including disabled hover no-op and outside-click dismissal),
+  `MenuBarOpenOnHover`, and window resize reflow with menu placement inside the
+  resized viewport;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

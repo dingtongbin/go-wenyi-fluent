@@ -20,7 +20,7 @@ func componentNames() []string {
 		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
 		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
 		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
-		"colorpicker", "tagpicker", "peoplepicker", "menu",
+		"colorpicker", "tagpicker", "peoplepicker", "menu", "menubar",
 	}
 }
 
@@ -445,6 +445,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildMenu(parent, props, fonts).Element(), nil
+		}),
+		mk("menubar", "application menu bar", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[MenuBarProps](ns, "menubar", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildMenuBar(parent, props, fonts), nil
 		}),
 	}
 }
