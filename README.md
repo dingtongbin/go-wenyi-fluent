@@ -557,10 +557,12 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
 - Focus rings for Buttons, IconButtons, Tabs, interactive Cards, Checkbox,
   Radio, Switch and Slider use a kit-composed WinUI 3 double ring (2px outer
   `colorStrokeFocus2` + 1px inner `colorStrokeFocus1`) toggled by native focus
-  events, without shifting layout. The public focus event does not separate
-  keyboard from pointer focus. Inputs paint the host top/left/right outline
-  with the brand/invalid focus accent (`SetFocusStyle`) and add a paint-only
-  2px bottom focus underline, so the underline visibly joins the side borders;
+  events, without shifting layout. The ring follows the native focus-visible
+  state: mouse clicks keep logical focus without painting the keyboard ring,
+  while keyboard/programmatic focus shows it. Inputs paint the host
+  top/left/right outline with the brand/invalid focus accent (`SetFocusStyle`)
+  and add a paint-only 2px bottom focus underline for pointer, keyboard and
+  programmatic focus, so the underline visibly joins the side borders;
   unfocused rest/hover/pressed/disabled/invalid states keep uniform 1px state
   borders (per-side border colors are not expressible in `wy_style`).
 - Native Button labels are created with fixed dark ink; the kit pushes Fluent
