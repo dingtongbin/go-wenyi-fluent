@@ -247,23 +247,30 @@ func TestListViewLightDarkPalettesHoverAndFocus(t *testing.T) {
 				t.Errorf("unselected row fill = %+v, want Background1 %+v", got, tc.pal.Background1)
 			}
 
-			// The base List host hover state uses the explicit Fluent subtle
-			// hover surface token; leaving the list restores the resting fill.
-			if err := win.InjectPointer(wenyi.PointerMove, lr.X+40, lr.Y+40, 0); err != nil {
+			// The base List tracks hover per row; unselected rows use the
+			// explicit Fluent subtle hover fill and leaving restores the
+			// resting surface. The host surface stays unchanged.
+			if err := win.InjectPointer(wenyi.PointerMove, lr.X+40, lr.Y+16, 0); err != nil {
 				t.Fatalf("pointer move over list: %v", err)
 			}
 			commit(t, win)
 			hovered := capture(t, win)
-			if got := hovered.at(int(lr.X+lr.W-4), int(lr.Y+lr.H-4)); !colorNear(got, tc.pal.SubtleBackgroundHover, 2) {
-				t.Errorf("hovered list surface = %+v, want SubtleBackgroundHover %+v", got, tc.pal.SubtleBackgroundHover)
+			if got := hovered.at(int(lr.X+lr.W-4), int(lr.Y+16)); !colorNear(got, tc.pal.SubtleBackgroundHover, 2) {
+				t.Errorf("hovered row surface = %+v, want SubtleBackgroundHover %+v", got, tc.pal.SubtleBackgroundHover)
+			}
+			if got := hovered.at(int(lr.X+lr.W-4), int(lr.Y+lr.H-4)); !colorNear(got, tc.pal.Background1, 2) {
+				t.Errorf("hovered list host surface = %+v, want Background1 %+v", got, tc.pal.Background1)
+			}
+			if got := hovered.at(int(lr.X+lr.W-4), int(lr.Y+32+16)); !colorNear(got, tc.pal.SubtleBackgroundSelected, 2) {
+				t.Errorf("selected row lost selected fill during hover = %+v, want SubtleBackgroundSelected %+v", got, tc.pal.SubtleBackgroundSelected)
 			}
 			if err := win.InjectPointer(wenyi.PointerMove, 500, 360, 0); err != nil {
 				t.Fatalf("pointer move away: %v", err)
 			}
 			commit(t, win)
 			restored := capture(t, win)
-			if got := restored.at(int(lr.X+lr.W-4), int(lr.Y+lr.H-4)); !colorNear(got, tc.pal.Background1, 2) {
-				t.Errorf("restored list surface = %+v, want Background1 %+v", got, tc.pal.Background1)
+			if got := restored.at(int(lr.X+lr.W-4), int(lr.Y+16)); !colorNear(got, tc.pal.Background1, 2) {
+				t.Errorf("restored row surface = %+v, want Background1 %+v", got, tc.pal.Background1)
 			}
 
 			// Focus updates the host border color when a border is configured,

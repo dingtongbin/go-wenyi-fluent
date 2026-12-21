@@ -1418,16 +1418,18 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   `SurfaceStrokeColorFlyout` border.
 - ListView is built on the public native List: rows are plain fixed-height text
   (28/32/36px kit density ramp, core 8px horizontal row padding), selection is
-  by index/event with no per-row selected/hover fill, and the public Go binding
-  exposes no data/text provider or batch item setter. Host hover/pressed/focus
-  state styles are applied to the list surface, not individual rows. The core
-  materializer retains a bounded window relative to the first visible row, so
-  long lists materialize visible rows after scrolling past the retention window
-  (regression covered at row 500); see `docs/fluent-design.md` §4.
-- ListView selected rows use the Fluent `SubtleBackgroundSelected` fill with a
-  4px radius via the core `StateSelected` row style; row text remains plain
-  fixed-height single-line text (no row templates/icons), and per-row hover
-  fill is not implemented by the base List.
+  by index/event, and the public Go binding exposes no data/text provider or
+  batch item setter. State-style slots are applied per row: hover, pressed and
+  selected rows use `SubtleBackgroundHover`, `SubtleBackgroundPressed` and
+  `SubtleBackgroundSelected` with 4px radius while the list host keeps its base
+  surface; a configured host border follows keyboard/programmatic focus via the
+  public focus callback without layout shift. The core materializer retains a
+  bounded window relative to the first visible row, so long lists materialize
+  visible rows after scrolling past the retention window (regression covered at
+  row 500); see `docs/fluent-design.md` §4.
+- ListView row text remains plain fixed-height single-line text (no row
+  templates/icons), and per-row hover/pressed/selected fills are provided by the
+  base List state-style recipe.
 - `Kit.FileListView` is a Canvas-backed Fluent file table/tree: aligned
   Name/Size/Type/Modified columns, native Windows system folder icon for
   folders and one generic system file icon for all non-folders (loaded once
