@@ -45,6 +45,11 @@ type Design struct {
 	Metrics Metrics
 	Icons   IconSet
 	Fonts   FontSpec
+	// Appearance carries explicit OS appearance facts (color scheme, high
+	// contrast, reduced motion, accent/system colors) when the Design was
+	// derived from a wenyi.SystemTheme via DesignFromSystem. It is value data
+	// owned by the Design, not an ambient theme.
+	Appearance SystemAppearance
 }
 
 // WinUIDesign returns the default WinUI 3 / Fluent 2 design for an explicit

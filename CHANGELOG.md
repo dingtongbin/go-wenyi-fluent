@@ -6,6 +6,14 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- System appearance mapping (issue #30): added value-based
+  `PaletteFromSystem(wenyi.SystemTheme)`, `DesignFromSystem(theme)`,
+  `AppearanceFromSystem(theme)`, `SystemAppearance`, OS color-scheme/flag
+  constants and `Kit.Appearance()`/`Kit.HighContrast()`/`Kit.ReducedMotion()`.
+  Light/dark, high contrast, reduced-motion and system accent ramp facts map
+  into explicit per-Kit values with no global theme state; documented the
+  app-owned refresh flow on `WindowEventThemeChanged` and added fixed-fixture
+  tests.
 - High-contrast palette (issue #31): added `HighContrastPalette()`,
   `HighContrastPaletteFromSystem(theme)`, `HighContrastDesign()`,
   `Palette.IsHighContrast()` and high-contrast `Palette.WinUI()` resource

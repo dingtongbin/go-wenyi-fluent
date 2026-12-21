@@ -254,6 +254,57 @@ kit := fluent.New(fluent.WithDesign(design))
 palettes, metrics or namespaces can coexist in one App and render independently.
 Core scrollbars are never restyled by the kit.
 
+### System appearance mapping (explicit, app-owned refresh)
+
+`go-wenyi` exposes OS appearance facts as `wenyi.SystemTheme`
+(`PlatformInfo().SystemTheme`). The kit maps those values without any global
+state or automatic theme switching:
+
+- `PaletteFromSystem(theme)` selects `HighContrastPaletteFromSystem(theme)` when
+  `SystemFlagHighContrast` is set, otherwise `LightPalette()`/`DarkPalette()`
+  from `ColorScheme` (unknown scheme falls back to background luminance or
+  light), and maps a non-zero `theme.Accent` into the brand ramp with
+  deterministic sRGB blends.
+- `DesignFromSystem(theme)` returns `WinUIDesign(PaletteFromSystem(theme))` with
+  `Design.Appearance` preserving the color scheme, flags, accent/system colors,
+  `HighContrast` and `ReducedMotion` booleans.
+- `Kit.Appearance()`, `Kit.HighContrast()` and `Kit.ReducedMotion()` expose the
+  explicit snapshot to consumers; the caller remains responsible for choosing
+  and installing a Kit.
+
+The app owns refresh on `wenyi.WindowEventThemeChanged`: query
+`app.PlatformInfo()`, derive a new Design/Kit value and swap the explicit kit
+used to build or rebuild content. No ambient theme, system lookup or
+package-global state is added.
+
+```go
+theme := wenyi.SystemTheme{}
+if info, err := app.PlatformInfo(); err == nil {
+    theme = info.SystemTheme
+}
+current := fluent.New(fluent.WithDesign(fluent.DesignFromSystem(theme)))
+
+win, err := app.NewWindow(wenyi.WindowOptions{
+    Title: "My app", Width: 1200, Height: 840, Show: true,
+    OnEvent: func(ev wenyi.WindowEvent) {
+        if ev.Type != wenyi.WindowEventThemeChanged {
+            return
+        }
+        info, err := app.PlatformInfo()
+        if err != nil {
+            return
+        }
+        // App-owned refresh: derive an explicit Kit value and rebuild with it.
+        current = current.WithDesign(fluent.DesignFromSystem(info.SystemTheme))
+        rebuildContentWith(current) // caller-owned rebuild; no global state
+    },
+})
+if err != nil {
+    panic(err)
+}
+_ = win
+```
+
 ## Runtime composition layer
 
 `Kit.InstallRuntime(app)` registers the Fluent components on the native
@@ -893,6 +944,11 @@ The test suite runs headless with the software renderer and covers:
   dialog/tooltip resources; fixed `HighContrastPaletteFromSystem` dark/light/
   fallback fixtures; headless high-contrast rendering of buttons, invalid
   input, selection controls, tabs, cards, InfoBars, focus rings and dialogs;
+- system appearance mapping (`system_test.go`): fixed light/dark/unknown/
+  background-luminance fallback fixtures, light/dark accent ramp exact values,
+  `DesignFromSystem` high-contrast and reduced-motion flag preservation,
+  explicit Kit appearance accessors, derived-kit isolation and headless
+  accent-brand rendering;
 - icon-font loading (`SegoeIcons.ttf` / `segmdl2.ttf` / `seguisym.ttf`),
   Segoe UI Variable preference with static fallback, missing-font fallback;
 - structural alignment and centering: icon+label Button group centering and
