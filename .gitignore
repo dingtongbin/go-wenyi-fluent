@@ -8,6 +8,8 @@
 /artifacts/
 *.bmp
 *.png
+!pkg/fluent/testdata/golden/*.png
+pkg/fluent/testdata/golden/failures/
 *.log
 *.test
 *.exe

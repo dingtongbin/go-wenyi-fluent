@@ -62,8 +62,10 @@ docs/                         Fluent 2 design research and gallery documentation
 ```
 
 `pkg/fluent/testdata/` holds the resolved Fluent 2 / WinUI 3 reference fixtures
-used by package tests; the repository root stays limited to module metadata,
-community documents, documentation, examples and the public package directory.
+and committed golden screenshot baselines used by package tests; the repository
+root stays limited to module metadata, community documents, documentation,
+examples and the public package directory. Golden suite policy, tolerance and
+refresh instructions are in [`docs/golden-tests.md`](docs/golden-tests.md).
 
 ## Design sources
 
@@ -1957,6 +1959,15 @@ go vet ./...
 
 The test suite runs headless with the software renderer and covers:
 
+- deterministic golden screenshots (`golden_test.go`,
+  [`docs/golden-tests.md`](docs/golden-tests.md)): committed 720×520 headless
+  software-renderer baselines for controls, Tabs/ListView/FileListView/DataGrid/
+  InfoBar collections, open ContentDialog and normal/inverted Tooltip overlays
+  across light, dark, compact and high-contrast designs, fixed Segoe UI fonts
+  and bundled vector icons, explicit max/mean channel tolerances, readable
+  actual/diff failure artifacts, update mode and byte-identical repeatability;
+  skipped with a documented reason when the fixed Windows fonts or wenyi
+  library are unavailable;
 - exact official token conformance (all 187 palette fields light/dark, radii,
   spacing, strokes, font sizes/line heights/weights, 17 typography roles, six
   shadow levels) against `pkg/fluent/testdata/fluent_theme_ref.json`, plus
