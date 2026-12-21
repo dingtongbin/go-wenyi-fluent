@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Honor the public core's authoritative explicit Button gap (wenyi issue #44):
+  composed icon+label Buttons and Tabs now use the recipe leading padding
+  directly without subtracting a fixed 6px core gap, keeping labels, icons and
+  focus rings centered and AlignStart rows at the recipe padding with the
+  current wenyi core.
 - Density profiles (issue #32): added explicit `Density` values
   `ComfortableDensity` (unchanged default) and `CompactDensity` (24/28/32
   control ramp, 14/16/20 icons, tightened paddings/gaps/tabs/List rows/badges/

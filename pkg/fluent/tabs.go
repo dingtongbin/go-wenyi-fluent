@@ -172,13 +172,6 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			}
 		}
 		padLeft := recipe.PaddingLeft
-		if composed {
-			if padLeft > buttonCoreGap {
-				padLeft -= buttonCoreGap
-			} else {
-				padLeft = 0
-			}
-		}
 		iconStyle := func(role TextRole, color wenyi.Color) wenyi.TextStyle {
 			return wenyi.NewTextStyle().
 				Font(resolved.Font).
