@@ -242,6 +242,47 @@ explicit `IconSet`; arbitrary literal text still renders with the label font.
 `ResolvedIconText`/`ResolvedIconVariant` remain diagnostic helpers reporting
 the deterministic text symbol fallback for an icon name.
 
+Font loading resolves an explicit per-Kit chain (no bundled Microsoft font
+binaries, no package-global state):
+
+1. **Explicit sources** from `Design.Fonts.RegularSources`/`SemiboldSources`/
+   `BoldSources` or `WithFontSource(weight, FontSource{...})`: in-memory
+   `Data` bytes are loaded with `App.LoadFontBytes` (no temporary files), or
+   `Path` is loaded with `App.LoadFontFile`. `Data` wins when both are set and
+   falls back to `Path` if the bytes are invalid. Sources are tried before
+   system files.
+2. **Configured/system files** from `FontSpec` (`SegUIVar.ttf` →
+   `segoeui.ttf`, `seguisb.ttf`, `segoeuib.ttf` by default) searched in
+   `WithFontDir` when set, otherwise in the platform font directories below.
+   Entries may be file names or absolute paths.
+3. **Platform UI fallback** when no explicit `WithFontDir` is set:
+   - Windows: no extra fallback (the default `SegUIVar.ttf` / Segoe UI chain).
+   - macOS: `/System/Library/Fonts`, `/Library/Fonts`, `~/Library/Fonts`;
+     `SFNS.ttf`, `Helvetica.ttc`, `HelveticaNeue.ttc` (plus `SFNSRounded.ttf`
+     for regular).
+   - Linux/Unix: `/usr/share/fonts/truetype/{dejavu,liberation,noto}`,
+     `/usr/share/fonts/truetype`, `/usr/share/fonts`, `/usr/local/share/fonts`,
+     `~/.local/share/fonts`, `~/.fonts`; `DejaVuSans.ttf` /
+     `LiberationSans-Regular.ttf` / `NotoSans-Regular.ttf` /
+     `NotoSansUI-Regular.ttf` / `FreeSans.ttf`, with bold/semibold variants
+     (`DejaVuSans-Bold.ttf`, `LiberationSans-Bold.ttf`, `NotoSans-Bold.ttf`,
+     `NotoSans-SemiBold.ttf`).
+   - Android: `/system/fonts`; `Roboto-Regular.ttf` /
+     `RobotoStatic-Regular.ttf` / `DroidSans.ttf`, medium/bold
+     `Roboto-Medium.ttf` / `Roboto-Bold.ttf`.
+   - HarmonyOS (`ohos`): `/system/fonts`; `HarmonyOS_Sans_SC_Regular.ttf` /
+     `HarmonyOS_Sans_Regular.ttf`, medium/bold
+     `HarmonyOS_Sans_SC_Medium.ttf` / `HarmonyOS_Sans_SC_Bold.ttf`.
+4. **wenyi default font** (`Font(0)`) when every source/file is missing or
+   rejected.
+
+Missing weights fall back predictably to the next lighter loaded face (bold →
+semibold → regular → wenyi default) via `fontForWeight`, and official Fluent
+role line boxes are preserved so missing faces never break layout or text
+centering. `Kit.LoadedFontVariants()` reports each loaded face as
+`<variant>=<label>` (source `Name`, basename or `bytes`; configured/platform
+file name), and `Kit.LoadedIconFont()` reports the loaded PUA/symbol icon font.
+
 ## 3. Design-system mechanism and component implementation
 
 ### System appearance mapping (value-based, no ambient theme)
@@ -529,12 +570,15 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    not wrap because the core's Tooltip label is not exposed as a composable
    wrapping node — keep tooltips concise.
 8. **Segoe UI Variable / Segoe UI fonts.** `wy_text_style` has no weight or
-   family field. Weight is carried by loading `SegUIVar.ttf` (regular, with
-   `segoeui.ttf` fallback), `seguisb.ttf` and `segoeuib.ttf` through
-   `App.LoadFontFile`; without those files the default font is used and weight
-   contrast is lost. The official line heights are kept so the core's
-   ascent/descent-centering emits optically centered single-line labels,
-   inputs, tabs and composed icon rows.
+   family field. Weight is carried by loading faces through `App.LoadFontFile`
+   / `App.LoadFontBytes`: `SegUIVar.ttf` (regular, with `segoeui.ttf`
+   fallback), `seguisb.ttf` and `segoeuib.ttf` by default, explicit app
+   `FontSource` bytes/paths first, then platform UI font fallbacks on
+   non-Windows hosts, then wenyi's default font. Without any face the default
+   font is used and weight contrast is lost while the official line heights
+   are kept so text stays optically centered. The kit does not bundle Microsoft
+   font binaries; apps can supply license-compatible fonts through
+   `WithFontSource`/`Design.Fonts`.
 9. **Windows system icon fonts and bundled vector fallback.** No icon font is
    bundled. During `Install` the kit loads the first available file from
    `SegoeIcons.ttf` (Segoe Fluent Icons), `segmdl2.ttf` (Segoe MDL2 Assets) and
@@ -806,7 +850,12 @@ host-font-free rendering at 16/20/24 sizes in light/dark palettes across
 standalone Icon, Button, IconButton, Tabs, Badge and InfoBar with semantic
 pixel colors, forced host-independent `UseVectors` mode, custom
 `Design.Icons.Vectors` override and deterministic symbol text fallback for
-missing/disabled vector maps.
+missing/disabled vector maps. `fonts_internal_test.go`/`fonts_test.go` verify
+platform font directories and UI fallback lists for Windows/macOS/Linux/
+Android/HarmonyOS, explicit `FontSource` bytes via `App.LoadFontBytes` and
+paths without temporary files, `WithFontSource`/`Design.Fonts` isolation,
+missing/invalid source fallback, weight fallback order, loaded variant
+reporting and stable role line boxes with missing fonts.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

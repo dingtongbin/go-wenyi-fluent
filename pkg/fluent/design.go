@@ -2,13 +2,45 @@
 
 package fluent
 
-// FontSpec lists the system font files loaded into an App during Install, in
-// preference order. The kit never bundles Microsoft font binaries: missing
-// files are skipped and text degrades to the next available face or wenyi's
-// default font.
+import "path/filepath"
+
+// FontSource is one explicit font asset for a typography weight role. Either
+// Data (loaded in memory with App.LoadFontBytes, no temporary files) or Path
+// (loaded with App.LoadFontFile) supplies the face; Data wins when both are
+// set and a failing Data load falls back to Path. Name is the diagnostic label
+// reported by LoadedFontVariants (defaults to the file basename or "bytes").
+type FontSource struct {
+	Name string
+	Path string
+	Data []byte
+}
+
+// FontSourceFromBytes builds an in-memory FontSource. The bytes are copied so
+// later caller mutation cannot affect a Kit.
+func FontSourceFromBytes(name string, data []byte) FontSource {
+	return FontSource{Name: name, Data: append([]byte(nil), data...)}
+}
+
+// FontSourceFromPath builds a FontSource referencing an existing font file.
+func FontSourceFromPath(path string) FontSource {
+	return FontSource{Name: filepath.Base(path), Path: path}
+}
+
+// FontSpec lists the explicit font sources and system/platform font files
+// loaded into an App during Install, in preference order. The kit never bundles
+// Microsoft font binaries: explicit Sources (for example app-bundled/open
+// fonts loaded from bytes or paths) are tried first, then Files searched in the
+// configured font directory or platform font directories, then platform UI
+// font fallbacks, and finally wenyi's default font. Missing files or invalid
+// sources are skipped and text degrades predictably to the next available face.
 type FontSpec struct {
+	// RegularSources/SemiboldSources/BoldSources are explicit sources tried
+	// before the corresponding Files lists for weights 400/600/700.
+	RegularSources  []FontSource
+	SemiboldSources []FontSource
+	BoldSources     []FontSource
 	// RegularFiles is tried in order for weight 400 (Segoe UI Variable first,
-	// then static Segoe UI).
+	// then static Segoe UI; entries may be file names or absolute paths).
 	RegularFiles []string
 	// SemiboldFiles is tried in order for weight 600.
 	SemiboldFiles []string
@@ -17,7 +49,9 @@ type FontSpec struct {
 }
 
 // DefaultFontSpec returns the WinUI 3 / Fluent 2 system font preference list:
-// Segoe UI Variable (SegUIVar.ttf) with static Segoe UI fallback.
+// Segoe UI Variable (SegUIVar.ttf) with static Segoe UI fallback on Windows,
+// plus the platform UI font fallback chain when no explicit font directory is
+// configured (see docs/fluent-design.md).
 func DefaultFontSpec() FontSpec {
 	return FontSpec{
 		RegularFiles:  []string{"SegUIVar.ttf", "segoeui.ttf"},
@@ -26,11 +60,56 @@ func DefaultFontSpec() FontSpec {
 	}
 }
 
+func cloneFontSources(sources []FontSource) []FontSource {
+	if sources == nil {
+		return nil
+	}
+	out := make([]FontSource, len(sources))
+	for i, src := range sources {
+		out[i] = FontSource{
+			Name: src.Name,
+			Path: src.Path,
+			Data: append([]byte(nil), src.Data...),
+		}
+	}
+	return out
+}
+
 func (f FontSpec) clone() FontSpec {
 	return FontSpec{
-		RegularFiles:  append([]string(nil), f.RegularFiles...),
-		SemiboldFiles: append([]string(nil), f.SemiboldFiles...),
-		BoldFiles:     append([]string(nil), f.BoldFiles...),
+		RegularSources:  cloneFontSources(f.RegularSources),
+		SemiboldSources: cloneFontSources(f.SemiboldSources),
+		BoldSources:     cloneFontSources(f.BoldSources),
+		RegularFiles:    append([]string(nil), f.RegularFiles...),
+		SemiboldFiles:   append([]string(nil), f.SemiboldFiles...),
+		BoldFiles:       append([]string(nil), f.BoldFiles...),
+	}
+}
+
+func (f *FontSpec) addSource(weight int, source FontSource) {
+	if f == nil {
+		return
+	}
+	copied := FontSource{Name: source.Name, Path: source.Path, Data: append([]byte(nil), source.Data...)}
+	switch {
+	case weight >= FontWeightBold:
+		f.BoldSources = append(f.BoldSources, copied)
+	case weight >= FontWeightSemibold:
+		f.SemiboldSources = append(f.SemiboldSources, copied)
+	default:
+		f.RegularSources = append(f.RegularSources, copied)
+	}
+}
+
+// WithFontSource appends an explicit font source for a typography weight
+// (FontWeightRegular, FontWeightSemibold or FontWeightBold; other weights map
+// to the nearest role: >=700 bold, >=600 semibold, else regular). Sources are
+// tried before the system/platform file chain and are copied into the Kit.
+func WithFontSource(weight int, source FontSource) Option {
+	return func(k *Kit) {
+		if k != nil {
+			k.design.Fonts.addSource(weight, source)
+		}
 	}
 }
 
@@ -191,7 +270,8 @@ func normalizeDesign(d Design) Design {
 			d.Icons.Vectors = defaults.Icons.clone().Vectors
 		}
 	}
-	if len(d.Fonts.RegularFiles) == 0 && len(d.Fonts.SemiboldFiles) == 0 && len(d.Fonts.BoldFiles) == 0 {
+	if len(d.Fonts.RegularFiles) == 0 && len(d.Fonts.SemiboldFiles) == 0 && len(d.Fonts.BoldFiles) == 0 &&
+		len(d.Fonts.RegularSources) == 0 && len(d.Fonts.SemiboldSources) == 0 && len(d.Fonts.BoldSources) == 0 {
 		d.Fonts = defaults.Fonts
 	}
 	return d

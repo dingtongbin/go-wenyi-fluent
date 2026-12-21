@@ -111,17 +111,23 @@ notes).
   directory (`WENYI_ROOT` or `LibraryPath` resolution in `go-wenyi`), or pass
   `wenyi.AppOptions{LibraryPath: ...}`.
 
-- Fonts: text prefers `SegUIVar.ttf` (Segoe UI Variable, 400) and falls back
-  to static `segoeui.ttf`, `seguisb.ttf` (600) and `segoeuib.ttf` (700) from
-  `C:\Windows\Fonts` (or the directory given to `WithFontDir`) via
-  `App.LoadFontFile`. Icons try `SegoeIcons.ttf` (Segoe Fluent Icons), then
-  `segmdl2.ttf` (Segoe MDL2 Assets), then `seguisym.ttf` (Segoe UI Symbol).
-  Missing files are skipped: text degrades to the next face or wenyi's default
-  font, and icons render the bundled original vector subset on a Canvas (with
+- Fonts: text resolves through an explicit per-Kit chain: app-supplied
+  `FontSource` entries (in-memory bytes via `App.LoadFontBytes` or explicit
+  paths, no temporary files) first, then configured/system files
+  (`SegUIVar.ttf` / `segoeui.ttf` / `seguisb.ttf` / `segoeuib.ttf` on Windows)
+  in `WithFontDir` or platform font directories, then platform UI fallbacks
+  (macOS `SFNS.ttf`/`Helvetica`, Linux `DejaVu Sans`/`Liberation Sans`/
+  `Noto Sans`, Android `Roboto`, HarmonyOS `HarmonyOS Sans`), then wenyi's
+  default font. Missing weights fall back to the next lighter loaded face
+  (bold → semibold → regular → default) while keeping the official role line
+  boxes. Icons try `SegoeIcons.ttf` (Segoe Fluent Icons), then `segmdl2.ttf`
+  (Segoe MDL2 Assets), then `seguisym.ttf` (Segoe UI Symbol); when no PUA icon
+  font loads, the bundled original vector subset renders on a Canvas (with
   deterministic Unicode symbols only for missing vector geometry) / vector
   checkbox marks. No Microsoft font binaries or third-party icon assets are
   committed to this repository; the bundled vector subset is original
-  Apache-2.0 work (see `NOTICE`).
+  Apache-2.0 work (see `NOTICE`). Apps can bundle license-compatible open fonts
+  with `WithFontSource` or `Design.Fonts` sources.
 
 ## Installation and usage
 
@@ -268,8 +274,13 @@ kit := fluent.New(fluent.WithDesign(design))
   `Design.Icons`; a non-nil empty `Vectors` map disables bundled vectors.
   `Icon(...)` also accepts legacy symbols (`"＋"`, `"✎"`, `"⋯"`, `"↻"`, `"◐"`,
   `"✕"`, `"⌫"`) and literal text.
-- `FontSpec` lists the system font files tried during `Install`; `Typography`
-  exposes the 17 official Fluent roles and line heights.
+- `FontSpec` lists explicit `FontSource` entries (bytes loaded through
+  `App.LoadFontBytes` or paths loaded through `App.LoadFontFile`) and the
+  system/platform font file preference lists tried during `Install`;
+  `WithFontSource(weight, source)` appends an explicit source per weight.
+  `Typography` exposes the 17 official Fluent roles and line heights, which
+  stay fixed even when a weight face is missing and falls back to the next
+  lighter loaded face.
 
 `Palette` and `Design` values are isolated per Kit; two Kits with different
 palettes, metrics or namespaces can coexist in one App and render independently.
@@ -973,6 +984,12 @@ The test suite runs headless with the software renderer and covers:
   `DesignFromSystem` high-contrast and reduced-motion flag preservation,
   explicit Kit appearance accessors, derived-kit isolation and headless
   accent-brand rendering;
+- font strategy (`fonts_internal_test.go`, `fonts_test.go`): platform font
+  directory and UI fallback lists for Windows/macOS/Linux/Android/HarmonyOS,
+  explicit `FontSource` bytes (via `App.LoadFontBytes`) and paths without temp
+  files, `WithFontSource` option and `Design.Fonts` isolation, missing/invalid
+  source fallback chain, weight fallback (bold → semibold → regular → default),
+  loaded-variant reporting and stable role line boxes with missing fonts;
 - density profiles (`density_test.go`): comfortable defaults unchanged,
   compact 24/28/32 control ramp and coherent paddings/icons/tabs/List rows/
   badges/dialog/InfoBar/card/tooltip metrics, `WithDensity` option and derived

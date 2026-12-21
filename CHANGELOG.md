@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Cross-platform font loading strategy (issue #34): added `FontSource`
+  (`FontSourceFromBytes` via `App.LoadFontBytes` without temporary files,
+  `FontSourceFromPath`), `FontSpec` per-weight source lists and
+  `WithFontSource(weight, source)`. Text loading now resolves explicit sources
+  → configured/system files → platform UI font fallback chain
+  (Windows/macOS/Linux/Android/HarmonyOS directories and faces) → wenyi default
+  font, with predictable bold → semibold → regular weight fallback, stable role
+  line boxes and loaded-variant reporting. Added platform-chain, source,
+  missing/invalid fallback and isolation tests; updated docs.
 - Bundled icon vector asset set and deterministic fallback (issue #28): added
   an original Apache-2.0 Fluent-style vector subset in `bundled_icons.go`
   covering every default canonical icon (`IconSet.Vectors`), rendered on
