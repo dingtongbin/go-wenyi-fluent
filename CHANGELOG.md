@@ -6,6 +6,17 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Calendar and DatePicker components (issue #42): added `Kit.Calendar` /
+  `fluent.calendar` (`CalendarProps`/`CalendarOption`: fixed six-week 42-day
+  grid with adjacent-month dates, today/selected/range/disabled rules,
+  weekday/month/date-format localization hooks, header month/year navigation,
+  roving keyboard grid with leap-year rollover, range mode and controller) and
+  `Kit.DatePicker` / `fluent.datepicker` (`DatePickerProps`/`DatePickerOption`:
+  formatted editable native Input with live parse/validation, min/max/
+  disabled-date/weekday rules, clear action, invalid border/icon preserving
+  last valid value, clamped/flipped scene-root absolute Calendar popup
+  fallback, Escape/Tab/outside dismissal, focus restoration, controller).
+  Added headless tests and docs.
 - Combobox / AutoComplete component (issue #39): added `Kit.Combobox` /
   `fluent.combobox` with `ComboboxProps`/`ComboboxOption`
   (`ComboboxItems` sharing `DropdownItem`, `ComboboxSelected`,
