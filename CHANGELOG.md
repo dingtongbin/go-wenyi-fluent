@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- NavigationView component (issue #54): added `Kit.NavigationView` /
+  `fluent.navigationview` with `NavigationViewItem`/`NavigationViewGroup`/
+  `NavigationViewProps`/`NavigationViewOption`/`NavigationViewController`
+  (groups/items, selected index/ID, expanded/adaptive/breakpoint, title/label,
+  header/footer/content builders, select/expanded-change callbacks,
+  controller), grouped icon+label rows with brand selection indicator,
+  disabled rows, native scrolling item ScrollArea, header/footer slots,
+  adaptive icon-only collapse without clipped labels, roving Up/Down/Home/End
+  keyboard focus/selection, List/ListItem/Selected/ValueNow a11y state,
+  compact `NavigationViewMetrics`, headless tests and docs.
 - Drawer / OverlayDrawer component (issue #53): added `Kit.Drawer`/
   `Kit.OverlayDrawer` / `fluent.drawer`/`fluent.overlaydrawer` returning a
   typed `*Drawer` wrapper with `DrawerProps`/`OverlayDrawerProps`/

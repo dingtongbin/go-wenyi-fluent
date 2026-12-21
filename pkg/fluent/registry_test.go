@@ -188,6 +188,13 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Title:     "Registry overlay drawer",
 		DebugName: "registry.overlaydrawer",
 	})
+	create("fluent.navigationview", fluent.NavigationViewProps{
+		Groups: []fluent.NavigationViewGroup{
+			{Title: "Main", Items: []fluent.NavigationViewItem{{Label: "Home", Icon: fluent.IconHome}}},
+		},
+		Title:     "Registry navigation",
+		DebugName: "registry.navigationview",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

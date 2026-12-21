@@ -12,33 +12,34 @@ type Metrics struct {
 	Density        Density
 	FocusRingWidth float32
 
-	Icon       IconMetrics
-	Button     ButtonMetrics
-	Input      InputMetrics
-	TextArea   TextAreaMetrics
-	Choice     ChoiceMetrics
-	Switch     SwitchMetrics
-	Slider     SliderMetrics
-	Progress   ProgressMetrics
-	Spinner    SpinnerMetrics
-	Badge      BadgeMetrics
-	Tag        TagMetrics
-	Avatar     AvatarMetrics
-	Skeleton   SkeletonMetrics
-	Expander   ExpanderMetrics
-	Card       CardMetrics
-	Tabs       TabsMetrics
-	Field      FieldMetrics
-	InfoBar    InfoBarMetrics
-	Dialog     DialogMetrics
-	Tooltip    TooltipMetrics
-	Divider    DividerMetrics
-	ListView   ListViewMetrics
-	Menu       MenuMetrics
-	CommandBar CommandBarMetrics
-	Popover    PopoverMetrics
-	Toast      ToastMetrics
-	Drawer     DrawerMetrics
+	Icon           IconMetrics
+	Button         ButtonMetrics
+	Input          InputMetrics
+	TextArea       TextAreaMetrics
+	Choice         ChoiceMetrics
+	Switch         SwitchMetrics
+	Slider         SliderMetrics
+	Progress       ProgressMetrics
+	Spinner        SpinnerMetrics
+	Badge          BadgeMetrics
+	Tag            TagMetrics
+	Avatar         AvatarMetrics
+	Skeleton       SkeletonMetrics
+	Expander       ExpanderMetrics
+	Card           CardMetrics
+	Tabs           TabsMetrics
+	Field          FieldMetrics
+	InfoBar        InfoBarMetrics
+	Dialog         DialogMetrics
+	Tooltip        TooltipMetrics
+	Divider        DividerMetrics
+	ListView       ListViewMetrics
+	Menu           MenuMetrics
+	CommandBar     CommandBarMetrics
+	Popover        PopoverMetrics
+	Toast          ToastMetrics
+	Drawer         DrawerMetrics
+	NavigationView NavigationViewMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -608,6 +609,25 @@ type DrawerMetrics struct {
 	CloseSize       float32
 }
 
+// NavigationViewMetrics defines NavigationView pane widths, item rows, header,
+// selection indicator and adaptive breakpoint geometry.
+type NavigationViewMetrics struct {
+	PaneWidth         float32
+	CompactWidth      float32
+	ItemHeight        float32
+	ItemRadius        float32
+	ItemPaddingH      float32
+	IconSize          float32
+	IconGap           float32
+	PanePadding       float32
+	HeaderHeight      float32
+	GroupHeaderHeight float32
+	IndicatorWidth    float32
+	IndicatorInset    float32
+	ToggleSize        float32
+	Breakpoint        float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -951,6 +971,23 @@ func WinUIMetrics() Metrics {
 			Radius:          0,
 			Elevation:       ShadowLevel16,
 			CloseSize:       32,
+		},
+
+		NavigationView: NavigationViewMetrics{
+			PaneWidth:         280,
+			CompactWidth:      48,
+			ItemHeight:        36,
+			ItemRadius:        RadiusMedium,
+			ItemPaddingH:      8,
+			IconSize:          16,
+			IconGap:           12,
+			PanePadding:       4,
+			HeaderHeight:      40,
+			GroupHeaderHeight: 28,
+			IndicatorWidth:    3,
+			IndicatorInset:    2,
+			ToggleSize:        32,
+			Breakpoint:        640,
 		},
 	}
 }
