@@ -51,6 +51,8 @@ func (o widthOption) applyTabs(p *TabsProps)               { p.Width = float32(o
 func (o widthOption) applyDialog(p *DialogProps)           { p.Width = float32(o) }
 func (o widthOption) applyListView(p *ListViewProps)       { p.Width = float32(o) }
 func (o widthOption) applyTerm(p *TermProps)               { p.Width = float32(o) }
+func (o widthOption) applyView3D(p *View3DProps)           { p.Width = float32(o) }
+func (o widthOption) applyMediaView(p *MediaViewProps)     { p.Width = float32(o) }
 
 // Width sets a fixed width in logical pixels.
 func Width(px float32) widthOption { return widthOption(px) }
@@ -66,6 +68,8 @@ func (o heightOption) applyRow(p *StackProps)               { p.Height = float32
 func (o heightOption) applyColumn(p *StackProps)            { p.Height = float32(o) }
 func (o heightOption) applyListView(p *ListViewProps)       { p.Height = float32(o) }
 func (o heightOption) applyTerm(p *TermProps)               { p.Height = float32(o) }
+func (o heightOption) applyView3D(p *View3DProps)           { p.Height = float32(o) }
+func (o heightOption) applyMediaView(p *MediaViewProps)     { p.Height = float32(o) }
 
 // Height sets a fixed height in logical pixels. On a ListView it sets the
 // fixed viewport height; without it the ListView uses the metrics default
@@ -74,17 +78,19 @@ func Height(px float32) heightOption { return heightOption(px) }
 
 type minWidthOption float32
 
-func (o minWidthOption) applyButton(p *ButtonProps)     { p.MinWidth = float32(o) }
-func (o minWidthOption) applyTextBox(p *TextBoxProps)   { p.MinWidth = float32(o) }
-func (o minWidthOption) applyTextArea(p *TextAreaProps) { p.MinWidth = float32(o) }
-func (o minWidthOption) applySlider(p *SliderProps)     { p.MinWidth = float32(o) }
-func (o minWidthOption) applyCard(p *CardProps)         { p.MinWidth = float32(o) }
-func (o minWidthOption) applySurface(p *SurfaceProps)   { p.MinWidth = float32(o) }
-func (o minWidthOption) applyRow(p *StackProps)         { p.MinWidth = float32(o) }
-func (o minWidthOption) applyColumn(p *StackProps)      { p.MinWidth = float32(o) }
-func (o minWidthOption) applyTabs(p *TabsProps)         { p.MinWidth = float32(o) }
-func (o minWidthOption) applyListView(p *ListViewProps) { p.MinWidth = float32(o) }
-func (o minWidthOption) applyTerm(p *TermProps)         { p.MinWidth = float32(o) }
+func (o minWidthOption) applyButton(p *ButtonProps)       { p.MinWidth = float32(o) }
+func (o minWidthOption) applyTextBox(p *TextBoxProps)     { p.MinWidth = float32(o) }
+func (o minWidthOption) applyTextArea(p *TextAreaProps)   { p.MinWidth = float32(o) }
+func (o minWidthOption) applySlider(p *SliderProps)       { p.MinWidth = float32(o) }
+func (o minWidthOption) applyCard(p *CardProps)           { p.MinWidth = float32(o) }
+func (o minWidthOption) applySurface(p *SurfaceProps)     { p.MinWidth = float32(o) }
+func (o minWidthOption) applyRow(p *StackProps)           { p.MinWidth = float32(o) }
+func (o minWidthOption) applyColumn(p *StackProps)        { p.MinWidth = float32(o) }
+func (o minWidthOption) applyTabs(p *TabsProps)           { p.MinWidth = float32(o) }
+func (o minWidthOption) applyListView(p *ListViewProps)   { p.MinWidth = float32(o) }
+func (o minWidthOption) applyTerm(p *TermProps)           { p.MinWidth = float32(o) }
+func (o minWidthOption) applyView3D(p *View3DProps)       { p.MinWidth = float32(o) }
+func (o minWidthOption) applyMediaView(p *MediaViewProps) { p.MinWidth = float32(o) }
 
 // MinWidth sets a minimum width in logical pixels.
 func MinWidth(px float32) minWidthOption { return minWidthOption(px) }
@@ -113,6 +119,8 @@ func (o minHeightOption) applyRow(p *StackProps)               { p.MinHeight = f
 func (o minHeightOption) applyColumn(p *StackProps)            { p.MinHeight = float32(o) }
 func (o minHeightOption) applyListView(p *ListViewProps)       { p.MinHeight = float32(o) }
 func (o minHeightOption) applyTerm(p *TermProps)               { p.MinHeight = float32(o) }
+func (o minHeightOption) applyView3D(p *View3DProps)           { p.MinHeight = float32(o) }
+func (o minHeightOption) applyMediaView(p *MediaViewProps)     { p.MinHeight = float32(o) }
 
 // MinHeight sets a minimum height in logical pixels.
 func MinHeight(px float32) minHeightOption { return minHeightOption(px) }
@@ -146,6 +154,8 @@ func (o growOption) applyInfoBar(p *InfoBarProps)         { p.Grow = bool(o) }
 func (o growOption) applyTabs(p *TabsProps)               { p.Grow = bool(o) }
 func (o growOption) applyListView(p *ListViewProps)       { p.Grow = bool(o) }
 func (o growOption) applyTerm(p *TermProps)               { p.Grow = bool(o) }
+func (o growOption) applyView3D(p *View3DProps)           { p.Grow = bool(o) }
+func (o growOption) applyMediaView(p *MediaViewProps)     { p.Grow = bool(o) }
 
 // Grow sets flex-grow to 1 so the element fills available main-axis space.
 func Grow() growOption { return growOption(true) }
@@ -196,6 +206,16 @@ func (o paddingOption) applyListView(p *ListViewProps) {
 	p.paddingBox = o
 }
 func (o paddingOption) applyTerm(p *TermProps) {
+	p.Padding = o.top
+	p.paddingSet = true
+	p.paddingBox = o
+}
+func (o paddingOption) applyView3D(p *View3DProps) {
+	p.Padding = o.top
+	p.paddingSet = true
+	p.paddingBox = o
+}
+func (o paddingOption) applyMediaView(p *MediaViewProps) {
 	p.Padding = o.top
 	p.paddingSet = true
 	p.paddingBox = o
@@ -289,6 +309,12 @@ func (o backgroundOption) applyListView(p *ListViewProps) {
 	p.Background = wenyi.Color(o)
 }
 func (o backgroundOption) applyTerm(p *TermProps) { p.Background = wenyi.Color(o) }
+func (o backgroundOption) applyView3D(p *View3DProps) {
+	p.ClearColor = wenyi.Color(o)
+}
+func (o backgroundOption) applyMediaView(p *MediaViewProps) {
+	p.Background = wenyi.Color(o)
+}
 
 // Background overrides a surface/container background with an explicit color.
 func Background(c wenyi.Color) backgroundOption { return backgroundOption(c) }

@@ -30,12 +30,12 @@ func requireDebugNames(t *testing.T, tree *dumpTree, names ...string) {
 }
 
 func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
-	app := newTestApp(t, 1200, 1100)
+	app := newTestApp(t, 1200, 1400)
 	kit := fluent.New()
 	if err := app.Use(kit); err != nil {
 		t.Fatalf("install: %v", err)
 	}
-	win := newTestWindow(t, app, 1200, 1100)
+	win := newTestWindow(t, app, 1200, 1400)
 	root := resetRoot(t, win, kit.Palette().Background2)
 
 	col := kit.Column(root, fluent.Padding(8), fluent.Gap(4))
@@ -86,6 +86,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("term", kit.Term(col, fluent.Width(160), fluent.Height(64)))
 	add("contextmenu", kit.ContextMenu(col,
 		fluent.ContextMenuItems(fluent.ContextMenuItem{Label: "Open"})).Element())
+	add("view3d", kit.View3D(col, fluent.Width(160), fluent.Height(120)).Element())
+	add("mediaview", kit.MediaView(col, fluent.Width(160), fluent.Height(100)).Element())
 
 	wantRoots := map[string]string{
 		"text":          "fluent.text",
@@ -116,6 +118,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"filelist":      "fluent.filelist",
 		"term":          "fluent.term",
 		"contextmenu":   "fluent.contextmenu",
+		"view3d":        "fluent.view3d",
+		"mediaview":     "fluent.mediaview",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -162,6 +166,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.filelist", "fluent.filelist.canvas",
 		"fluent.term",
 		"fluent.contextmenu",
+		"fluent.view3d",
+		"fluent.mediaview",
 	)
 
 	// The same tree committed again keeps identical debug names.
@@ -197,6 +203,8 @@ func TestFluentDebugNameOptionOverridesRootAndScopesChildren(t *testing.T) {
 		fluent.DebugName("archive.list"))
 	console := kit.Term(col, fluent.Width(160), fluent.Height(64), fluent.DebugName("console.output"))
 	menu := kit.ContextMenu(col, fluent.ContextMenuItems(fluent.ContextMenuItem{Label: "Open"}), fluent.DebugName("archive.menu"))
+	scene := kit.View3D(col, fluent.Width(120), fluent.Height(90), fluent.DebugName("scene.view")).Element()
+	player := kit.MediaView(col, fluent.Width(120), fluent.Height(90), fluent.DebugName("media.player")).Element()
 
 	checks := map[string]*wenyi.Element{
 		"settings.root":  col,
@@ -209,6 +217,8 @@ func TestFluentDebugNameOptionOverridesRootAndScopesChildren(t *testing.T) {
 		"archive.list":   file.Element(),
 		"console.output": console,
 		"archive.menu":   menu.Element(),
+		"scene.view":     scene,
+		"media.player":   player,
 	}
 	for name, el := range checks {
 		if got := el.DebugName(); got != name {
@@ -230,6 +240,7 @@ func TestFluentDebugNameOptionOverridesRootAndScopesChildren(t *testing.T) {
 		"archive.list", "archive.list.canvas",
 		"console.output",
 		"archive.menu",
+		"scene.view", "media.player",
 	)
 	// The explicit name replaces the default root name for the named button.
 	saveNode := tree.findNodes(func(n map[string]any) bool {
