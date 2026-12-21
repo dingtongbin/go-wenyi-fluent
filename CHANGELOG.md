@@ -6,6 +6,17 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Combobox / AutoComplete component (issue #39): added `Kit.Combobox` /
+  `fluent.combobox` with `ComboboxProps`/`ComboboxOption`
+  (`ComboboxItems` sharing `DropdownItem`, `ComboboxSelected`,
+  `ComboboxPlaceholder`, `ComboboxLabel`, `ComboboxFreeText`,
+  `ComboboxFilter`, `ComboboxEmptyText`, `OnTextChange`, `OnComboboxSelect`,
+  `OnComboboxCommit`, `ComboboxControl`), editable native Input chrome with
+  underline/validation icon/chevron/loading arc, filtered scene-root absolute
+  List/ListItem popup fallback rebuilt while typing, arrow highlight
+  navigation, Enter/Escape/Tab/outside-click selection-only vs free-text
+  policies, empty/loading/disabled/invalid/compact states and controller API.
+  Added headless tests and docs.
 - Dropdown / Select component (issue #38): added `Kit.Dropdown` /
   `fluent.dropdown` with `DropdownProps`/`DropdownOption`
   (`DropdownItems` with `DropdownItem{Label, Description, Icon, Disabled}`,

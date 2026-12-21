@@ -110,6 +110,9 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	create("fluent.dropdown", fluent.DropdownProps{
 		Items: []fluent.DropdownItem{{Label: "One"}, {Label: "Two"}},
 	})
+	create("fluent.combobox", fluent.ComboboxProps{
+		Items: []fluent.ComboboxItem{{Label: "One"}, {Label: "Two"}},
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {
