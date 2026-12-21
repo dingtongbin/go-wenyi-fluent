@@ -88,6 +88,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		fluent.ContextMenuItems(fluent.ContextMenuItem{Label: "Open"})).Element())
 	add("view3d", kit.View3D(col, fluent.Width(160), fluent.Height(120)).Element())
 	add("mediaview", kit.MediaView(col, fluent.Width(160), fluent.Height(100)).Element())
+	add("icon", kit.Icon(col, fluent.IconAdd))
 
 	wantRoots := map[string]string{
 		"text":          "fluent.text",
@@ -120,6 +121,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"contextmenu":   "fluent.contextmenu",
 		"view3d":        "fluent.view3d",
 		"mediaview":     "fluent.mediaview",
+		"icon":          "fluent.icon",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {

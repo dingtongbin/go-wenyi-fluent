@@ -235,7 +235,7 @@ type Design struct {
   two Kits in one App stay isolated.
 - `WinUIMetrics()` centralizes the shared control size ramp (24/32/40 with the
   same height, padding, radius, typography role and 16/20/24 icon sizes),
-  button/input/textarea/choice/switch/slider/progress/spinner/badge/card/tabs/
+  standalone Icon size ramp (16/20/24), button/input/textarea/choice/switch/slider/progress/spinner/badge/card/tabs/
   field/infobar/dialog/tooltip/divider/listview metrics, focus ring width (2px)
   and elevation levels. The ListView ramp resolves fixed 28/32/36px rows for
   small/medium/large with a 240px default viewport height; 32px is centered on
@@ -294,6 +294,7 @@ Design metrics.
 
 | Component | wenyi base | Fluent recipe details |
 | --- | --- | --- |
+| `Icon` | native `Text` | Standalone icon primitive over the explicit Design `IconSet`: sizes 16/20/24 from `Metrics.Icon` or explicit `IconSize`, semantic color roles resolved from the palette (inherit/primary/secondary/tertiary/disabled/brand/danger/success/warning/on-brand/inverted/link) or explicit `IconColor`, disabled ForegroundDisabled ink + a11y disabled flag, regular/filled glyph variants with regular fallback for names without a distinct filled form, deterministic Unicode fallback when no icon font loads, `IconMirror` horizontal RTL reflection around the icon box without layout change, decorative icons hidden from the accessibility tree by default, and `IconLabel`/`IconDescription` semantic Image-role metadata; registered as scene factory `fluent.icon` |
 | `Text` | native `Text` | Role font size/line height/weight from `Typography`, Foreground1 default, wrap and align options; vertical-container text uses width:100% so painting wraps; optional `TextSelectable(bool)` enables native read-only selection/copy mode with framework default Copy/Select All menu (plain Text remains non-selectable) |
 | `Button`, `IconButton` | native `Button` | Shared `ButtonRecipe`: heights 24/32/40, min widths 64/96/96, paddings 3/8, 5/12, 8/16, radius 4, 1px border, roles Caption1 / Body1Strong / Subtitle2, icon sizes 16/20/24, icon gaps 4/6/6; primary/secondary/subtle/outline/transparent state recipes; icon+label content composes an icon-font glyph and label node inside the native Button and compensates the core 6px internal gap; focus keeps the resting border width and adds the WinUI 3 2px+1px double focus ring overlay |
 | `TextBox`, `TextArea` | native `Input`, `TextArea` + bottom-stroke overlay | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; uniform 1px outline border in rest/hover/pressed/disabled/invalid tokens, focus applies the brand/invalid focus accent to the host top/left/right outline, and a paint-only bottom stroke overlay paints the bottom edge (1px state border when unfocused, 2px bottom brand/invalid focus underline so it joins the accent side borders); `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights |
@@ -597,7 +598,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (27 definitions); the separate
+    factory registry includes `fluent.term` (28 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -645,9 +646,10 @@ deterministic symbol fallbacks, Design normalization/isolation and recipe state
 colors from both palettes.
 
 The external tests (`kit_test.go`, `registry_test.go`, `components_test.go`,
-`design_test.go`, `inputs_validation_test.go`, `input_focus_test.go`,
-`runtime_test.go`, `polish_test.go`, `listview_test.go`, `term_test.go`,
-`view3d_test.go`, `mediaview_test.go`) and the gallery integration tests
+`design_test.go`, `icon_test.go`, `inputs_validation_test.go`,
+`input_focus_test.go`, `runtime_test.go`, `polish_test.go`, `listview_test.go`,
+`term_test.go`, `view3d_test.go`, `mediaview_test.go`) and the gallery
+integration tests
 (`examples/fluent-gallery/gallery_test.go`) exercise `wenyi.App` with headless
 software rendering: kit installation, recorded Segoe UI Variable / Segoe UI and
 icon-font variants, missing-font fallback, duplicate rejection and rollback,
@@ -677,6 +679,13 @@ colors for all four tones in both palettes, the ContentDialog equal-width
 command space (Primary left, Secondary right) and content/footer resource
 layers, Tooltip border/height/max-width, and indeterminate ProgressBar travel
 under a single coarse `rc.Tick` (including the pixel diff and segment travel).
+
+`icon_test.go` verifies the standalone Icon primitive and `fluent.icon`
+registry factory: 16/20/24px Design ramp and explicit sizes, semantic color
+roles and explicit colors in light/dark palettes, disabled ink, regular/filled
+variants with deterministic fallback symbols, custom Design glyphs/symbols, RTL
+mirror transform without layout change, decorative-hidden vs semantic Image-role
+accessibility metadata, registry props and deterministic debug names.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
@@ -762,6 +771,7 @@ are derived from the explicit `Kit` namespace and each component's props/options
 
   | Component | Composed child debug names |
   | --- | --- |
+  | `Icon` | (none; the standalone native Text node is the icon root) |
   | `Button` | `.content`, `.icon`, `.label`, `.focusring.outer`, `.focusring.inner` (plain `AlignStart` labels compose `.content` + `.label`; default plain labels stay in the core's unnamed native slot) |
   | `IconButton` | `.focusring.outer`, `.focusring.inner` |
   | `TextBox` / `TextArea` | `.underline`, `.invalid-icon` |

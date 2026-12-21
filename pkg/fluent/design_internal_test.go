@@ -9,6 +9,9 @@ func TestWinUIMetricsControlRampConsistency(t *testing.T) {
 	if m.FocusRingWidth != StrokeThick {
 		t.Errorf("FocusRingWidth = %v, want %v", m.FocusRingWidth, StrokeThick)
 	}
+	if m.Icon.Small != 16 || m.Icon.Medium != 20 || m.Icon.Large != 24 {
+		t.Errorf("Icon size ramp = %+v, want 16/20/24", m.Icon)
+	}
 	wantHeights := map[Size]float32{SizeSmall: 24, SizeMedium: 32, SizeLarge: 40}
 	wantIcons := map[Size]float32{SizeSmall: 16, SizeMedium: 20, SizeLarge: 24}
 	for size, want := range wantHeights {
@@ -82,6 +85,14 @@ func TestIconSetMappingCompletenessAndResolution(t *testing.T) {
 	for name := range icons.Glyphs {
 		if symbol := icons.Symbols[name]; symbol == "" {
 			t.Errorf("icon %q has no deterministic symbol fallback", name)
+		}
+	}
+	for name := range icons.FilledGlyphs {
+		if _, ok := icons.Glyphs[name]; !ok {
+			t.Errorf("filled icon %q has no regular glyph", name)
+		}
+		if symbol := icons.FilledSymbols[name]; symbol == "" {
+			t.Errorf("filled icon %q has no deterministic symbol fallback", name)
 		}
 	}
 	for alias, target := range icons.Aliases {

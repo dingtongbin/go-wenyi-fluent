@@ -16,7 +16,7 @@ func componentNames() []string {
 		"slider", "progressbar", "spinner", "badge", "divider",
 		"card", "surface", "row", "column", "field",
 		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
-		"view3d", "mediaview",
+		"view3d", "mediaview", "icon",
 	}
 }
 
@@ -259,6 +259,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildMediaView(parent, props).Element(), nil
+		}),
+		mk("icon", "standalone icon", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[IconProps](ns, "icon", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildIcon(parent, props, fonts), nil
 		}),
 	}
 }
