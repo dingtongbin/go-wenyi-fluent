@@ -95,6 +95,7 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	create("fluent.skeleton", fluent.SkeletonProps{Shape: fluent.SkeletonText})
 	create("fluent.expander", fluent.ExpanderProps{Header: "Section"})
 	create("fluent.accordion", fluent.AccordionProps{Items: []fluent.AccordionItem{{Header: "One"}}})
+	create("fluent.pagination", fluent.PaginationProps{PageCount: 5, Current: 1})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

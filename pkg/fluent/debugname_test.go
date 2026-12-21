@@ -99,6 +99,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 	add("skeleton", kit.Skeleton(col, fluent.SkeletonText))
 	add("expander", kit.Expander(col, "Section"))
 	add("accordion", kit.Accordion(col, nil))
+	add("pagination", kit.Pagination(col, fluent.PageCount(5)))
 
 	wantRoots := map[string]string{
 		"text":          "fluent.text",
@@ -142,6 +143,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"skeleton":      "fluent.skeleton",
 		"expander":      "fluent.expander",
 		"accordion":     "fluent.accordion",
+		"pagination":    "fluent.pagination",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {

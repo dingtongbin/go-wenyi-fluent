@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Pagination component (issue #56): added `Kit.Pagination` /
+  `fluent.pagination` with `PaginationProps`/`PaginationOption`
+  (`PageCount`, `CurrentPage`, `SiblingCount`, `PaginationCompact`,
+  `HideFirstLast`, `PageSizes`/`PageSize`/`PageSizeLabel`, `PaginationLabel`,
+  `OnPageChange`, `OnPageSizeChange`, `PaginationControl`), deterministic
+  ellipsis ranges, first/previous/next/last and page buttons disabled at
+  boundaries, selected/disabled a11y flags and focus rings, keyboard
+  Tab/Enter/Space activation, optional page-size ContextMenu selector that
+  resets to page 1, disabled/compact/narrow-width trimming and a controller
+  API. Added headless tests and docs.
 - Accordion / Expander components (issue #57): added `Kit.Expander` /
   `fluent.expander` (header button, icon/extra content, rotating chevron,
   Enter/Space/Left/Right keyboard behavior, lazy body rebuild/destroy,

@@ -18,6 +18,7 @@ func componentNames() []string {
 		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
 		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating", "tag",
 		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
+		"pagination",
 	}
 }
 
@@ -337,6 +338,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildAccordion(parent, props, fonts), nil
+		}),
+		mk("pagination", "page navigation", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[PaginationProps](ns, "pagination", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildPagination(parent, props, fonts), nil
 		}),
 	}
 }
