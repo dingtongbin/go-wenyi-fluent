@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fluent ScrollArea/scrollbar styling (issue #35): added
+  `ScrollbarMetrics` (comfortable 12/6px, compact 10/5px),
+  `Palette.ScrollbarColors()` explicit light/dark Fluent track/thumb/hover/
+  pressed tokens, `Kit.ScrollArea`/`Kit.ScrollBar` constructors and options,
+  `ScrollAreaProps`/`ScrollBarProps` registry factories
+  (`fluent.scrollarea`/`fluent.scrollbar`), `Kit.ApplyScrollbarStyle` for raw
+  wenyi scroll elements, and applied the recipe to TreeView, DataGrid
+  (including horizontal hscroll), NavigationView, Drawer body and gallery
+  shell scrolling surfaces. Added scrollbar light/dark/compact/high-contrast
+  golden baselines and docs/tests.
 - Keyboard and accessibility semantics matrix (issue #72): added
   `pkg/fluent/a11y_keyboard_matrix_test.go` and
   `docs/accessibility-keyboard-matrix.md` covering every component family's

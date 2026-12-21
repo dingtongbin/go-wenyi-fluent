@@ -182,6 +182,11 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		fluent.DataGridRows([]string{"alpha.txt", "12 KB"}, []string{"beta.txt", "48 KB"}),
 		fluent.Height(120),
 	))
+	add("scrollarea", kit.ScrollArea(col, fluent.ScrollAreaWidth(160), fluent.ScrollAreaHeight(72),
+		fluent.ScrollAreaContent(func(content *wenyi.Element) {
+			kit.Text(content, "scroll content")
+		})))
+	add("scrollbar", kit.ScrollBar(col, fluent.ScrollBarHorizontal(true)))
 
 	wantRoots := map[string]string{
 		"text":                "fluent.text",
@@ -254,6 +259,8 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"coachmark":           "fluent.coachmark",
 		"treeview":            "fluent.treeview",
 		"datagrid":            "fluent.datagrid",
+		"scrollarea":          "fluent.scrollarea",
+		"scrollbar":           "fluent.scrollbar",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -375,6 +382,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.datagrid.spacer.top", "fluent.datagrid.rows", "fluent.datagrid.spacer.bottom",
 		"fluent.datagrid.row[0]", "fluent.datagrid.row[0].cell[0]",
 		"fluent.datagrid.row[0].cell[0].label", "fluent.datagrid.empty", "fluent.datagrid.loading",
+		"fluent.scrollarea", "fluent.scrollbar",
 	)
 
 	// The same tree committed again keeps identical debug names.

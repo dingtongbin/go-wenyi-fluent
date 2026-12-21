@@ -339,6 +339,7 @@ consoles) while keeping 24px minimum interactive heights:
 | Dialog default/max width / padding | 480/548 / 24 | 420/480 / 16 |
 | Tooltip padding (T/R/B/L) | 6/9/8/9 | 4/8/6/8 |
 | Divider inset | 12 | 8 |
+| Scrollbar thickness / radius | 12 / 6 | 10 / 5 |
 | Focus ring width | 2 | 2 |
 
 `density_test.go` verifies default metrics stay unchanged, compact metrics are
@@ -407,7 +408,13 @@ type Design struct {
   directly; Badges/InfoBars use
   separate icon and text nodes. Checkbox check/mixed marks use the icon font
   glyph when loaded and fall back to deterministic vector marks otherwise.
-- Core scrollbars are not restyled; they remain on wenyi's unified defaults.
+- Kit-owned ScrollArea/ScrollBar surfaces and kit-composed scrolling areas use
+  the explicit per-Kit Fluent scrollbar recipe: `Palette.ScrollbarColors()`
+  maps track `Background3`, thumb `ScrollbarOverlay`, hover
+  `StrokeAccessibleHover` and pressed `StrokeAccessiblePressed`;
+  `Design.Metrics.Scrollbar` carries comfortable 12px/6px and compact
+  10px/5px thickness/radius. Raw wenyi scroll elements can opt in with
+  `Kit.ApplyScrollbarStyle`. No theme or ambient state is involved.
 - The runtime composition layer (`Kit.InstallRuntime`) registers the same
   Design-driven components through `wenyi.Runtime.Components().RegisterDefinition`
   with props/state/slot schemas, coarse `RuntimeHandlers`, bind-only vs rebuild
@@ -482,6 +489,8 @@ Design metrics.
 | `TeachingTip` / `Coachmark` | scene-root absolute surface + arrow canvas | Fluent first-run/tutorial tip using the documented public absolute-layout fallback (`dingtongbin/wenyi#55`): anchored element/point or viewport-corner placement, Top/Bottom/Left/Right preferred sides with flipping and 8px work-area clamping, pointer arrow, title/body/tone icon, step label, primary/secondary/close actions, Dialog role with title name and body description, light-dismiss/outside-click/Escape/focus-trap/restore/auto-focus policies, deterministic dismiss reasons, coachmark step/next/previous/content callbacks and controller, compact `TeachingTipMetrics`; registered as scene factories `fluent.teachingtip` and `fluent.coachmark` |
 | `TreeView` | native `ScrollArea` + virtual reusable `Button` row slots + spacers | Fluent hierarchical tree with expand/collapse chevrons, leading icons, trailing tint badges, fixed 32/28px rows, 16/14px indentation, single/multiple selection, disabled-node skipping, lazy first-expansion child callback, roving Up/Down/Home/End/Left/Right/Enter/Space keyboard semantics, bounded virtual row pool over top/bottom spacers (large trees render only viewport slots), controller selection/expansion/focus/scroll/refresh, compact `TreeViewMetrics`; core has no Tree/TreeItem a11y roles so root uses List and rows use ListItem with Expanded/Selected/Disabled flags, ValueNow and Level description; registered as scene factory `fluent.treeview` |
 | `DataGrid` | native `ScrollArea` + horizontal `ScrollBar` + virtual row-slot cells + header buttons + resize/drag/filter controls + inline editor `TextBox` + anchored filter `Popover` | Fluent DataGrid/Table with stable clamped column widths, ellipsis/wrapped cells and estimated variable row heights, focusable sortable headers cycling asc/desc/none with chevron indicators and OnSortChange, single/multi-column stable client-side sorting with numeric/lexicographic default or custom comparator (or ClientSort false app-owned rows), Filterable headers with anchored Popover live TextBox/Clear filter and AND-combined case-insensitive/custom client filtering plus FilteredEmptyText (or ClientFilter false), original-row selection preservation across sort/filter, pointer and Alt+Left/Right column resizing within min/max and OnColumnResize, pointer drag and Alt+Shift+Left/Right column reordering within pinned groups with ColumnOrder/SetColumnOrder/MoveColumn/OnColumnReorder, leading/trailing pinned columns remaining fixed under middle-column horizontal scrolling via ScrollBar/controller offsets/ScrollToColumn/focus reveal, inline editable cells with Enter start/commit, Escape cancel, Tab/Shift+Tab commit-and-move, validation invalid border/error/callback and ClientEdit(false) controlled persistence, bounded virtual row-slot pool over top/bottom spacers, row/cell selection with roving arrows/Home/End/Enter/Space and OnSelectionChange, empty/loading states (Spinner/loading text) preserving selection, controller selection/focus/scroll/column-width/order/horizontal-offset/editing/sort/filter/rows/loading/refresh API, compact `DataGridMetrics`; core has no Grid/GridCell/ColumnHeader a11y roles so root uses List, cells use ListItem with Row/Column descriptions/Selected/ValueNow, headers use Button roles; registered as scene factory `fluent.datagrid` |
+| `ScrollArea` | native `ScrollArea` | Fluent scrolling viewport over the public wenyi ScrollArea API with explicit vertical/horizontal axis, width/height/grow, content builder and per-Kit scrollbar recipe (`Palette.ScrollbarColors()` track/thumb/hover/pressed and `Design.Metrics.Scrollbar` thickness/radius: comfortable 12/6px, compact 10/5px), optional local color/thickness/radius overrides, native ScrollBy/ScrollTo/Offset/ContentExtent/ViewportExtent/OnScrolled APIs preserved; registered as scene factory `fluent.scrollarea` |
+| `ScrollBar` | native `ScrollBar` | Standalone Fluent vertical/horizontal scrollbar with value/min/max, thickness/grow, same explicit scrollbar color/radius recipe and optional local overrides, value-change callback, native ScrollBar properties/actions preserved; registered as scene factory `fluent.scrollbar` |
 | `View3D` | native `View3D` (type 26) | Explicit local 3D viewport: default 320×240 host (Width/Height/MinWidth/MinHeight/Grow/Padding options), `View3DCamera` (default `wenyi.DefaultCamera()`), `View3DClearColor` or shared `Background`, `View3DMSAA` (native 1/4, default 4), `View3DDepth` (default enabled), `View3DPicking` (default enabled), `View3DRenderScale` (native default 1), `View3DContinuous` (default off) and `OnView3DCameraChanged`/`OnView3DTransformChanged`/`OnView3DPicked` callbacks. `Kit.View3D` returns a typed `*View3D` wrapper forwarding camera/color/MSAA/depth/picking/render-scale/continuous properties, instance add/remove/clear/count/transform helpers, pick/query helpers (`PickAt`, `PickInstanceAt`, `QueryCamera`, `ViewBounds`, `View3DCaps`), subscriptions and public-API resource helpers (`NewMesh`, `NewMaterial`, `NewInstance`, `AddMeshInstance`). No palette/theme derivation; registered as scene factory `fluent.view3d` |
 | `MediaView` | native `MediaView` (type 29) | Explicit local audio/video player: default 320×200 host with shared geometry options, `MediaSource`, `MediaControlsVisible` (default on), `MediaAutoplay`, `MediaLoop`, `MediaVolume`, `MediaMuted`, `MediaPlaybackRate`, `MediaAudioOnly`, explicit local `MediaBackgroundColor`/`MediaControlColor`/`MediaTrackColor`/`MediaAccentColor`/`MediaControlHeight` (zero keeps native defaults, never derived from `Palette`), and state/metadata/position/ended/error/buffering/backend-unavailable callbacks. `Kit.MediaView` returns a typed `*MediaView` wrapper with properties, play/pause/stop/toggle/seek/seek-relative/volume/mute/reload actions, property/query/backend helpers and subscription methods. Playback is delegated by libwenyi to an optional external media core; missing cores leave a valid component in `MediaStateError` with structured errors. Registered as scene factory `fluent.mediaview` |
 
@@ -786,7 +795,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (67 definitions); the separate
+    factory registry includes `fluent.term` (69 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -1098,6 +1107,18 @@ reorder, inline editor Enter/Escape/Tab/Shift+Tab lifecycle and focus restore,
 invalid red border/error/recovery/Tab refocus, non-editable activation,
 ClientEdit(false) rows and CellEditable hook.
 
+`scroll_test.go` verifies the `fluent.scrollarea`/`fluent.scrollbar` registry
+factories and public constructors: explicit light/dark `Palette.ScrollbarColors()`
+track/thumb/hover/pressed tokens, comfortable 12/6 vs compact 10/5
+`ScrollbarMetrics`, explicit local color/thickness/radius overrides,
+`Kit.ApplyScrollbarStyle` on raw wenyi scroll elements, vertical/horizontal
+ScrollArea overflow and ScrollBy/Offset, standalone ScrollBar value/callback
+behavior, and the same recipe on TreeView/DataGrid (including horizontal
+hscroll)/NavigationView/Drawer body scrolling surfaces.
+`examples/fluent-gallery/gallery_scrollbar_test.go` verifies gallery content
+and navigation ScrollAreas use the active palette tokens and update on the
+light/dark palette rebuild, plus the catalog compact ScrollBar geometry.
+
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
 truecolor cells, metrics, selection, search, hyperlinks, palette, scrollback
@@ -1212,6 +1233,8 @@ are derived from the explicit `Kit` namespace and each component's props/options
   | `TeachingTip` / `Coachmark` | `.surface`, `.header`, `.icon`, `.title`, `.close`, `.step`, `.body`, `.actions`, `.primary`, `.secondary`, `.arrow` |
   | `TreeView` | `.scroll` (native ScrollArea), `.content`, `.spacer.top`, `.rows`, `.spacer.bottom`, `.row[slot]`, `.row[slot].content`, `.row[slot].indent`, `.row[slot].chevron`, `.row[slot].icon`, `.row[slot].label`, `.row[slot].spacer`, `.row[slot].badge`, `.row[slot].badge.text`; `slot` is the rendered virtual row slot (0 is the first rendered row, not a stable node index) |
   | `DataGrid` | `.header`, `.header.cell[col]`, `.header.cell[col].content`, `.header.cell[col].label`, `.header.cell[col].sort`, `.header.cell[col].resize`, `.header.cell[col].filter`, `.header.cell[col].filter.button`, `.scroll` (native ScrollArea), `.hscroll` (native horizontal ScrollBar, hidden when no overflow), `.content`, `.spacer.top`, `.rows`, `.spacer.bottom`, `.row[slot]`, `.row[slot].cell[col]`, `.row[slot].cell[col].content`, `.row[slot].cell[col].label`, `.empty`, `.empty.text`, `.loading`, `.loading.content`, `.loading.spinner`, `.loading.text`, `.filter[col]` (hidden Popover root; open popup derives `.filter[col].surface`, `.filter[col].content`, `.filter[col].input`, `.filter[col].clear`), `.editor`, `.editor.input` (while editing); `slot` is the rendered virtual row slot |
+  | `ScrollArea` | (root only; native scroll indicators are core-internal) |
+  | `ScrollBar` | (root only; native track/thumb indicators are core-internal) |
   | `View3D` | (none; the native View3D node owns its viewport child) |
   | `MediaView` | (none; the native MediaView node owns its internal canvas) |
 

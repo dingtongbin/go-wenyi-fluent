@@ -115,6 +115,8 @@ func TestGalleryCatalogRendersDensityLayoutAndPalette(t *testing.T) {
 		"gallery.catalog.compact.checkbox", "gallery.catalog.compact.grid",
 		"gallery.catalog.compact.tree", "gallery.catalog.compact.listview",
 		"gallery.catalog.compact.commandbar", "gallery.catalog.compact.breadcrumb",
+		"gallery.catalog.scrollarea", "gallery.catalog.scrollbar",
+		"gallery.catalog.compact.scrollbar",
 	} {
 		mustRect(t, tree, want)
 	}

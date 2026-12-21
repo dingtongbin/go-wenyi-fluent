@@ -450,5 +450,9 @@ func CompactMetrics() Metrics {
 		ColumnResizeStep:          12,
 		HorizontalScrollbarHeight: 10,
 	}
+	m.Scrollbar = ScrollbarMetrics{
+		Thickness: 10,
+		Radius:    5,
+	}
 	return m
 }

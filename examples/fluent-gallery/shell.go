@@ -79,6 +79,9 @@ func (g *gallery) buildShell(root *wenyi.Element, section int) {
 	if scroll.Valid() {
 		_ = scroll.SetDebugName(mainScrollName)
 	}
+	if err := g.kit.ApplyScrollbarStyle(scroll); err != nil {
+		g.record(err)
+	}
 	g.view.scrollArea = scroll
 
 	content := g.newRawColumn(scroll, wenyi.NewStyle().
@@ -198,6 +201,9 @@ func (g *gallery) buildSidebar(parent *wenyi.Element, section int) *wenyi.Elemen
 	}
 	if scroll.Valid() {
 		_ = scroll.SetDebugName(navScrollName)
+	}
+	if err := g.kit.ApplyScrollbarStyle(scroll); err != nil {
+		g.record(err)
 	}
 	g.view.navScroll = scroll
 

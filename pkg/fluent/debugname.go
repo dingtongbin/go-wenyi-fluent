@@ -73,6 +73,8 @@ func (o debugNameOption) applyNavigationView(p *NavigationViewProps) {
 func (o debugNameOption) applyTeachingTip(p *TeachingTipProps) { p.DebugName = string(o) }
 func (o debugNameOption) applyTreeView(p *TreeViewProps)       { p.DebugName = string(o) }
 func (o debugNameOption) applyDataGrid(p *DataGridProps)       { p.DebugName = string(o) }
+func (o debugNameOption) applyScrollArea(p *ScrollAreaProps)   { p.DebugName = string(o) }
+func (o debugNameOption) applyScrollBar(p *ScrollBarProps)     { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption              = debugNameOption("")
