@@ -116,6 +116,7 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	})
 	create("fluent.calendar", fluent.CalendarProps{Value: time.Date(2024, 2, 29, 0, 0, 0, 0, time.UTC)})
 	create("fluent.datepicker", fluent.DatePickerProps{Value: time.Date(2024, 2, 29, 0, 0, 0, 0, time.UTC)})
+	create("fluent.timepicker", fluent.TimePickerProps{Value: time.Date(2000, 1, 1, 14, 30, 0, 0, time.UTC)})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

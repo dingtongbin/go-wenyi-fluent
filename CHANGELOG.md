@@ -6,6 +6,19 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- TimePicker component (issue #43): added `Kit.TimePicker` /
+  `fluent.timepicker` with `TimePickerProps`/`TimePickerOption`
+  (`TimePickerValue`, `TimePickerMin`, `TimePickerMax`, `TimePickerFormat`,
+  `TimePicker12Hour`, `TimePickerShowSeconds`, `TimePickerMinuteStep`,
+  `TimePickerSecondStep`, `TimePickerAMLabel`/`TimePickerPMLabel`,
+  `TimePickerPlaceholder`, `TimePickerLabel`, `TimePickerClearLabel`,
+  `OnTimePickerChange`, `OnTextChange`, `TimePickerControl`), formatted
+  editable native Input chrome with clock icon/clear action/validation
+  underline+icon, 12/24-hour and optional seconds formatting, Up/Down minute
+  step and Ctrl+Up/Down second step with midnight rollover, PageUp/PageDown
+  hour shift, min/max clamping, clamped/flipped scene-root absolute multi-
+  column hour/minute/second/period popup fallback, Escape/Enter/Tab/outside
+  dismissal, controller and compact sizing. Added headless tests and docs.
 - Calendar and DatePicker components (issue #42): added `Kit.Calendar` /
   `fluent.calendar` (`CalendarProps`/`CalendarOption`: fixed six-week 42-day
   grid with adjacent-month dates, today/selected/range/disabled rules,
