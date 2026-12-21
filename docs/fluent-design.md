@@ -234,6 +234,28 @@ the label font.
 
 ## 3. Design-system mechanism and component implementation
 
+### System appearance mapping (value-based, no ambient theme)
+
+`PaletteFromSystem(wenyi.SystemTheme)` and
+`DesignFromSystem(wenyi.SystemTheme)` map the explicit OS appearance snapshot
+exposed by `go-wenyi` (`PlatformInfo().SystemTheme`) into explicit values:
+
+- High contrast (`SystemFlagHighContrast`) selects
+  `HighContrastPaletteFromSystem(theme)`.
+- Otherwise `ColorScheme` selects `LightPalette()` or `DarkPalette()`;
+  `SystemColorSchemeUnknown` falls back to background luminance when a
+  background color is present, else `LightPalette()`.
+- A non-zero `theme.Accent` is blended into the brand ramp with deterministic
+  sRGB blends (light: 12% darkened hover, 25% darkened pressed, 78% white tint;
+  dark: 12% lightened hover, 25% darkened pressed, 25% lightened compound
+  accent).
+- `Design.Appearance` records the color scheme, flags, accent/system colors and
+  explicit `HighContrast`/`ReducedMotion` booleans; `Kit.Appearance()`,
+  `Kit.HighContrast()` and `Kit.ReducedMotion()` expose them. The caller owns
+  refresh on `wenyi.WindowEventThemeChanged`, derives a new Kit value with
+  `WithDesign(DesignFromSystem(info.SystemTheme))` and rebuilds its content;
+  there is no global theme state or automatic kit swap.
+
 ### Explicit Design mechanism (no Theme)
 
 Every component derives from one explicit per-`Kit` value, `Design`:
@@ -711,7 +733,10 @@ WinUI chrome, fixed `HighContrastPaletteFromSystem` dark/light/zero fallback
 fixtures and `HighContrastDesign`; `highcontrast_test.go` renders
 representative controls, invalid input, InfoBar severities, focus rings and a
 ContentDialog in high contrast and verifies accent fills, visible borders and
-bright severity icons.
+bright severity icons. `system_test.go` verifies `PaletteFromSystem` fixed
+light/dark/unknown/background fallback and exact accent-ramp fixtures,
+`DesignFromSystem` flag preservation, Kit appearance accessors, derived-kit
+isolation and accent-brand rendering.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

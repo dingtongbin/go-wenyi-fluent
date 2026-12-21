@@ -234,6 +234,30 @@ func (k *Kit) Palette() Palette {
 // IsDark reports whether the Kit's palette is the dark Fluent web theme.
 func (k *Kit) IsDark() bool { return k != nil && k.design.Palette.Dark }
 
+// Appearance returns the explicit OS appearance snapshot recorded on the Kit's
+// Design (zero when the Design was not derived from a system theme).
+func (k *Kit) Appearance() SystemAppearance {
+	if k == nil {
+		return SystemAppearance{}
+	}
+	return k.design.Appearance
+}
+
+// HighContrast reports whether the Kit's Design came from a high-contrast
+// system appearance or explicit high-contrast palette.
+func (k *Kit) HighContrast() bool {
+	if k == nil {
+		return false
+	}
+	return k.design.Appearance.HighContrast || k.design.Palette.IsHighContrast()
+}
+
+// ReducedMotion reports whether the explicit OS appearance snapshot requested
+// reduced motion.
+func (k *Kit) ReducedMotion() bool {
+	return k != nil && k.design.Appearance.ReducedMotion
+}
+
 func validNamespace(ns string) bool {
 	if ns == "" || strings.TrimSpace(ns) != ns {
 		return false
