@@ -659,10 +659,11 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   `Palette.WinUI()` returns matching opaque high-contrast chrome.
 - Native Button labels are created with fixed dark ink; the kit pushes Fluent
   text styles after creation. Icon+label Buttons/Tabs compose icon-font and
-  label-font children inside the native Button and compensate the core's
-  internal gap so the group is centered; icon-only Buttons use the icon font
-  directly. Transparent button fills use alpha 1/255 to avoid the core's
-  browser-gray fallback, and a 1px border is always explicit.
+  label-font children inside the native Button using the recipe leading padding
+  directly (the core honors the explicit style gap, zero when unset); icon-only
+  Buttons use the icon font directly. Transparent button fills use alpha 1/255
+  to avoid the core's browser-gray fallback, and a 1px border is always
+  explicit.
 - Inputs with `Invalid()` paint a Canvas error indicator (red disc with
   on-brand exclamation) inside the right edge and reserve the right padding;
   TextArea does the same at the top-right. Unfocused inputs keep uniform state

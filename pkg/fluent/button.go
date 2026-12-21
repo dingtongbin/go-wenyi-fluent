@@ -4,13 +4,6 @@ package fluent
 
 import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
-// buttonCoreGap is the gap the public core injects between a native Button's
-// internal label slot and additional child nodes when no explicit gap is set.
-// Icon+label buttons place a centered content row in that slot and subtract
-// this gap from the leading padding so the composed content stays optically
-// centered.
-const buttonCoreGap float32 = 6
-
 // ButtonProps configures k.Button and the registered "<namespace>.button"
 // factory. Label may also be supplied by the direct method argument; the
 // direct argument wins when both are set.
@@ -117,17 +110,10 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	} else if hasIcon {
 		nativeLabel = resolved.Text
 	}
+	// The public core treats an explicit style gap as authoritative (zero when
+	// unset), so a composed content row starts at the recipe's leading padding
+	// with no core-gap compensation.
 	padLeft := recipe.PaddingLeft
-	if contentRow {
-		// The empty native label slot still creates one buttonCoreGap before
-		// our content row; fold it into the leading padding so the content
-		// starts at the recipe's leading padding.
-		if padLeft > buttonCoreGap {
-			padLeft -= buttonCoreGap
-		} else {
-			padLeft = 0
-		}
-	}
 
 	justify := wenyi.JustifyCenter
 	if props.AlignStart {
