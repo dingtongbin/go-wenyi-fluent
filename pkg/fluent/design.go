@@ -220,6 +220,9 @@ func normalizeDesign(d Design) Design {
 		if m.Avatar == (AvatarMetrics{}) {
 			m.Avatar = dm.Avatar
 		}
+		if m.Skeleton == (SkeletonMetrics{}) {
+			m.Skeleton = dm.Skeleton
+		}
 		if m.Card == (CardMetrics{}) {
 			m.Card = dm.Card
 		}

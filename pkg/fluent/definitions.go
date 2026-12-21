@@ -17,7 +17,7 @@ func componentNames() []string {
 		"card", "surface", "row", "column", "field",
 		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
 		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating", "tag",
-		"avatar", "persona", "presence",
+		"avatar", "persona", "presence", "skeleton",
 	}
 }
 
@@ -316,6 +316,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildPersona(parent, props, fonts), nil
+		}),
+		mk("skeleton", "loading placeholder", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SkeletonProps](ns, "skeleton", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSkeleton(parent, props), nil
 		}),
 	}
 }
