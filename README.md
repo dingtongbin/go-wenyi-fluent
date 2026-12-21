@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 55 namespaced scene-factory
+  UI and icon fonts into that App and registers the 57 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -479,6 +479,8 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Menu(parent, opts...)` | `fluent.menu` | `MenuProps` |
 | `k.MenuBar(parent, opts...)` | `fluent.menubar` | `MenuBarProps` |
 | `k.CommandBar(parent, opts...)` | `fluent.commandbar` | `CommandBarProps` |
+| `k.Popover(parent, opts...)` | `fluent.popover` | `PopoverProps` |
+| `k.Flyout(parent, opts...)` | `fluent.flyout` | `FlyoutProps` (alias of `PopoverProps`) |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -1011,6 +1013,38 @@ interfaces):
   RTL), Enter/Space activates, Down/Up opens menus, Escape closes and restores
   trigger focus, and overflow visibility recomputes through controller
   `SetWidth`/`Refresh`.
+- Popover / Flyout (`Kit.Popover`/`Kit.Flyout` return `*fluent.Popover`):
+  `PopoverContent(func(content *wenyi.Element))` hosts arbitrary content,
+  `PopoverLabel(label)` sets the accessible Group/Dialog name ("Popover" /
+  "Flyout"), `PopoverAnchor(el)` and `PopoverPoint(x, y)` set the default
+  anchor, `PopoverPlacement(position)` selects `PopoverTop`/`PopoverBottom`/
+  `PopoverLeft`/`PopoverRight` (default Bottom; `FlyoutTop` etc. aliases),
+  `PopoverOffset(px)` (default 8, 6 compact), `PopoverArrow(bool)` adds a
+  pointer arrow that follows flips, `PopoverWidth`/`PopoverHeight`/
+  `PopoverMaxWidth` constrain the surface, `PopoverModal(bool)` adds a blocking
+  full-scene scrim and defaults focus trapping on, `PopoverLightDismiss(bool)`
+  (default true) gates light dismissal, `PopoverOutsideClick(bool)` (default
+  true) and `PopoverCloseOnEscape(bool)` (default true) select dismissal
+  triggers, `PopoverTrapFocus(bool)` (defaults to Modal) traps Tab focus inside
+  the popover by disabling outside focus targets, `PopoverRestoreFocus(bool)`
+  (default true), `PopoverAutoFocus(bool)` (default true), `PopoverOpen(bool)`,
+  `PopoverOnOpen`, `PopoverOnClose`, `PopoverOnOpenChange(func(bool))`,
+  `PopoverOnDismissed`, `PopoverControl(func(*PopoverController))` (`Open`,
+  `Show`, `ShowAt`, `ShowFor`, `Close`, `Dismiss`, `Reposition`, `Placement`,
+  `ResolvedPlacement`, `SetPlacement`, `SetArrow`, `SetAnchor`), explicit
+  `Background`, `Border(width, color)`, `Radius`, shared `DebugName(name)` and
+  `PopoverProps`/`FlyoutProps` for the registry. The wrapper exposes `Element`,
+  `Content`, `Surface`, `Show`, `ShowAt`, `ShowFor`, `Close`, `Dismiss`,
+  `Reposition`, `Placement`, `ResolvedPlacement`, `SetPlacement`, `SetArrow`,
+  `SetAnchor` and `Open`. Placement flips to the opposite side when the
+  preferred side lacks room and clamps inside the viewport work area; surfaces
+  are measured from hidden layout and use the documented scene-root absolute
+  fallback (`dingtongbin/wenyi#55`) with ZIndex 1000, so nested popovers and
+  Menus opened later stack above. Scroll events on the anchor or its ancestors
+  reposition automatically; call `Reposition()` after programmatic window or
+  layout resizes. Escape/selection restore the previously focused element (or
+  anchor); outside click dismissal leaves focus on the clicked control and a
+  non-dismissible popover keeps focus inside.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1300,6 +1334,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   focus, RTL ordering with inverted arrows, and compact density metrics. No
   theme or ambient state is added; the 23-definition runtime table is
   unchanged.
+- Popover / Flyout (`Kit.Popover`, `Kit.Flyout` / `fluent.popover`,
+  `fluent.flyout`) host arbitrary content in a styled scene-root absolute
+  surface using the documented public absolute-layout fallback
+  (`dingtongbin/wenyi#55`) with all four placement sides, viewport flipping/
+  clamping, offset, optional arrow, modal scrim, configurable light-dismiss/
+  outside-click/Escape policies, focus trap/restore, scroll repositioning and
+  controller `Reposition` after resizes. No theme or ambient state is added;
+  the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1538,10 +1580,11 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 55 scene-factory components (including
-  `fluent.commandbar`, `fluent.menubar`, `fluent.menu`, `fluent.tagpicker`,
-  `fluent.peoplepicker`, `fluent.colorpicker`, `fluent.timepicker`,
-  `fluent.calendar`, `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
+- registry creation for all 57 scene-factory components (including
+  `fluent.popover`, `fluent.flyout`, `fluent.commandbar`, `fluent.menubar`,
+  `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
+  `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
+  `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
   `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
   `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
   `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
@@ -1689,6 +1732,16 @@ The test suite runs headless with the software renderer and covers:
   natural width, RTL visual order/packing/inverted arrows, compact
   CommandBarMetrics and 28px bar/action/overflow sizes, and registry value/
   pointer props;
+- Popover / Flyout (`popover_test.go`): all four placement sides, flipping at
+  all four viewport boundaries, work-area clamping, optional arrow geometry and
+  placement flips, point anchor and ShowAt/ShowFor switching, Flyout alias
+  debug names, compact PopoverMetrics, content built once, focus auto-focus and
+  restore, outside-click/Escape/Close/Dismiss callback counts and focus
+  behavior, CloseOnEscape/OutsideClick/LightDismiss/RestoreFocus/AutoFocus
+  policies, focus trap cycling/wrapping/Shift+Tab and outside focusable
+  restoration, empty-content surface trap, modal scrim/Dialog role/default trap,
+  nested popovers with nested traps and single-Escape layering, Reposition
+  after window resize and scroll-ancestor repositioning;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

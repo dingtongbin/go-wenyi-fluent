@@ -36,6 +36,7 @@ type Metrics struct {
 	ListView   ListViewMetrics
 	Menu       MenuMetrics
 	CommandBar CommandBarMetrics
+	Popover    PopoverMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -562,6 +563,17 @@ type CommandBarMetrics struct {
 	SeparatorHeight float32
 }
 
+// PopoverMetrics defines the Popover/Flyout surface chrome, anchor offset and
+// arrow geometry.
+type PopoverMetrics struct {
+	Padding     float32
+	Radius      float32
+	BorderWidth float32
+	Elevation   int
+	Offset      float32
+	ArrowSize   float32
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -867,6 +879,15 @@ func WinUIMetrics() Metrics {
 			Gap:             4,
 			SeparatorWidth:  9,
 			SeparatorHeight: 20,
+		},
+
+		Popover: PopoverMetrics{
+			Padding:     12,
+			Radius:      8,
+			BorderWidth: StrokeThin,
+			Elevation:   ShadowLevel16,
+			Offset:      8,
+			ArrowSize:   10,
 		},
 	}
 }

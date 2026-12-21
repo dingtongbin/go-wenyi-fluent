@@ -21,6 +21,7 @@ func componentNames() []string {
 		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
 		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
 		"colorpicker", "tagpicker", "peoplepicker", "menu", "menubar", "commandbar",
+		"popover", "flyout",
 	}
 }
 
@@ -459,6 +460,20 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildCommandBar(parent, props, fonts), nil
+		}),
+		mk("popover", "anchored popover", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[PopoverProps](ns, "popover", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildPopover(parent, props, "popover", "Popover").Element(), nil
+		}),
+		mk("flyout", "anchored flyout", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[PopoverProps](ns, "flyout", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildPopover(parent, props, "flyout", "Flyout").Element(), nil
 		}),
 	}
 }

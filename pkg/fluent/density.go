@@ -347,5 +347,13 @@ func CompactMetrics() Metrics {
 		SeparatorWidth:  7,
 		SeparatorHeight: 16,
 	}
+	m.Popover = PopoverMetrics{
+		Padding:     8,
+		Radius:      6,
+		BorderWidth: StrokeThin,
+		Elevation:   ShadowLevel16,
+		Offset:      6,
+		ArrowSize:   8,
+	}
 	return m
 }
