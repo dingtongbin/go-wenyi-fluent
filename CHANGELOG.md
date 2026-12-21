@@ -15,6 +15,12 @@ All notable user-visible changes are documented here.
   row-slot pool over native ScrollArea with top/bottom spacers, controller
   selection/expansion/focus/scroll/refresh API, compact `TreeViewMetrics`,
   headless tests and docs.
+- ListView compatibility with wenyi per-row List state styles: hover, pressed
+  and selected fills now apply per row (`SubtleBackgroundHover`/
+  `SubtleBackgroundPressed`/`SubtleBackgroundSelected`, 4px radius) while the
+  list host keeps its base surface; a configured host border follows
+  keyboard/programmatic focus via the public focus callback without layout
+  shift. Updated tests and docs.
 - Tabs closable, overflow and keyboard semantics (issue #61): extended
   `TabItem` with `Closable`/`CloseLabel`, `TabsProps`/options with
   `TabsClosable`/`Closable()`, `OnTabClose`/`TabsOnClose`,
