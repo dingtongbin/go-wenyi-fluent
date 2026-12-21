@@ -185,6 +185,11 @@ func normalizeDesign(d Design) Design {
 		if d.Icons.Legacy == nil {
 			d.Icons.Legacy = make(map[string]string)
 		}
+		if d.Icons.Vectors == nil {
+			// Keep the bundled vector provider when a caller only overrides
+			// glyphs/symbols; an explicit non-nil empty map disables it.
+			d.Icons.Vectors = defaults.Icons.clone().Vectors
+		}
 	}
 	if len(d.Fonts.RegularFiles) == 0 && len(d.Fonts.SemiboldFiles) == 0 && len(d.Fonts.BoldFiles) == 0 {
 		d.Fonts = defaults.Fonts

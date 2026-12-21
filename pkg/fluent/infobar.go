@@ -180,7 +180,7 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 			Font(font).Size(metrics.IconSize).LineHeight(metrics.IconSize).
 			Color(color).Align(wenyi.TextAlignCenter)
 	}
-	if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA {
+	if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA && !k.design.Icons.UseVectors {
 		// WinUI 3 template: F136 filled circle in the severity color with the
 		// small inverse inner glyph drawn on top in the same 16px box.
 		circle := k.resolveIcon(look.circleIcon, fonts)
@@ -189,6 +189,9 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 		setElementDebugName(circleEl, debugChildName(debugRoot, "icon.circle"))
 		innerEl := wenyi.NewText(root, inner.Text, iconStyle.ZIndex(2), iconGlyphStyle(inner.Font, look.iconInverse))
 		setElementDebugName(innerEl, debugChildName(debugRoot, "icon.inner"))
+	} else if k.resolveIcon(look.fallback, fonts).UseVector {
+		k.newIconElement(root, look.fallback, IconVariantRegular, metrics.IconSize, metrics.IconSize, look.iconColor,
+			iconStyle.ZIndex(1), fonts, debugChildName(debugRoot, "icon"))
 	} else {
 		fallback := k.resolveIcon(look.fallback, fonts)
 		iconEl := wenyi.NewText(root, fallback.Text, iconStyle.ZIndex(1), iconGlyphStyle(fallback.Font, look.iconColor))

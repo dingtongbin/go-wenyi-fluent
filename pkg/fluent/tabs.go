@@ -70,6 +70,7 @@ type tabBinding struct {
 	underline  *wenyi.Element
 	labelEl    *wenyi.Element
 	iconEl     *wenyi.Element
+	iconNode   *iconElement
 	icon       string
 	nativeIcon bool
 	label      string
@@ -161,10 +162,12 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		label := item.Label
 		resolved := resolvedIcon{}
 		hasIcon := item.Icon != ""
-		composed := hasIcon && label != ""
+		if hasIcon {
+			resolved = k.resolveIconVariant(item.Icon, IconVariantRegular, fonts)
+		}
+		composed := hasIcon && (label != "" || resolved.UseVector)
 		nativeLabel := label
 		if hasIcon {
-			resolved = k.resolveIcon(item.Icon, fonts)
 			if composed {
 				nativeLabel = ""
 			} else {
@@ -211,6 +214,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		attachWinUIFocusRing(btn, recipe.States.Focus.Border, p.StrokeFocus1,
 			recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth), btnRoot)
 		var labelEl, iconEl *wenyi.Element
+		var iconNode *iconElement
 		if composed {
 			content := wenyi.NewRow(btn, wenyi.NewStyle().
 				Display(wenyi.DisplayRow).
@@ -219,14 +223,23 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 				Gap(spec.IconGap).
 				FlexShrink(0))
 			setElementDebugName(content, debugChildName(tabRoot, "content"))
-			iconEl = wenyi.NewText(content, resolved.Text,
-				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
-				iconStyle(initialRole, initialColor))
-			setElementDebugName(iconEl, debugChildName(tabRoot, "icon"))
-			labelEl = wenyi.NewText(content, label,
-				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
-				ts)
-			setElementDebugName(labelEl, debugChildName(tabRoot, "label"))
+			if hasIcon {
+				if resolved.UseVector {
+					iconNode = k.newIconElement(content, item.Icon, IconVariantRegular, spec.IconSize, Typography(initialRole).LineHeight, initialColor,
+						wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), fonts, debugChildName(tabRoot, "icon"))
+				} else {
+					iconEl = wenyi.NewText(content, resolved.Text,
+						wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+						iconStyle(initialRole, initialColor))
+					setElementDebugName(iconEl, debugChildName(tabRoot, "icon"))
+				}
+			}
+			if label != "" {
+				labelEl = wenyi.NewText(content, label,
+					wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+					ts)
+				setElementDebugName(labelEl, debugChildName(tabRoot, "label"))
+			}
 		}
 		underline := wenyi.NewContainer(tabCol, wenyi.NewStyle().
 			Display(wenyi.DisplayBlock).
@@ -238,8 +251,8 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		setElementDebugName(underline, debugChildName(tabRoot, "underline"))
 		b := &tabBinding{
 			button: btn, underline: underline, labelEl: labelEl, iconEl: iconEl,
-			icon: item.Icon, nativeIcon: hasIcon && !composed, label: label,
-			selected: i == selected, content: item.Content,
+			iconNode: iconNode, icon: item.Icon, nativeIcon: hasIcon && !composed,
+			label: label, selected: i == selected, content: item.Content,
 		}
 		bindings = append(bindings, b)
 	}
@@ -251,6 +264,9 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		}
 		color := tabLabelColor(p, b.selected, b.hover, b.pressed)
 		labelStyle := roleStyle(role, color, fonts)
+		if b.iconNode != nil {
+			b.iconNode.SetColor(color)
+		}
 		if b.iconEl != nil {
 			_ = b.iconEl.SetTextStyle(wenyi.NewTextStyle().
 				Font(k.resolveIcon(b.icon, fonts).Font).

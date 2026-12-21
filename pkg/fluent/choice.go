@@ -151,9 +151,10 @@ func (k *Kit) buildCheckbox(parent *wenyi.Element, props CheckboxProps, fonts *r
 		ZIndex(1), debugChildName(debugRoot, "overlay"))
 
 	// Real icon-font mark layer: a centered Text node above the Canvas face.
-	// When no icon font is available the Canvas fallback draws the vector mark.
+	// When no PUA icon font is available (or vector icons are forced), the
+	// Canvas fallback draws the vector mark.
 	var mark *wenyi.Element
-	useGlyphs := fonts != nil && fonts.icon != 0
+	useGlyphs := fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA && !k.design.Icons.UseVectors
 	if useGlyphs {
 		lineHeight := indicator
 		glyphStyle := wenyi.NewTextStyle().

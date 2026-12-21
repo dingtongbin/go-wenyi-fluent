@@ -124,6 +124,15 @@ type IconSet struct {
 	FilledSymbols map[string]string
 	Aliases       map[string]string
 	Legacy        map[string]string
+	// Vectors maps canonical icon names to original bundled/caller-supplied
+	// vector geometry. When no PUA system icon font is loaded (or UseVectors
+	// is true), matching icons render from this vector set instead of relying
+	// on host fonts or Unicode symbols. A non-nil empty map disables bundled
+	// vectors and keeps the deterministic symbol text fallback.
+	Vectors map[string]IconVector
+	// UseVectors forces vector rendering even when a PUA system icon font is
+	// available, for fully host-independent icon appearance.
+	UseVectors bool
 }
 
 // DefaultIconSet returns a fresh copy of the official WinUI 3 icon mapping.
@@ -381,6 +390,7 @@ func DefaultIconSet() IconSet {
 		FilledSymbols: filledSymbols,
 		Aliases:       aliases,
 		Legacy:        legacy,
+		Vectors:       defaultBundledIconVectors(),
 	}
 }
 
@@ -393,6 +403,7 @@ func (s IconSet) clone() IconSet {
 		FilledSymbols: make(map[string]string, len(s.FilledSymbols)),
 		Aliases:       make(map[string]string, len(s.Aliases)),
 		Legacy:        make(map[string]string, len(s.Legacy)),
+		UseVectors:    s.UseVectors,
 	}
 	for k, v := range s.Glyphs {
 		out.Glyphs[k] = v
@@ -411,6 +422,21 @@ func (s IconSet) clone() IconSet {
 	}
 	for k, v := range s.Legacy {
 		out.Legacy[k] = v
+	}
+	if s.Vectors != nil {
+		out.Vectors = make(map[string]IconVector, len(s.Vectors))
+		for name, vector := range s.Vectors {
+			cp := IconVector{Paths: make([]IconVectorPath, len(vector.Paths))}
+			for i, path := range vector.Paths {
+				cp.Paths[i] = IconVectorPath{
+					Points:      append([]float32(nil), path.Points...),
+					Closed:      path.Closed,
+					Fill:        path.Fill,
+					StrokeWidth: path.StrokeWidth,
+				}
+			}
+			out.Vectors[name] = cp
+		}
 	}
 	return out
 }
@@ -467,6 +493,9 @@ type resolvedIcon struct {
 	Text        string
 	Font        wenyi.Font
 	IsFontGlyph bool
+	// UseVector selects the bundled/custom vector asset for rendering.
+	UseVector bool
+	Vector    IconVector
 }
 
 // resolveIcon maps an icon option value to the exact text and font handle used
@@ -493,7 +522,8 @@ func (k *Kit) resolveIconVariant(icon string, variant IconVariant, fonts *runtim
 				symbol, hasSymbol = filled, true
 			}
 		}
-		if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA {
+		puaFont := fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA
+		if puaFont && !k.design.Icons.UseVectors {
 			if variant == IconVariantFilled {
 				if glyph, ok := k.design.Icons.FilledGlyphs[canonical]; ok {
 					return resolvedIcon{Text: string(glyph), Font: fonts.icon, IsFontGlyph: true}
@@ -503,6 +533,22 @@ func (k *Kit) resolveIconVariant(icon string, variant IconVariant, fonts *runtim
 				return resolvedIcon{Text: string(glyph), Font: fonts.icon, IsFontGlyph: true}
 			}
 		}
+		// Bundled/custom vector fallback: used when no PUA icon font is
+		// loaded, when only a Unicode symbol font is present, or when
+		// IconSet.UseVectors forces host-independent vectors.
+		vectorName := canonical
+		if variant == IconVariantFilled {
+			if _, ok := k.design.Icons.Vectors[canonical+"fill"]; ok {
+				vectorName = canonical + "fill"
+			}
+		}
+		if vector, ok := k.design.Icons.Vectors[vectorName]; ok && len(vector.Paths) > 0 {
+			font := fonts.fontForWeight(FontWeightRegular)
+			if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontSymbol {
+				font = fonts.icon
+			}
+			return resolvedIcon{Text: symbol, Font: font, UseVector: true, Vector: vector}
+		}
 		if fonts != nil && fonts.icon != 0 && hasSymbol && symbol != "" {
 			return resolvedIcon{Text: symbol, Font: fonts.icon, IsFontGlyph: true}
 		}
@@ -511,7 +557,7 @@ func (k *Kit) resolveIconVariant(icon string, variant IconVariant, fonts *runtim
 		}
 	}
 	if rawPUA != 0 {
-		if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA {
+		if fonts != nil && fonts.icon != 0 && fonts.iconMode == iconFontPUA && !k.design.Icons.UseVectors {
 			return resolvedIcon{Text: string(rawPUA), Font: fonts.icon, IsFontGlyph: true}
 		}
 		return resolvedIcon{Text: "□", Font: fonts.fontForWeight(FontWeightRegular)}

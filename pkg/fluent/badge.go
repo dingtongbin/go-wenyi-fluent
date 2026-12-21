@@ -189,6 +189,17 @@ func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtime
 		setElementDebugName(el, debugName)
 		return el
 	}
+	addIcon := func(parent *wenyi.Element, debugName string) {
+		if k.resolveIcon(icon, fonts).UseVector {
+			k.newIconElement(parent, icon, IconVariantRegular, spec.IconSize, lineHeight, fg,
+				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), fonts, debugName)
+			return
+		}
+		resolved := k.resolveIcon(icon, fonts)
+		addText(parent, resolved.Text, wenyi.NewTextStyle().
+			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg),
+			debugName)
+	}
 	switch {
 	case hasIcon && hasLabel:
 		content := wenyi.NewRow(row, wenyi.NewStyle().
@@ -198,16 +209,10 @@ func (k *Kit) buildBadge(parent *wenyi.Element, props BadgeProps, fonts *runtime
 			Gap(metrics.IconGap).
 			FlexShrink(0))
 		setElementDebugName(content, debugChildName(debugRoot, "content"))
-		resolved := k.resolveIcon(icon, fonts)
-		addText(content, resolved.Text, wenyi.NewTextStyle().
-			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg),
-			debugChildName(debugRoot, "icon"))
+		addIcon(content, debugChildName(debugRoot, "icon"))
 		addText(content, props.Text, labelTS, debugChildName(debugRoot, "label"))
 	case hasIcon:
-		resolved := k.resolveIcon(icon, fonts)
-		addText(row, resolved.Text, wenyi.NewTextStyle().
-			Font(resolved.Font).Size(spec.IconSize).LineHeight(lineHeight).Color(fg),
-			debugChildName(debugRoot, "icon"))
+		addIcon(row, debugChildName(debugRoot, "icon"))
 	case hasLabel:
 		addText(row, props.Text, labelTS, debugChildName(debugRoot, "label"))
 	}

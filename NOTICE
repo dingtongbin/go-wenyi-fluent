@@ -4,6 +4,13 @@ Copyright 2026 dingtongbin
 This product is an independent external component kit; it is not part of the
 wenyi repository or an official Microsoft package.
 
+Bundled icon assets: pkg/fluent/bundled_icons.go contains an original
+Fluent-style vector icon subset (24x24 polyline/fill geometry) authored for
+this project and licensed under Apache-2.0. No Microsoft font binaries and no
+third-party icon assets are bundled; the Segoe Fluent Icons / Segoe MDL2
+Assets / Segoe UI Symbol code-point mapping is metadata only and resolves to
+fonts already installed on the host when available.
+
 This product includes third-party software and reference data:
 
 - github.com/ebitengine/purego v0.11.3, licensed under the Apache License 2.0.
