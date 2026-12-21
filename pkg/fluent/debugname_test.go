@@ -145,6 +145,13 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		),
 		fluent.NavigationViewTitle("Navigation"),
 	))
+	add("breadcrumb", kit.Breadcrumb(col,
+		fluent.BreadcrumbItems(
+			fluent.BreadcrumbItem{Label: "Home", Icon: fluent.IconHome},
+			fluent.BreadcrumbItem{Label: "Documents"},
+			fluent.BreadcrumbItem{Label: "Report"},
+		),
+	))
 
 	wantRoots := map[string]string{
 		"text":                "fluent.text",
@@ -212,6 +219,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"drawer":              "fluent.drawer",
 		"overlaydrawer":       "fluent.overlaydrawer",
 		"navigationview":      "fluent.navigationview",
+		"breadcrumb":          "fluent.breadcrumb",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -305,6 +313,10 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.navigationview.item[0]", "fluent.navigationview.item[0].icon",
 		"fluent.navigationview.item[0].label", "fluent.navigationview.item[0].indicator",
 		"fluent.navigationview.content",
+		"fluent.breadcrumb", "fluent.breadcrumb.trail", "fluent.breadcrumb.item[0]",
+		"fluent.breadcrumb.item[0].icon", "fluent.breadcrumb.item[0].label",
+		"fluent.breadcrumb.separator[1]", "fluent.breadcrumb.item[2]",
+		"fluent.breadcrumb.overflow",
 	)
 
 	// The same tree committed again keeps identical debug names.

@@ -398,5 +398,10 @@ func CompactMetrics() Metrics {
 		ToggleSize:        28,
 		Breakpoint:        640,
 	}
+	m.Breadcrumb = BreadcrumbMetrics{
+		SeparatorSize: 14,
+		Gap:           1,
+		PaddingH:      2,
+	}
 	return m
 }

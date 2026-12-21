@@ -22,7 +22,7 @@ func componentNames() []string {
 		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
 		"colorpicker", "tagpicker", "peoplepicker", "menu", "menubar", "commandbar",
 		"popover", "flyout", "notificationmanager", "toast", "drawer", "overlaydrawer",
-		"navigationview",
+		"navigationview", "breadcrumb",
 	}
 }
 
@@ -510,6 +510,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildNavigationView(parent, props, fonts), nil
+		}),
+		mk("breadcrumb", "breadcrumb navigation trail", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[BreadcrumbProps](ns, "breadcrumb", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildBreadcrumb(parent, props, fonts), nil
 		}),
 	}
 }

@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Breadcrumb component (issue #55): added `Kit.Breadcrumb` /
+  `fluent.breadcrumb` with `BreadcrumbItem`/`BreadcrumbProps`/
+  `BreadcrumbOption`/`BreadcrumbController` (items with label/icon/A11yName/
+  current/disabled/onClick, explicit current index, icon/text separators,
+  overflow label, MaxItems, label, item-click and overflow-open callbacks,
+  controller), non-interactive current page semantics, disabled rows,
+  Width/MaxItems overflow collapse into an anchored accessible Menu, roving
+  Left/Right/Home/End keyboard focus with RTL ordering/arrows, compact
+  `BreadcrumbMetrics`, headless tests and docs.
 - NavigationView component (issue #54): added `Kit.NavigationView` /
   `fluent.navigationview` with `NavigationViewItem`/`NavigationViewGroup`/
   `NavigationViewProps`/`NavigationViewOption`/`NavigationViewController`

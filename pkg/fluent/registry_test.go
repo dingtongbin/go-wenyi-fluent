@@ -195,6 +195,15 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Title:     "Registry navigation",
 		DebugName: "registry.navigationview",
 	})
+	create("fluent.breadcrumb", fluent.BreadcrumbProps{
+		Items: []fluent.BreadcrumbItem{
+			{Label: "Home", Icon: fluent.IconHome},
+			{Label: "Documents"},
+			{Label: "Report"},
+		},
+		Label:     "Registry breadcrumb",
+		DebugName: "registry.breadcrumb",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {
