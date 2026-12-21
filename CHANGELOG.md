@@ -6,6 +6,16 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- TeachingTip / Coachmark component (issue #58): added `Kit.TeachingTip` /
+  `Kit.Coachmark` / `fluent.teachingtip` / `fluent.coachmark` returning a typed
+  `*TeachingTip` wrapper with `TeachingTipProps`/`CoachmarkProps`/
+  `TeachingTipOption`/`CoachmarkOption`/`TeachingTipController`/`Coachmark`
+  aliases (title/body/tone icon, primary/secondary/close actions, step state,
+  anchor/point/corner placement, four-side flipping/clamping/arrow, light-
+  dismiss/Escape/focus policies, deterministic dismiss reasons and callbacks,
+  controller content/placement/step control), scene-root absolute fallback,
+  Dialog role with title/body description, compact `TeachingTipMetrics`,
+  headless tests and docs.
 - Breadcrumb component (issue #55): added `Kit.Breadcrumb` /
   `fluent.breadcrumb` with `BreadcrumbItem`/`BreadcrumbProps`/
   `BreadcrumbOption`/`BreadcrumbController` (items with label/icon/A11yName/

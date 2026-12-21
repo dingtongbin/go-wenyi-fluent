@@ -204,6 +204,22 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Label:     "Registry breadcrumb",
 		DebugName: "registry.breadcrumb",
 	})
+	create("fluent.teachingtip", fluent.TeachingTipProps{
+		Title:       "Registry teaching tip",
+		Body:        "Helpful guidance",
+		Icon:        fluent.IconInfo,
+		PrimaryText: "Got it",
+		DebugName:   "registry.teachingtip",
+	})
+	create("fluent.coachmark", fluent.TeachingTipProps{
+		Title:         "Registry coachmark",
+		Body:          "Step one",
+		SecondaryText: "Back",
+		PrimaryText:   "Next",
+		StepIndex:     0,
+		StepCount:     3,
+		DebugName:     "registry.coachmark",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

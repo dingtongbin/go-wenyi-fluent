@@ -70,6 +70,7 @@ func (o debugNameOption) applyDrawer(p *DrawerProps) { p.DebugName = string(o) }
 func (o debugNameOption) applyNavigationView(p *NavigationViewProps) {
 	p.DebugName = string(o)
 }
+func (o debugNameOption) applyTeachingTip(p *TeachingTipProps) { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption              = debugNameOption("")
@@ -130,6 +131,7 @@ var (
 	_ NotificationManagerOption = debugNameOption("")
 	_ DrawerOption              = debugNameOption("")
 	_ NavigationViewOption      = debugNameOption("")
+	_ TeachingTipOption         = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's
