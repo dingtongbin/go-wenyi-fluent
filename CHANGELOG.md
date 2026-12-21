@@ -6,6 +6,14 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- TextBox/TextArea icon slots and clear action (issue #46): added
+  `LeadingIcon`, `TrailingIcon`, `ClearButton`, `ClearLabel`, `TrailingAction`
+  and `RTL` options/props/runtime props for inputs, with reserved slot padding
+  that keeps text, icons and the focus underline clear, conditional clear
+  button with accessible name/callback/focus restoration, accessible trailing
+  action button, disabled/read-only/compact handling and RTL side swapping
+  including invalid-indicator clearance. Added headless geometry, pixel,
+  pointer/action and runtime tests; updated docs.
 - Cross-platform font loading strategy (issue #34): added `FontSource`
   (`FontSourceFromBytes` via `App.LoadFontBytes` without temporary files,
   `FontSourceFromPath`), `FontSpec` per-weight source lists and

@@ -17,7 +17,21 @@ type TextBoxProps struct {
 	ReadOnly    bool
 	Secure      bool
 	Invalid     bool
-	OnChange    func(string)
+	// LeadingIcon/TrailingIcon render decorative icons inside the field's
+	// reserved leading/trailing slots.
+	LeadingIcon  string
+	TrailingIcon string
+	// ClearButton shows a subtle clear action while the field has text.
+	ClearButton bool
+	ClearLabel  string
+	// TrailingActionIcon/TrailingActionLabel add an accessible trailing action
+	// button (label is the accessible name; defaults to the icon name).
+	TrailingActionIcon  string
+	TrailingActionLabel string
+	OnTrailingAction    func(*wenyi.Element)
+	// RTL swaps leading/trailing slot sides for right-to-left layouts.
+	RTL      bool
+	OnChange func(string)
 	// DebugName overrides the component root debug name.
 	DebugName string
 }
@@ -28,19 +42,27 @@ type TextBoxOption interface{ applyTextBox(*TextBoxProps) }
 // TextAreaProps configures k.TextArea and the registered "<namespace>.textarea"
 // factory.
 type TextAreaProps struct {
-	Value       string
-	Placeholder string
-	Size        Size
-	Width       float32
-	MinWidth    float32
-	MinHeight   float32
-	Height      float32
-	MaxHeight   float32
-	Grow        bool
-	Disabled    bool
-	ReadOnly    bool
-	Invalid     bool
-	OnChange    func(string)
+	Value               string
+	Placeholder         string
+	Size                Size
+	Width               float32
+	MinWidth            float32
+	MinHeight           float32
+	Height              float32
+	MaxHeight           float32
+	Grow                bool
+	Disabled            bool
+	ReadOnly            bool
+	Invalid             bool
+	LeadingIcon         string
+	TrailingIcon        string
+	ClearButton         bool
+	ClearLabel          string
+	TrailingActionIcon  string
+	TrailingActionLabel string
+	OnTrailingAction    func(*wenyi.Element)
+	RTL                 bool
+	OnChange            func(string)
 	// DebugName overrides the component root debug name.
 	DebugName string
 }
@@ -86,15 +108,21 @@ func (k *Kit) TextArea(parent *wenyi.Element, value string, opts ...TextAreaOpti
 }
 
 // addValidationIcon paints the Fluent error indicator inside the field's
-// right edge. Absolute children are positioned from the field's content box,
-// so right is passed as a negative offset that accounts for the field's right
-// padding and border when a wider invalid padding is active.
-func addValidationIcon(parent *wenyi.Element, p Palette, top, right float32, debugName string) {
+// leading/trailing edge. Absolute children are positioned from the field's
+// content box; left/right offsets are computed by buildInputSlots so the
+// indicator never overlaps trailing action slots in LTR or RTL layouts.
+func addValidationIcon(parent *wenyi.Element, p Palette, top, left, right float32, onLeft bool, debugName string) {
 	const size = float32(16)
-	canvas := newNamedCanvas(parent, wenyi.NewStyle().
-		Absolute().Right(right).Top(top).
+	style := wenyi.NewStyle().
+		Absolute().Top(top).
 		Width(size).Height(size).
-		ZIndex(1), debugName)
+		ZIndex(1)
+	if onLeft {
+		style = style.Left(left)
+	} else {
+		style = style.Right(right)
+	}
+	canvas := newNamedCanvas(parent, style, debugName)
 	if canvas == nil {
 		return
 	}
@@ -226,21 +254,29 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 	borderColor := colors.Rest.Border
 	hoverColor := colors.Hover.Border
 	focusColor := colors.Focus.Border
-	padRight := recipe.PaddingRight
 	if props.Invalid {
 		borderColor = colors.Invalid.Border
 		hoverColor = colors.Invalid.Border
 		focusColor = colors.Invalid.Border
-		padRight += 20
 	}
-
-	// Keep the bottom 1px border inside the padding so the paint-only bottom
-	// stroke overlay can paint it within the Input padding-box clip.
+	slotCfg := inputSlotConfig{
+		leadingIcon: props.LeadingIcon, trailingIcon: props.TrailingIcon,
+		clearButton: props.ClearButton, clearLabel: props.ClearLabel,
+		trailingActionIcon: props.TrailingActionIcon, trailingActionLabel: props.TrailingActionLabel,
+		onTrailingAction: props.OnTrailingAction,
+		rtl:              props.RTL,
+		disabled:         props.Disabled, readOnly: props.ReadOnly, invalid: props.Invalid,
+		debugRoot: debugRoot, size: size, height: recipe.Height,
+		paddingTop: recipe.PaddingTop, paddingLeft: recipe.PaddingLeft, paddingRight: recipe.PaddingRight,
+		borderWidth: recipe.BorderWidth, role: recipe.Role,
+	}
+	slots := computeInputSlotGeometry(k, slotCfg)
+	padLeft, padRight := slots.padLeft, slots.padRight
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		Height(recipe.Height).
-		PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom+recipe.BorderWidth, recipe.PaddingLeft).
+		PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom+recipe.BorderWidth, padLeft).
 		MinWidth(recipe.MinWidth).
 		Background(colors.Rest.Background).
 		BorderWidthTRBL(recipe.BorderWidth, recipe.BorderWidth, 0, recipe.BorderWidth).
@@ -292,24 +328,32 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 	attachInputFocusUnderline(el, borderColor, hoverColor, colors.Pressed.Border,
 		focusColor, colors.Disabled.Border, recipe.BorderWidth,
 		k.design.Metrics.Input.FocusUnderline, recipe.Radius, recipe.BorderWidth,
-		recipe.PaddingLeft, padRight, recipe.PaddingBottom,
+		padLeft, padRight, recipe.PaddingBottom,
 		debugChildName(debugRoot, "underline"))
 	if props.Invalid {
 		top := (recipe.Height - 16) / 2
 		if top < 0 {
 			top = 0
 		}
-		addValidationIcon(el, p, top, -(padRight + recipe.BorderWidth - 8),
+		addValidationIcon(el, p, top, slots.invalidLeft, slots.invalidRight, slots.invalidOnLeft,
 			debugChildName(debugRoot, "invalid-icon"))
 	}
+	slotCfg.onClear = func() {
+		if props.OnChange != nil {
+			props.OnChange("")
+		}
+	}
+	syncClear := attachInputSlots(k, el, slotCfg, slots, fonts)
 	if props.OnChange != nil {
 		cb := props.OnChange
 		_, _ = el.OnTextInput(func(delta string) {
 			// The native event carries the committed insertion delta; Fluent's
 			// OnTextChange reports the resulting full field value.
 			cb(el.Text())
+			syncClear()
 		})
 	}
+	syncClear()
 	return el
 }
 
@@ -341,17 +385,26 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 		hoverColor = states.Invalid.Border
 		focusColor = states.Invalid.Border
 	}
-	padRight := spec.PaddingH
-	if props.Invalid {
-		padRight += 20
+	slotCfg := inputSlotConfig{
+		leadingIcon: props.LeadingIcon, trailingIcon: props.TrailingIcon,
+		clearButton: props.ClearButton, clearLabel: props.ClearLabel,
+		trailingActionIcon: props.TrailingActionIcon, trailingActionLabel: props.TrailingActionLabel,
+		onTrailingAction: props.OnTrailingAction,
+		rtl:              props.RTL,
+		disabled:         props.Disabled, readOnly: props.ReadOnly, invalid: props.Invalid,
+		debugRoot: debugRoot, size: size, height: height,
+		paddingTop: spec.PaddingV, paddingLeft: spec.PaddingH, paddingRight: spec.PaddingH,
+		borderWidth: metrics.BorderWidth, role: spec.Role, textArea: true,
 	}
+	slots := computeInputSlotGeometry(k, slotCfg)
+	padLeft, padRight := slots.padLeft, slots.padRight
 	// Keep the bottom 1px border inside the padding so the paint-only bottom
 	// stroke overlay can paint it within the TextArea padding-box clip.
 	base := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
 		MinHeight(height).
 		MaxHeight(maxHeight).
-		PaddingTRBL(spec.PaddingV, padRight, spec.PaddingV+metrics.BorderWidth, spec.PaddingH).
+		PaddingTRBL(spec.PaddingV, padRight, spec.PaddingV+metrics.BorderWidth, padLeft).
 		MinWidth(metrics.MinWidth).
 		Background(states.Rest.Background).
 		BorderWidthTRBL(metrics.BorderWidth, metrics.BorderWidth, 0, metrics.BorderWidth).
@@ -402,17 +455,25 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 	attachInputFocusUnderline(el, borderColor, hoverColor, states.Pressed.Border,
 		focusColor, states.Disabled.Border, metrics.BorderWidth,
 		metrics.FocusUnderline, spec.Radius, metrics.BorderWidth,
-		spec.PaddingH, padRight, spec.PaddingV,
+		padLeft, padRight, spec.PaddingV,
 		debugChildName(debugRoot, "underline"))
 	if props.Invalid {
-		addValidationIcon(el, k.design.Palette, 10, -(padRight + metrics.BorderWidth - 8),
+		addValidationIcon(el, k.design.Palette, 10, slots.invalidLeft, slots.invalidRight, slots.invalidOnLeft,
 			debugChildName(debugRoot, "invalid-icon"))
 	}
+	slotCfg.onClear = func() {
+		if props.OnChange != nil {
+			props.OnChange("")
+		}
+	}
+	syncClear := attachInputSlots(k, el, slotCfg, slots, fonts)
 	if props.OnChange != nil {
 		cb := props.OnChange
 		_, _ = el.OnTextInput(func(delta string) {
 			cb(el.Text())
+			syncClear()
 		})
 	}
+	syncClear()
 	return el
 }

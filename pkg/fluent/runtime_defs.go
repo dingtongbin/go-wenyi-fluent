@@ -166,8 +166,15 @@ func encodeTextBoxProps(p TextBoxProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtABool(RuntimePropReadOnly, p.ReadOnly),
 		rtABool(RuntimePropInvalid, p.Invalid),
+		rtAString(RuntimePropLeadingIcon, p.LeadingIcon),
+		rtAString(RuntimePropTrailingIcon, p.TrailingIcon),
+		rtABool(RuntimePropClearButton, p.ClearButton),
+		rtAString(RuntimePropClearLabel, p.ClearLabel),
+		rtAString(RuntimePropTrailingActionIcon, p.TrailingActionIcon),
+		rtAString(RuntimePropTrailingActionLabel, p.TrailingActionLabel),
+		rtABool(RuntimePropRTL, p.RTL),
 		rtAString(RuntimePropDebugName, p.DebugName),
-	}, RuntimeHandlers{OnTextChange: p.OnChange}
+	}, RuntimeHandlers{OnTextChange: p.OnChange, OnTrailingAction: p.OnTrailingAction}
 }
 
 func encodeTextAreaProps(p TextAreaProps) ([]wenyi.AppValue, RuntimeHandlers) {
@@ -184,8 +191,15 @@ func encodeTextAreaProps(p TextAreaProps) ([]wenyi.AppValue, RuntimeHandlers) {
 		rtABool(RuntimePropDisabled, p.Disabled),
 		rtABool(RuntimePropReadOnly, p.ReadOnly),
 		rtABool(RuntimePropInvalid, p.Invalid),
+		rtAString(RuntimePropLeadingIcon, p.LeadingIcon),
+		rtAString(RuntimePropTrailingIcon, p.TrailingIcon),
+		rtABool(RuntimePropClearButton, p.ClearButton),
+		rtAString(RuntimePropClearLabel, p.ClearLabel),
+		rtAString(RuntimePropTrailingActionIcon, p.TrailingActionIcon),
+		rtAString(RuntimePropTrailingActionLabel, p.TrailingActionLabel),
+		rtABool(RuntimePropRTL, p.RTL),
 		rtAString(RuntimePropDebugName, p.DebugName),
-	}, RuntimeHandlers{OnTextChange: p.OnChange}
+	}, RuntimeHandlers{OnTextChange: p.OnChange, OnTrailingAction: p.OnTrailingAction}
 }
 
 func encodeCheckboxProps(p CheckboxProps) ([]wenyi.AppValue, RuntimeHandlers) {
@@ -858,55 +872,80 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 	}, nil, nil)
 	iconButtonSpec.component = RuntimeIconButton
 
-	textBoxSpec := build(func(ctx wenyi.ComponentBuildContext, _ RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
+	textBoxSpec := build(func(ctx wenyi.ComponentBuildContext, cfg RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
 		parent, err := parentOf(ctx)
 		if err != nil {
 			return nil, err
 		}
 		props := TextBoxProps{
-			Value:       rtPropString(rc, ctx.Instance, RuntimePropValue),
-			Placeholder: rtPropString(rc, ctx.Instance, RuntimePropPlaceholder),
-			Size:        Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
-			Width:       rtPropF32(rc, ctx.Instance, RuntimePropWidth),
-			MinWidth:    rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
-			Grow:        rtPropBool(rc, ctx.Instance, RuntimePropGrow),
-			Disabled:    rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
-			ReadOnly:    rtPropBool(rc, ctx.Instance, RuntimePropReadOnly),
-			Invalid:     rtPropBool(rc, ctx.Instance, RuntimePropInvalid),
-			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
+			Value:               rtPropString(rc, ctx.Instance, RuntimePropValue),
+			Placeholder:         rtPropString(rc, ctx.Instance, RuntimePropPlaceholder),
+			Size:                Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+			Width:               rtPropF32(rc, ctx.Instance, RuntimePropWidth),
+			MinWidth:            rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
+			Grow:                rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Disabled:            rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
+			ReadOnly:            rtPropBool(rc, ctx.Instance, RuntimePropReadOnly),
+			Invalid:             rtPropBool(rc, ctx.Instance, RuntimePropInvalid),
+			LeadingIcon:         rtPropString(rc, ctx.Instance, RuntimePropLeadingIcon),
+			TrailingIcon:        rtPropString(rc, ctx.Instance, RuntimePropTrailingIcon),
+			ClearButton:         rtPropBool(rc, ctx.Instance, RuntimePropClearButton),
+			ClearLabel:          rtPropString(rc, ctx.Instance, RuntimePropClearLabel),
+			TrailingActionIcon:  rtPropString(rc, ctx.Instance, RuntimePropTrailingActionIcon),
+			TrailingActionLabel: rtPropString(rc, ctx.Instance, RuntimePropTrailingActionLabel),
+			RTL:                 rtPropBool(rc, ctx.Instance, RuntimePropRTL),
+			DebugName:           rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnChange = func(v string) { rc.dispatchTextChange(ctx.Instance, v) }
+		if cfg.OnTrailingAction != nil {
+			props.OnTrailingAction = cfg.OnTrailingAction
+		}
 		return k.buildTextBox(parent, props, k.fontsFor(parent)), nil
 	}, wenyi.ComponentUpdateBindOnly, []wenyi.FieldSpec{
 		rtStringField(RuntimePropValue, "value"), rtStringField(RuntimePropPlaceholder, "placeholder"),
 		rtStringField(RuntimePropSize, "size"), rtF64Field(RuntimePropWidth, "width"),
 		rtF64Field(RuntimePropMinWidth, "min_width"), rtBoolField(RuntimePropGrow, "grow"),
 		rtBoolField(RuntimePropDisabled, "disabled"), rtBoolField(RuntimePropReadOnly, "read_only"),
-		rtBoolField(RuntimePropInvalid, "invalid"), rtStringField(RuntimePropDebugName, "debug_name"),
+		rtBoolField(RuntimePropInvalid, "invalid"),
+		rtStringField(RuntimePropLeadingIcon, "leading_icon"), rtStringField(RuntimePropTrailingIcon, "trailing_icon"),
+		rtBoolField(RuntimePropClearButton, "clear_button"), rtStringField(RuntimePropClearLabel, "clear_label"),
+		rtStringField(RuntimePropTrailingActionIcon, "trailing_action_icon"),
+		rtStringField(RuntimePropTrailingActionLabel, "trailing_action_label"),
+		rtBoolField(RuntimePropRTL, "rtl"), rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	textBoxSpec.component = RuntimeTextBox
 
-	textAreaSpec := build(func(ctx wenyi.ComponentBuildContext, _ RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
+	textAreaSpec := build(func(ctx wenyi.ComponentBuildContext, cfg RuntimeHandlers, rc *RuntimeComponents) (*wenyi.Element, error) {
 		parent, err := parentOf(ctx)
 		if err != nil {
 			return nil, err
 		}
 		props := TextAreaProps{
-			Value:       rtPropString(rc, ctx.Instance, RuntimePropValue),
-			Placeholder: rtPropString(rc, ctx.Instance, RuntimePropPlaceholder),
-			Size:        Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
-			Width:       rtPropF32(rc, ctx.Instance, RuntimePropWidth),
-			MinWidth:    rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
-			MinHeight:   rtPropF32(rc, ctx.Instance, RuntimePropMinHeight),
-			Height:      rtPropF32(rc, ctx.Instance, RuntimePropHeight),
-			MaxHeight:   rtPropF32(rc, ctx.Instance, RuntimePropMaxHeight),
-			Grow:        rtPropBool(rc, ctx.Instance, RuntimePropGrow),
-			Disabled:    rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
-			ReadOnly:    rtPropBool(rc, ctx.Instance, RuntimePropReadOnly),
-			Invalid:     rtPropBool(rc, ctx.Instance, RuntimePropInvalid),
-			DebugName:   rtPropString(rc, ctx.Instance, RuntimePropDebugName),
+			Value:               rtPropString(rc, ctx.Instance, RuntimePropValue),
+			Placeholder:         rtPropString(rc, ctx.Instance, RuntimePropPlaceholder),
+			Size:                Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
+			Width:               rtPropF32(rc, ctx.Instance, RuntimePropWidth),
+			MinWidth:            rtPropF32(rc, ctx.Instance, RuntimePropMinWidth),
+			MinHeight:           rtPropF32(rc, ctx.Instance, RuntimePropMinHeight),
+			Height:              rtPropF32(rc, ctx.Instance, RuntimePropHeight),
+			MaxHeight:           rtPropF32(rc, ctx.Instance, RuntimePropMaxHeight),
+			Grow:                rtPropBool(rc, ctx.Instance, RuntimePropGrow),
+			Disabled:            rtPropBool(rc, ctx.Instance, RuntimePropDisabled),
+			ReadOnly:            rtPropBool(rc, ctx.Instance, RuntimePropReadOnly),
+			Invalid:             rtPropBool(rc, ctx.Instance, RuntimePropInvalid),
+			LeadingIcon:         rtPropString(rc, ctx.Instance, RuntimePropLeadingIcon),
+			TrailingIcon:        rtPropString(rc, ctx.Instance, RuntimePropTrailingIcon),
+			ClearButton:         rtPropBool(rc, ctx.Instance, RuntimePropClearButton),
+			ClearLabel:          rtPropString(rc, ctx.Instance, RuntimePropClearLabel),
+			TrailingActionIcon:  rtPropString(rc, ctx.Instance, RuntimePropTrailingActionIcon),
+			TrailingActionLabel: rtPropString(rc, ctx.Instance, RuntimePropTrailingActionLabel),
+			RTL:                 rtPropBool(rc, ctx.Instance, RuntimePropRTL),
+			DebugName:           rtPropString(rc, ctx.Instance, RuntimePropDebugName),
 		}
 		props.OnChange = func(v string) { rc.dispatchTextChange(ctx.Instance, v) }
+		if cfg.OnTrailingAction != nil {
+			props.OnTrailingAction = cfg.OnTrailingAction
+		}
 		return k.buildTextArea(parent, props, k.fontsFor(parent)), nil
 	}, wenyi.ComponentUpdateBindOnly, []wenyi.FieldSpec{
 		rtStringField(RuntimePropValue, "value"), rtStringField(RuntimePropPlaceholder, "placeholder"),
@@ -915,6 +954,11 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		rtF64Field(RuntimePropHeight, "height"), rtF64Field(RuntimePropMaxHeight, "max_height"),
 		rtBoolField(RuntimePropGrow, "grow"), rtBoolField(RuntimePropDisabled, "disabled"),
 		rtBoolField(RuntimePropReadOnly, "read_only"), rtBoolField(RuntimePropInvalid, "invalid"),
+		rtStringField(RuntimePropLeadingIcon, "leading_icon"), rtStringField(RuntimePropTrailingIcon, "trailing_icon"),
+		rtBoolField(RuntimePropClearButton, "clear_button"), rtStringField(RuntimePropClearLabel, "clear_label"),
+		rtStringField(RuntimePropTrailingActionIcon, "trailing_action_icon"),
+		rtStringField(RuntimePropTrailingActionLabel, "trailing_action_label"),
+		rtBoolField(RuntimePropRTL, "rtl"),
 		rtStringField(RuntimePropDebugName, "debug_name"),
 	}, nil, nil)
 	textAreaSpec.component = RuntimeTextArea

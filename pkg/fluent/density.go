@@ -108,15 +108,15 @@ func CompactMetrics() Metrics {
 		Sizes: SizeRamp{
 			Small: SizeSpec{
 				Height: 24, MinWidth: 140, PaddingV: 0, PaddingH: SpacingSNudge, Radius: RadiusMedium,
-				Role: Caption1,
+				Role: Caption1, IconSize: 14,
 			},
 			Medium: SizeSpec{
 				Height: 28, MinWidth: 140, PaddingV: 0, PaddingH: SpacingS, Radius: RadiusMedium,
-				Role: Body1,
+				Role: Body1, IconSize: 16,
 			},
 			Large: SizeSpec{
 				Height: 32, MinWidth: 140, PaddingV: 0, PaddingH: SpacingM, Radius: RadiusMedium,
-				Role: Body2,
+				Role: Body2, IconSize: 20,
 			},
 		},
 		MinWidth:       140,
@@ -127,15 +127,15 @@ func CompactMetrics() Metrics {
 		Sizes: SizeRamp{
 			Small: SizeSpec{
 				Height: 32, MinWidth: 140, PaddingV: SpacingXXS, PaddingH: SpacingSNudge, Radius: RadiusMedium,
-				Role: Caption1,
+				Role: Caption1, IconSize: 14,
 			},
 			Medium: SizeSpec{
 				Height: 40, MinWidth: 140, PaddingV: 3, PaddingH: SpacingS, Radius: RadiusMedium,
-				Role: Body1,
+				Role: Body1, IconSize: 16,
 			},
 			Large: SizeSpec{
 				Height: 48, MinWidth: 140, PaddingV: SpacingXS, PaddingH: SpacingMNudge, Radius: RadiusMedium,
-				Role: Body2,
+				Role: Body2, IconSize: 20,
 			},
 		},
 		MaxHeightSmall:  160,

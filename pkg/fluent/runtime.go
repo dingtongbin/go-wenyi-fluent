@@ -121,6 +121,18 @@ const (
 	RuntimePropAlignStart    uint64 = 61
 	// RuntimePropDebugName overrides a component root's debug name.
 	RuntimePropDebugName uint64 = 62
+
+	// RuntimePropLeadingIcon and RuntimePropTrailingIcon reserve input icon
+	// slots; RuntimePropClearButton/ ClearLabel configure the conditional
+	// clear action; RuntimePropTrailingActionIcon/TrailingActionLabel add a
+	// trailing action button; RuntimePropRTL swaps slot sides.
+	RuntimePropLeadingIcon         uint64 = 64
+	RuntimePropTrailingIcon        uint64 = 65
+	RuntimePropClearButton         uint64 = 66
+	RuntimePropClearLabel          uint64 = 67
+	RuntimePropTrailingActionIcon  uint64 = 68
+	RuntimePropTrailingActionLabel uint64 = 69
+	RuntimePropRTL                 uint64 = 70
 	// RuntimePropSelectable opts Text into read-only selection/copy mode.
 	RuntimePropSelectable uint64 = 63
 )
@@ -152,15 +164,16 @@ const RuntimeContextDialog uint64 = 0x0F1D1A106
 // snapshotted when the component builds, so call RequestRebuild after changing
 // them with SetHandlers.
 type RuntimeHandlers struct {
-	OnClick       func(*wenyi.Element)
-	OnChange      func(bool)
-	OnTextChange  func(string)
-	OnValueChange func(float64)
-	OnTabSelect   func(int)
-	OnTabsReady   func(*TabsController)
-	OnDismiss     func(*wenyi.Element)
-	OnConfirm     func(*wenyi.Element)
-	OnCancel      func(*wenyi.Element)
+	OnClick          func(*wenyi.Element)
+	OnChange         func(bool)
+	OnTextChange     func(string)
+	OnValueChange    func(float64)
+	OnTabSelect      func(int)
+	OnTabsReady      func(*TabsController)
+	OnDismiss        func(*wenyi.Element)
+	OnConfirm        func(*wenyi.Element)
+	OnCancel         func(*wenyi.Element)
+	OnTrailingAction func(*wenyi.Element)
 
 	Tabs       []TabItem
 	Control    func(slot *wenyi.Element)
