@@ -350,15 +350,16 @@ func (k *Kit) buildTextBox(parent *wenyi.Element, props TextBoxProps, fonts *run
 		}
 	}
 	syncClear := attachInputSlots(k, el, slotCfg, slots, fonts)
-	if props.OnChange != nil {
-		cb := props.OnChange
-		_, _ = el.OnTextInput(func(delta string) {
-			// The native event carries the committed insertion delta; Fluent's
-			// OnTextChange reports the resulting full field value.
-			cb(el.Text())
-			syncClear()
-		})
-	}
+	_, _ = el.OnTextInput(func(delta string) {
+		// The native event carries the committed insertion delta; Fluent's
+		// OnTextChange reports the resulting full field value.
+		if props.OnChange != nil {
+			props.OnChange(el.Text())
+		}
+		syncClear()
+	})
+	_, _ = el.OnLayoutChanged(func(wenyi.Rect) { syncClear() })
+	_, _ = el.OnFocusChange(func(bool) { syncClear() })
 	syncClear()
 	return el
 }
@@ -473,13 +474,14 @@ func (k *Kit) buildTextArea(parent *wenyi.Element, props TextAreaProps, fonts *r
 		}
 	}
 	syncClear := attachInputSlots(k, el, slotCfg, slots, fonts)
-	if props.OnChange != nil {
-		cb := props.OnChange
-		_, _ = el.OnTextInput(func(delta string) {
-			cb(el.Text())
-			syncClear()
-		})
-	}
+	_, _ = el.OnTextInput(func(delta string) {
+		if props.OnChange != nil {
+			props.OnChange(el.Text())
+		}
+		syncClear()
+	})
+	_, _ = el.OnLayoutChanged(func(wenyi.Rect) { syncClear() })
+	_, _ = el.OnFocusChange(func(bool) { syncClear() })
 	syncClear()
 	return el
 }

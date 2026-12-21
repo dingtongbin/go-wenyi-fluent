@@ -6,6 +6,9 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed TextBox/TextArea/SearchBox clear button visibility without an
+  OnTextChange callback (issue #118): clear visibility now refreshes from text
+  input, layout and focus changes independently of callbacks.
 - Fluent ScrollArea/scrollbar styling (issue #35): added
   `ScrollbarMetrics` (comfortable 12/6px, compact 10/5px),
   `Palette.ScrollbarColors()` explicit light/dark Fluent track/thumb/hover/
