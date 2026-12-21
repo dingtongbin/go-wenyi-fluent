@@ -16,9 +16,6 @@ package fluent
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"unicode"
@@ -54,9 +51,10 @@ func WithPalette(p Palette) Option {
 	}
 }
 
-// WithFontDir sets the directory searched for Segoe UI font files
-// (segoeui.ttf, seguisb.ttf, segoeuib.ttf). When empty the Windows Fonts
-// directory is used, and missing files fall back to wenyi's default font.
+// WithFontDir sets the directory searched for configured system font files.
+// When empty, the platform font directories and platform UI fallback chain are
+// used; missing files fall back to explicit FontSources and then wenyi's
+// default font.
 func WithFontDir(dir string) Option {
 	return func(k *Kit) {
 		if k != nil {
@@ -273,86 +271,10 @@ func validNamespace(ns string) bool {
 	return true
 }
 
-// defaultFontDir returns the Windows Fonts directory when available.
-func defaultFontDir() string {
-	if runtime.GOOS == "windows" {
-		if windir := os.Getenv("WINDIR"); windir != "" {
-			dir := filepath.Join(windir, "Fonts")
-			if st, err := os.Stat(dir); err == nil && st.IsDir() {
-				return dir
-			}
-		}
-		if st, err := os.Stat(`C:\Windows\Fonts`); err == nil && st.IsDir() {
-			return `C:\Windows\Fonts`
-		}
-	}
-	return ""
-}
-
-// loadRuntimeFonts loads the configured system text and icon font variants
-// into app. Missing or rejected files are skipped so the kit degrades to the
-// next face, a deterministic icon fallback, or wenyi's default font.
-func loadRuntimeFonts(app *wenyi.App, dir string, design Design) *runtimeFonts {
-	rf := &runtimeFonts{}
-	if app == nil {
-		return rf
-	}
-	if dir == "" {
-		dir = defaultFontDir()
-	}
-	load := func(variant, name string) wenyi.Font {
-		if dir == "" {
-			return 0
-		}
-		path := filepath.Join(dir, name)
-		st, err := os.Stat(path)
-		if err != nil || st.IsDir() || st.Size() == 0 {
-			return 0
-		}
-		font, loadErr := app.LoadFontFile(path)
-		if loadErr != nil || font == 0 {
-			return 0
-		}
-		rf.loaded = append(rf.loaded, variant+"="+name)
-		return font
-	}
-	loadFirst := func(variant string, names []string) wenyi.Font {
-		for _, name := range names {
-			if name == "" {
-				continue
-			}
-			if font := load(variant, name); font != 0 {
-				return font
-			}
-		}
-		return 0
-	}
-	rf.regular = loadFirst("regular", design.Fonts.RegularFiles)
-	rf.semibold = loadFirst("semibold", design.Fonts.SemiboldFiles)
-	rf.bold = loadFirst("bold", design.Fonts.BoldFiles)
-	for _, name := range design.Icons.Files {
-		if name == "" {
-			continue
-		}
-		if font := load("icons", name); font != 0 {
-			rf.icon = font
-			rf.iconFile = name
-			lower := strings.ToLower(name)
-			if strings.Contains(lower, "seguisym") {
-				rf.iconMode = iconFontSymbol
-			} else {
-				rf.iconMode = iconFontPUA
-			}
-			break
-		}
-	}
-	return rf
-}
-
-// Install implements wenyi.Kit: it loads the optional Segoe UI variants into
-// app and registers this kit's namespaced component definitions through the
-// public per-App registry. If any definition name already exists, Install
-// fails before registering anything.
+// Install implements wenyi.Kit: it loads the optional font sources and
+// platform/system font variants into app and registers this kit's namespaced
+// component definitions through the public per-App registry. If any definition
+// name already exists, Install fails before registering anything.
 func (k *Kit) Install(app *wenyi.App) error {
 	if k == nil {
 		return errors.New("fluent: nil kit")
@@ -392,11 +314,13 @@ func (k *Kit) Install(app *wenyi.App) error {
 	return nil
 }
 
-// LoadedFontVariants describes the system font variants loaded during the most
-// recent successful Install (for example "regular=SegUIVar.ttf" or
-// "regular=segoeui.ttf", and "icons=SegoeIcons.ttf"). It is empty when no
-// configured font file was available and the kit is using wenyi's default
-// font and deterministic icon fallbacks.
+// LoadedFontVariants describes the text and icon font variants loaded during
+// the most recent successful Install, for example "regular=SegUIVar.ttf",
+// "regular=segoeui.ttf", "regular=app-font.ttf" for an explicit FontSource and
+// "icons=SegoeIcons.ttf". Explicit sources are reported by their Name (or
+// filepath basename/"bytes"), configured/system/platform files by their file
+// name. It is empty when no configured source or font file was available and
+// the kit is using wenyi's default font and deterministic icon fallbacks.
 func (k *Kit) LoadedFontVariants() []string {
 	if k == nil {
 		return nil
