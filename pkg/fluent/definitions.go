@@ -23,6 +23,7 @@ func componentNames() []string {
 		"colorpicker", "tagpicker", "peoplepicker", "menu", "menubar", "commandbar",
 		"popover", "flyout", "notificationmanager", "toast", "drawer", "overlaydrawer",
 		"navigationview", "breadcrumb", "teachingtip", "coachmark", "treeview", "datagrid",
+		"scrollarea", "scrollbar",
 	}
 }
 
@@ -545,6 +546,53 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildDataGrid(parent, props, fonts), nil
+		}),
+		mk("scrollarea", "styled scroll area", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ScrollAreaProps](ns, "scrollarea", options)
+			if err != nil {
+				return nil, err
+			}
+			opts := []ScrollAreaOption{
+				ScrollAreaHorizontal(props.Horizontal),
+				ScrollAreaHeight(props.Height),
+				ScrollAreaWidth(props.Width),
+				ScrollAreaGrow(props.Grow),
+				ScrollAreaContent(props.Content),
+				ScrollAreaTrackColor(props.TrackColor),
+				ScrollAreaThumbColor(props.ThumbColor),
+				ScrollAreaThumbHoverColor(props.ThumbHoverColor),
+				ScrollAreaThumbPressedColor(props.ThumbPressedColor),
+				ScrollAreaThickness(props.Thickness),
+				DebugName(props.DebugName),
+			}
+			if props.Radius > 0 || props.radiusSet {
+				opts = append(opts, ScrollAreaRadius(props.Radius))
+			}
+			return k.ScrollArea(parent, opts...), nil
+		}),
+		mk("scrollbar", "styled standalone scrollbar", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ScrollBarProps](ns, "scrollbar", options)
+			if err != nil {
+				return nil, err
+			}
+			opts := []ScrollBarOption{
+				ScrollBarHorizontal(props.Horizontal),
+				ScrollBarValue(props.Value),
+				ScrollBarMin(props.Min),
+				ScrollBarMax(props.Max),
+				ScrollBarThickness(props.Thickness),
+				ScrollBarGrow(props.Grow),
+				ScrollBarTrackColor(props.TrackColor),
+				ScrollBarThumbColor(props.ThumbColor),
+				ScrollBarThumbHoverColor(props.ThumbHoverColor),
+				ScrollBarThumbPressedColor(props.ThumbPressedColor),
+				ScrollBarOnValueChange(props.OnValueChange),
+				DebugName(props.DebugName),
+			}
+			if props.Radius > 0 || props.radiusSet {
+				opts = append(opts, ScrollBarRadius(props.Radius))
+			}
+			return k.ScrollBar(parent, opts...), nil
 		}),
 	}
 }

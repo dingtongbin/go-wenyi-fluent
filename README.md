@@ -48,7 +48,10 @@ public-ABI fidelity notes are recorded in
 - Every interaction stays on native wenyi controls (hit testing, focus,
   keyboard, IME, accessibility). Paint-only Canvas overlays and child
   containers are used only where the public core cannot express Fluent accent
-  indicators directly. Core scrollbars are left at their unified defaults.
+  indicators directly. Kit-owned `ScrollArea`/`ScrollBar` surfaces use explicit
+  per-Kit Fluent scrollbar tokens (track/thumb/hover/pressed, thickness/radius)
+  applied through public wenyi properties; raw wenyi scroll surfaces can opt in
+  with `Kit.ApplyScrollbarStyle`.
 - Pure Go, `CGO_ENABLED=0`, dynamic loading handled by `go-wenyi`
   (`purego`).
 
@@ -192,7 +195,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 67 namespaced scene-factory
+  UI and icon fonts into that App and registers the 69 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -286,7 +289,14 @@ kit := fluent.New(fluent.WithDesign(design))
 
 `Palette` and `Design` values are isolated per Kit; two Kits with different
 palettes, metrics or namespaces can coexist in one App and render independently.
-Core scrollbars are never restyled by the kit.
+`Palette.ScrollbarColors()` maps the explicit light/dark Fluent scrollbar
+tokens (track `Background3`, thumb `ScrollbarOverlay`, hover/pressed
+`StrokeAccessibleHover`/`StrokeAccessiblePressed`), and
+`Design.Metrics.Scrollbar` carries comfortable 12/6px and compact 10/5px
+thickness/radius values. `Kit.ScrollArea`/`Kit.ScrollBar` and kit-owned
+scrolling surfaces apply them through the public wenyi scrollbar color,
+thickness and radius properties; `Kit.ApplyScrollbarStyle` applies the same
+recipe to raw wenyi ScrollArea/ScrollBar elements.
 
 ### System appearance mapping (explicit, app-owned refresh)
 
@@ -1437,6 +1447,25 @@ interfaces):
   a missing backend leaves a valid component in `MediaStateError` with
   structured `StatusUnsupported` errors and backend-unavailable diagnostics.
   Tree kind is `"media_view"`; the 23-definition runtime table is unchanged.
+- ScrollArea / ScrollBar (`Kit.ScrollArea` returns native `*wenyi.Element`,
+  `Kit.ScrollBar` returns native `*wenyi.Element`, registered as
+  `fluent.scrollarea`/`fluent.scrollbar`):
+  `ScrollAreaProps`/`ScrollAreaOption` and `ScrollBarProps`/`ScrollBarOption`
+  with `ScrollAreaHorizontal(bool)`, `ScrollAreaHeight(px)`,
+  `ScrollAreaWidth(px)`, `ScrollAreaGrow(bool)`,
+  `ScrollAreaContent(func(*wenyi.Element))`,
+  `ScrollAreaTrackColor/ThumbColor/ThumbHoverColor/ThumbPressedColor(color)`,
+  `ScrollAreaThickness(px)`, `ScrollAreaRadius(px)`; standalone
+  `ScrollBarHorizontal(bool)`, `ScrollBarValue/Min/Max`, `ScrollBarThickness`,
+  `ScrollBarGrow`, the same color/radius overrides and
+  `ScrollBarOnValueChange(func(float64))`. Defaults come from the explicit
+  per-Kit `Palette.ScrollbarColors()` and `Design.Metrics.Scrollbar`
+  (comfortable 12px/6px, compact 10px/5px); `Kit.ApplyScrollbarStyle` applies
+  the same recipe to raw wenyi ScrollArea/ScrollBar elements. Kit-owned
+  scrolling surfaces (TreeView, DataGrid including horizontal hscroll,
+  NavigationView, Drawer body and gallery shell) use the same recipe. No
+  theme or ambient state is added; the 23-definition runtime table is
+  unchanged.
 
 Every Fluent component root and kit-composed child carries a deterministic,
 language-independent `debug_name` in `Window.DumpTree()` output: roots default
@@ -1792,7 +1821,10 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
 - Contextual symbols such as checkbox check marks, radio rings, switch tracks,
   slider rails and spinner arcs are geometric Canvas shapes (with the checkbox
   glyph using the icon font where available); they are not hand-drawn icon
-  approximations. Core scrollbars remain at unified wenyi defaults.
+  approximations. Kit-owned ScrollArea/ScrollBar surfaces use the explicit
+  per-Kit Fluent scrollbar tokens (track/thumb/hover/pressed, thickness/radius)
+  through public wenyi properties; raw scroll surfaces can opt in with
+  `Kit.ApplyScrollbarStyle`.
 
 ## Demo: `examples/fluent-gallery`
 
@@ -1837,8 +1869,9 @@ owner-thread page task timer advances the Status pattern's Update bar. The
 palette action swaps explicit primary/alternate Kit runtime definitions and
 rebuilds the view on the next frame while preserving section, tab and store
 state. All 23 runtime component definitions are instantiated across the
-sections. No theme/global palette is introduced and core scrollbars remain at
-unified defaults.
+sections. No theme/global palette is introduced; gallery ScrollAreas use the
+explicit per-Kit Fluent scrollbar tokens and update with light/dark palette
+rebuilds.
 
 **Config (`github.com/dingtongbin/go-wenyi/config`).** Gallery startup owns a
 typed config service whose live values live in its own native AppStore slice
@@ -2074,10 +2107,20 @@ The test suite runs headless with the software renderer and covers:
   commit-and-move, invalid Tab refocus, non-editable Enter activation,
   ClientEdit(false) controlled rows/SetRows, CellEditable hook and controller
   BeginEdit/CommitEdit/CancelEdit;
+- Fluent ScrollArea/ScrollBar (`scroll_test.go`,
+  `examples/fluent-gallery/gallery_scrollbar_test.go`): explicit light/dark
+  `Palette.ScrollbarColors()` tokens and comfortable 12/6 vs compact 10/5
+  `ScrollbarMetrics`, `Kit.ScrollArea`/`Kit.ScrollBar` constructors and
+  explicit local color/thickness/radius overrides, `Kit.ApplyScrollbarStyle`
+  for raw wenyi scroll elements, vertical/horizontal ScrollArea overflow and
+  ScrollBy/Offset, standalone ScrollBar values/callbacks, TreeView/DataGrid
+  (including horizontal hscroll)/NavigationView/Drawer body integration,
+  registry value/pointer/nil options, debug names and gallery light/dark/compact
+  scrollbar token rebuild checks;
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 67 scene-factory components (including
+- registry creation for all 69 scene-factory components (including
   `fluent.datagrid`, `fluent.treeview`, `fluent.teachingtip`,
   `fluent.coachmark`,
   `fluent.breadcrumb`,
@@ -2093,7 +2136,8 @@ The test suite runs headless with the software renderer and covers:
   `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
   `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
   `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
-  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
+  `fluent.contextmenu`, `fluent.view3d`, `fluent.mediaview`,
+  `fluent.scrollarea` and `fluent.scrollbar`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;

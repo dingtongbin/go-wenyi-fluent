@@ -4,6 +4,7 @@ package fluent_test
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/draw"
 	"image/png"
@@ -247,6 +248,39 @@ func goldenTooltipSceneEntry(name string, palette fluent.Palette) goldenScene {
 	}
 }
 
+func goldenScrollbarsScene(t *testing.T, kit *fluent.Kit, root *wenyi.Element) {
+	t.Helper()
+	p := kit.Palette()
+	col := kit.Column(root, fluent.Padding(16), fluent.Gap(10), fluent.AlignItems(wenyi.AlignStart))
+	kit.Text(col, "Fluent 2 Golden Scrollbars", fluent.Title2, fluent.TextColor(p.Foreground1))
+	row := kit.Row(col, fluent.Gap(16), fluent.AlignItems(wenyi.AlignStart))
+	kit.ScrollArea(row,
+		fluent.ScrollAreaWidth(260), fluent.ScrollAreaHeight(140),
+		fluent.ScrollAreaContent(func(content *wenyi.Element) {
+			for i := 0; i < 12; i++ {
+				kit.Text(content, fmt.Sprintf("Scroll row %02d", i+1), fluent.Body1)
+			}
+		}),
+		fluent.DebugName("golden.scrollarea.vertical"))
+	barHost := kit.Column(row, fluent.Width(12), fluent.Height(140))
+	kit.ScrollBar(barHost,
+		fluent.ScrollBarValue(0.35), fluent.ScrollBarMin(0), fluent.ScrollBarMax(1),
+		fluent.DebugName("golden.scrollbar.vertical"))
+	kit.ScrollArea(col,
+		fluent.ScrollAreaHorizontal(true), fluent.ScrollAreaWidth(480), fluent.ScrollAreaHeight(64),
+		fluent.ScrollAreaContent(func(content *wenyi.Element) {
+			items := kit.Row(content, fluent.Gap(8), fluent.Width(900), fluent.Height(32))
+			for i := 0; i < 8; i++ {
+				kit.Button(items, fmt.Sprintf("Item %d", i+1), fluent.Width(96))
+			}
+		}),
+		fluent.DebugName("golden.scrollarea.horizontal"))
+	horizontalHost := kit.Column(col, fluent.Width(480))
+	kit.ScrollBar(horizontalHost,
+		fluent.ScrollBarHorizontal(true), fluent.ScrollBarValue(0.6), fluent.ScrollBarMin(0), fluent.ScrollBarMax(1),
+		fluent.DebugName("golden.scrollbar.horizontal"))
+}
+
 func goldenScenes() []goldenScene {
 	light := fluent.LightPalette()
 	dark := fluent.DarkPalette()
@@ -263,6 +297,10 @@ func goldenScenes() []goldenScene {
 		{Name: "dialog_dark", Palette: dark, Density: fluent.ComfortableDensity, Build: goldenDialogScene},
 		goldenTooltipSceneEntry("tooltip_light", light),
 		goldenTooltipSceneEntry("tooltip_dark", dark),
+		{Name: "scrollbars_light", Palette: light, Density: fluent.ComfortableDensity, Build: goldenScrollbarsScene},
+		{Name: "scrollbars_dark", Palette: dark, Density: fluent.ComfortableDensity, Build: goldenScrollbarsScene},
+		{Name: "scrollbars_compact", Palette: light, Density: fluent.CompactDensity, Build: goldenScrollbarsScene},
+		{Name: "scrollbars_high_contrast", Palette: light, Density: fluent.ComfortableDensity, HighContrast: true, Build: goldenScrollbarsScene},
 	}
 }
 

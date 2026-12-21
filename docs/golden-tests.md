@@ -43,6 +43,10 @@ fresh headless apps and requires byte-identical PNG output.
 | `dialog_dark` | dark / comfortable | Same open dialog in the explicit dark palette. |
 | `tooltip_light` | light / comfortable | Open normal and inverted anchored Tooltip overlays. |
 | `tooltip_dark` | dark / comfortable | Same tooltip overlays in the explicit dark palette. |
+| `scrollbars_light` | light / comfortable | Vertical/horizontal ScrollArea and standalone ScrollBar with explicit Fluent track/thumb/hover/pressed tokens and 12/6px thickness/radius. |
+| `scrollbars_dark` | dark / comfortable | Same scrollbar scenes in the explicit dark palette. |
+| `scrollbars_compact` | light / compact | Same scrollbar scenes with compact 10/5px thickness/radius. |
+| `scrollbars_high_contrast` | high contrast / comfortable | Same scrollbar scenes with `HighContrastDesign()`. |
 
 ## Tolerance
 

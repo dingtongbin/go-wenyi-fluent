@@ -572,6 +572,7 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 		FlexGrow(1).
 		FlexShrink(1))
 	setElementDebugName(itemsScroll, debugRoot+".pane.scroll")
+	_ = applyScrollbarStyle(itemsScroll, k.scrollbarSpec(), true)
 	itemsCol := wenyi.NewColumn(itemsScroll, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).

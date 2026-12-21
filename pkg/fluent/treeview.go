@@ -627,6 +627,7 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 		FlexGrow(1).
 		FlexShrink(1))
 	setElementDebugName(scroll, debugChildName(debugRoot, "scroll"))
+	_ = applyScrollbarStyle(scroll, k.scrollbarSpec(), true)
 	content := wenyi.NewColumn(scroll, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).

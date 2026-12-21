@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"time"
 
 	fluent "github.com/dingtongbin/go-wenyi-fluent/pkg/fluent"
@@ -250,6 +251,19 @@ func (g *gallery) buildCatalogPage(parent *wenyi.Element) {
 			row5 := g.catalogRow(demo)
 			g.catalogCheck(kit.SkeletonListRow(row5, fluent.Width(260), fluent.DebugName("gallery.catalog.skeletonlistrow")))
 			g.catalogCheck(kit.SkeletonCard(row5, fluent.Width(220), fluent.DebugName("gallery.catalog.skeletoncard")))
+			g.catalogCheck(kit.ScrollArea(demo,
+				fluent.ScrollAreaWidth(260), fluent.ScrollAreaHeight(90),
+				fluent.ScrollAreaContent(func(content *wenyi.Element) {
+					for i := 0; i < 10; i++ {
+						kit.Text(content, fmt.Sprintf("Scroll row %d", i+1), fluent.Body1)
+					}
+				}),
+				fluent.DebugName("gallery.catalog.scrollarea")))
+			scrollBarHost := kit.Column(demo, fluent.Width(260))
+			g.catalogCheck(kit.ScrollBar(scrollBarHost,
+				fluent.ScrollBarHorizontal(true),
+				fluent.ScrollBarValue(0.4), fluent.ScrollBarMin(0), fluent.ScrollBarMax(1),
+				fluent.DebugName("gallery.catalog.scrollbar")))
 		},
 	}
 
@@ -418,6 +432,11 @@ func (g *gallery) buildCatalogPage(parent *wenyi.Element) {
 					fluent.BreadcrumbItem{Label: g.loc.sectionNavByID(sectionCatalogPage)},
 				),
 				fluent.Width(320), fluent.DebugName("gallery.catalog.compact.breadcrumb")))
+			compactScrollHost := compact.Column(demo, fluent.Width(220))
+			g.catalogCheck(compact.ScrollBar(compactScrollHost,
+				fluent.ScrollBarHorizontal(true),
+				fluent.ScrollBarValue(0.5), fluent.ScrollBarMin(0), fluent.ScrollBarMax(1),
+				fluent.DebugName("gallery.catalog.compact.scrollbar")))
 			g.caption(demo, g.loc.T("catalog.density.caption", nil))
 		},
 	}

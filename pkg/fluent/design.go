@@ -250,6 +250,9 @@ func normalizeDesign(d Design) Design {
 		if m.ListView == (ListViewMetrics{}) {
 			m.ListView = dm.ListView
 		}
+		if m.Scrollbar == (ScrollbarMetrics{}) {
+			m.Scrollbar = dm.Scrollbar
+		}
 		d.Metrics = m
 	}
 	if len(d.Icons.Glyphs) == 0 && len(d.Icons.Symbols) == 0 && len(d.Icons.Aliases) == 0 && len(d.Icons.Legacy) == 0 {

@@ -44,6 +44,7 @@ type Metrics struct {
 	TeachingTip    TeachingTipMetrics
 	TreeView       TreeViewMetrics
 	DataGrid       DataGridMetrics
+	Scrollbar      ScrollbarMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -1112,6 +1113,11 @@ func WinUIMetrics() Metrics {
 			FilterPopupWidth:          220,
 			ColumnResizeStep:          16,
 			HorizontalScrollbarHeight: 12,
+		},
+
+		Scrollbar: ScrollbarMetrics{
+			Thickness: 12,
+			Radius:    6,
 		},
 	}
 }

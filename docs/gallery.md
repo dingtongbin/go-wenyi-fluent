@@ -13,7 +13,7 @@ Simplified Chinese catalogs, and a responsive shell.
 | --- | --- |
 | Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to the locale-aware status selector), a 1px hairline separator, quiet `Subtle` `Reset` / palette / `中 / EN` commands and one accent `Primary` `New item` action (WinUI 3 CommandBar-style hierarchy). Anchored tooltips explain each action. Below 1000px the brand tag is hidden and the status column narrows to 150px so every action stays inside the window in both locales. |
 | Left navigation pane | 240px `Background1` chrome pane with a `Stroke2` trailing divider and `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (14 sections). Every item is one 36px full-width row: an integrated 3×16px compound-brand indicator at the leading edge, a selected `SubtleBackgroundSelected` pill fill (transparent when unselected, with a faint hover fill), and a `Subtle` runtime Button whose icon and label are left-aligned via `AlignStart()` with identical icon/label indents across all rows. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
-| Content viewport | A raw `wenyi.ScrollArea` (`gallery.content.scroll`) fills the remaining space. Core scrollbar defaults are left untouched. Its content column uses 32px horizontal padding, 24px top padding, 44px bottom padding and a 20px vertical section rhythm. |
+| Content viewport | A `wenyi.ScrollArea` (`gallery.content.scroll`) fills the remaining space and receives the active Kit's explicit Fluent scrollbar tokens through `Kit.ApplyScrollbarStyle`. Its content column uses 32px horizontal padding, 24px top padding, 44px bottom padding and a 20px vertical section rhythm. |
 | Page header | Consistent eyebrow (`Caption1Strong`, brand foreground), page title (`Title2`) and one-sentence description (`Body1`, secondary foreground). |
 | Responsive grid | Equal-width columns with a 16px gutter computed from the actual shell width. Breakpoints: `< 1000px` → 1 column, `1000–1179px` → 2 columns, `≥ 1180px` → 3 columns. A resize settles for two frames before rebuilding; within a breakpoint flex widths are pixel-exact to avoid percentage-width intrinsic-measurement drift. |
 | Copy layer | `copy.go` keeps only structural metadata (section IDs, icon/key assignments, option keys and sample-key references). All user-visible prose lives in embedded `catalogs/en.json` and `catalogs/zh-Hans.json`, accessed through the gallery's owned `i18n.Service` and `localizer.go`; no package-global locale or copy state exists. |
@@ -115,8 +115,9 @@ default `en` copy (the `zh-Hans` catalog provides a complete translation).
 - **Explicit palettes, no theme**: two explicit Kits (`fluent` primary and
   `fluent-alt` alternate) own light/dark palettes. The palette action toggles
   `keyDark` and rebuilds the view on the next frame against the alternate
-  runtime definitions; it never mutates a global palette or Theme. Core
-  scrollbars remain at unified defaults.
+  runtime definitions; it never mutates a global palette or Theme. Gallery
+  ScrollAreas use the active Kit's explicit Fluent scrollbar tokens (track,
+  thumb, hover/pressed, thickness/radius) and rebuild with the palette.
 - **Runtime definition audit**: all 23 definitions registered by
   `InstallRuntime` (text, button, iconbutton, textbox, textarea, checkbox,
   radio, switch, toggle, slider, progressbar, spinner, badge, divider, card,

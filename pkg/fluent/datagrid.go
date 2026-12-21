@@ -1699,12 +1699,14 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		FlexGrow(1).
 		FlexShrink(1))
 	setElementDebugName(scroll, debugChildName(debugRoot, "scroll"))
+	_ = applyScrollbarStyle(scroll, k.scrollbarSpec(), true)
 	hscroll := wenyi.NewScrollBar(root, false, 0, 0, 1, metrics.HorizontalScrollbarHeight, wenyi.NewStyle().
 		Display(wenyi.DisplayNone).
 		WidthPercent(100).
 		Height(metrics.HorizontalScrollbarHeight).
 		FlexShrink(0))
 	setElementDebugName(hscroll, debugChildName(debugRoot, "hscroll"))
+	_ = applyScrollbarStyle(hscroll, k.scrollbarSpec(), false)
 	_ = hscroll.SetA11y(wenyi.A11yRoleNone, "", "")
 	_ = hscroll.SetMany(map[wenyi.Property]wenyi.Value{
 		wenyi.PropA11yFlags: wenyi.UintValue(uint64(wenyi.A11yFlagHidden)),

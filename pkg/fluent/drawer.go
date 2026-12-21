@@ -835,6 +835,7 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		FlexGrow(1).
 		FlexShrink(1))
 	setElementDebugName(bodyScroll, debugRoot+".body")
+	_ = applyScrollbarStyle(bodyScroll, k.scrollbarSpec(), true)
 	bodyContent = wenyi.NewColumn(bodyScroll, wenyi.NewStyle().
 		Display(wenyi.DisplayColumn).
 		AlignItems(wenyi.AlignStretch).

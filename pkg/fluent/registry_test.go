@@ -244,6 +244,17 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 		Height:    140,
 		DebugName: "registry.datagrid",
 	})
+	create("fluent.scrollarea", fluent.ScrollAreaProps{
+		Width: 180, Height: 72, ThumbColor: wenyi.RGB(10, 20, 30), Radius: 4,
+		Content: func(content *wenyi.Element) {
+			_ = wenyi.NewText(content, "registry scroll", wenyi.NewStyle(), wenyi.NewTextStyle())
+		},
+		DebugName: "registry.scrollarea",
+	})
+	create("fluent.scrollbar", fluent.ScrollBarProps{
+		Horizontal: true, Value: 0.5, Min: 0, Max: 1,
+		TrackColor: wenyi.RGB(1, 2, 3), DebugName: "registry.scrollbar",
+	})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {
