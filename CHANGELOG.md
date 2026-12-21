@@ -6,6 +6,19 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Button variants (issue #37): added `Kit.ToggleButton` /
+  `fluent.togglebutton` (checked/indeterminate/three-state cycling, controller,
+  change callbacks, Checked flag and ValueNow a11y, primary/secondary colors),
+  `Kit.MenuButton` / `fluent.menubutton` and `Kit.SplitButton` /
+  `fluent.splitbutton` (anchored ContextMenu opened by pointer/Enter/Space/
+  Down, Escape/item activation dismissal, Expanded/Disabled a11y flags,
+  SplitButton joined action+chevron geometry), `Kit.CompoundButton` /
+  `fluent.compoundbutton` (left-aligned icon + stacked primary/secondary
+  text with description a11y) and `Kit.HyperlinkButton` /
+  `fluent.hyperlinkbutton` (transparent brand link colors), with shared
+  appearance/size/compact density, disabled/loading arcs, focus rings,
+  headless tests and docs. `ContextMenuItems`/`ContextMenuOnItemActivated`/
+  `ContextMenuOnDismissed` now also configure MenuButton and SplitButton.
 - Pagination component (issue #56): added `Kit.Pagination` /
   `fluent.pagination` with `PaginationProps`/`PaginationOption`
   (`PageCount`, `CurrentPage`, `SiblingCount`, `PaginationCompact`,

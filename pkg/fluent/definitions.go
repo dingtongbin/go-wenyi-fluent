@@ -18,7 +18,8 @@ func componentNames() []string {
 		"infobar", "tabs", "dialog", "tooltip", "listview", "term", "contextmenu",
 		"view3d", "mediaview", "icon", "searchbox", "numberbox", "rating", "tag",
 		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
-		"pagination",
+		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
+		"hyperlinkbutton",
 	}
 }
 
@@ -345,6 +346,41 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildPagination(parent, props, fonts), nil
+		}),
+		mk("togglebutton", "toggle button", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ToggleButtonProps](ns, "togglebutton", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildToggleButton(parent, props, fonts), nil
+		}),
+		mk("menubutton", "menu button", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[MenuButtonProps](ns, "menubutton", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildMenuButton(parent, props, fonts), nil
+		}),
+		mk("splitbutton", "split button", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[SplitButtonProps](ns, "splitbutton", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildSplitButton(parent, props, fonts), nil
+		}),
+		mk("compoundbutton", "compound button", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[CompoundButtonProps](ns, "compoundbutton", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildCompoundButton(parent, props, fonts), nil
+		}),
+		mk("hyperlinkbutton", "hyperlink button", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[HyperlinkButtonProps](ns, "hyperlinkbutton", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildHyperlinkButton(parent, props, fonts), nil
 		}),
 	}
 }
