@@ -6,6 +6,19 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- ColorPicker component (issue #44): added `Kit.ColorPicker` /
+  `fluent.colorpicker` with `ColorPickerProps`/`ColorPickerOption`
+  (`ColorPickerValue`, `ColorPickerFormat` hex/rgb/hsv, `ColorPickerAlpha`,
+  `ColorPickerPresets`, `ColorPickerRecent`/`ColorPickerRecentMax`,
+  `OnColorPickerRecent`, `ColorPickerPlaceholder`, `ColorPickerLabel`,
+  `ColorPickerSwatchLabel`, `OnColorPickerChange`, `OnTextChange`,
+  `ColorPickerControl`), native Input with leading swatch trigger and trailing
+  chevron, hex/rgb/hsv parsing/formatting, explicit alpha channel and popup
+  alpha slider, checkerboard swatch previews, default/custom presets, recent
+  swatch list, invalid border/icon preserving last valid value, clamped/
+  flipped scene-root absolute swatch popup fallback with arrow-key navigation
+  and Escape/Tab/outside-click dismissal, controller and compact sizing.
+  Added headless tests and docs.
 - TimePicker component (issue #43): added `Kit.TimePicker` /
   `fluent.timepicker` with `TimePickerProps`/`TimePickerOption`
   (`TimePickerValue`, `TimePickerMin`, `TimePickerMax`, `TimePickerFormat`,

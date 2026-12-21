@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 49 namespaced scene-factory
+  UI and icon fonts into that App and registers the 50 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -440,6 +440,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Calendar(parent, opts...)` | `fluent.calendar` | `CalendarProps` |
 | `k.DatePicker(parent, opts...)` | `fluent.datepicker` | `DatePickerProps` |
 | `k.TimePicker(parent, opts...)` | `fluent.timepicker` | `TimePickerProps` |
+| `k.ColorPicker(parent, opts...)` | `fluent.colorpicker` | `ColorPickerProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
@@ -644,6 +645,36 @@ interfaces):
   keeps the popup open for multi-column editing; Escape reverts uncommitted
   text and closes; Tab closes and moves focus; outside click dismisses; the
   conditional clear action empties the field and emits zero.
+- ColorPicker: `ColorPickerValue(color)` (explicit initial color including
+  transparent black; default is opaque black), `ColorPickerFormat(format)`
+  with `ColorFormatHex` (default, `#RRGGBB` or `#RRGGBBAA` when alpha is on),
+  `ColorFormatRGB` (`rgb(r, g, b)` / `rgba(r, g, b, a)`) and `ColorFormatHSV`
+  (`hsv(h, s%, v%)` / `hsva(h, s%, v%, a)`); parsing accepts hex (with or
+  without `#`, 3/4/6/8 digits), `rgb()`/`rgba()` and `hsv()`/`hsva()` text
+  regardless of the display format, while alpha is forced opaque when
+  `ColorPickerAlpha(false)` (default); `ColorPickerAlpha(bool)` enables alpha
+  formatting/parsing and the popup alpha slider; `ColorPickerPresets(colors...)`
+  overrides the default 12-color preset palette; `ColorPickerRecent(colors...)`
+  seeds the recent swatch list, `ColorPickerRecentMax(n)` caps it (default 8,
+  1-32), `OnColorPickerRecent(func([]wenyi.Color))` reports updates;
+  `ColorPickerPlaceholder(text)` (default "Enter a color"),
+  `ColorPickerLabel(label)` (default "Color"),
+  `ColorPickerSwatchLabel(label)` (default "Choose color"),
+  `OnColorPickerChange(func(wenyi.Color))`, shared `OnTextChange(func(string))`,
+  `ColorPickerControl(func(*ColorPickerController))` (`Value`, `SetValue`,
+  `Text`, `SetText`, `Recent`, `Open`, `SetOpen`, `Close`), plus shared `Size`,
+  `Width`/`MinWidth`/`MaxWidth`/`Height`, `Grow()`, `Disabled()`, `Invalid()`,
+  `DebugName(name)` and compact density support. The leading swatch trigger
+  button shows the current color over a checkerboard (accessible description
+  formatted color); the editable input validates live, shows the error border/
+  validation icon for invalid text without corrupting the last valid value,
+  and Escape reverts uncommitted text. Enter or clicking the field/swatch/
+  chevron opens a clamped/flipped scene-root absolute popup with Presets and
+  Recent swatch grids (Button role, Selected flags, checkerboard + alpha
+  preview), optional Alpha slider (Slider role), arrow-key swatch navigation
+  (Left/Right/Up/Down across the 8-column grid), Enter/Space selection with
+  focus restored to the input, Escape/Tab dismissal, outside-click close and
+  automatic recent-list updates.
 - Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
   `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
   `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
@@ -1121,6 +1152,14 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   documented public absolute-layout fallback (`dingtongbin/wenyi#55`) with
   clamped/flipped placement and Escape/outside dismissal. No theme or ambient
   state is added; the 23-definition runtime table is unchanged.
+- ColorPicker (`Kit.ColorPicker` / `fluent.colorpicker`) is a native Input
+  with a leading swatch trigger button, trailing chevron, hex/RGB/HSV
+  formatting/parsing, optional alpha channel/slider, preset/recent swatch
+  palettes and a clamped/flipped scene-root absolute swatch popup using the
+  same documented public absolute-layout fallback (`dingtongbin/wenyi#55`)
+  with checkerboard alpha previews, arrow-key navigation and Escape/Tab/
+  outside-click dismissal. No theme or ambient state is added; the
+  23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1359,15 +1398,15 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 49 scene-factory components (including
-  `fluent.timepicker`, `fluent.calendar`, `fluent.datepicker`,
-  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
-  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
-  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
-  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
-  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
-  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
-  `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 50 scene-factory components (including
+  `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
+  `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
+  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
+  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
+  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
+  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
+  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
+  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1462,6 +1501,15 @@ The test suite runs headless with the software renderer and covers:
   and restoring input focus, keyboard stepping while open, Escape/Enter/Tab/
   outside-click dismissal; min/max clamping and rejected out-of-range options;
   custom Go layout; compact sizing and registry props/rejection;
+- ColorPicker (`colorpicker_test.go`): hex (3/4/6/8 digit, with/without #),
+  rgb/rgba and hsv/hsva parsing and formatting, alpha forcing when disabled,
+  alpha hex/rgba/hsva parsing, invalid text error border/icon preserving last
+  valid value and Escape revert, default/disabled/invalid states; custom
+  preset swatches, recent list seeding/capping/callbacks, popup anchoring and
+  a11y roles/flags, selected-swatch auto-focus and arrow navigation, Enter/
+  Space selection closing and restoring input focus, pointer swatch click,
+  alpha slider live updates, Escape/Tab/outside-click dismissal, popup flip
+  above near bottom, compact sizing and registry props/rejection;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

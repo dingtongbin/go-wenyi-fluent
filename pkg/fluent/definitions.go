@@ -20,6 +20,7 @@ func componentNames() []string {
 		"avatar", "persona", "presence", "skeleton", "expander", "accordion",
 		"pagination", "togglebutton", "menubutton", "splitbutton", "compoundbutton",
 		"hyperlinkbutton", "dropdown", "combobox", "calendar", "datepicker", "timepicker",
+		"colorpicker",
 	}
 }
 
@@ -416,6 +417,13 @@ func (k *Kit) definitions(fonts *runtimeFonts) []wenyi.ComponentDef {
 				return nil, err
 			}
 			return k.buildTimePicker(parent, props, fonts), nil
+		}),
+		mk("colorpicker", "color picker", func(parent *wenyi.Element, options any) (*wenyi.Element, error) {
+			props, err := decodeProps[ColorPickerProps](ns, "colorpicker", options)
+			if err != nil {
+				return nil, err
+			}
+			return k.buildColorPicker(parent, props, fonts), nil
 		}),
 	}
 }
