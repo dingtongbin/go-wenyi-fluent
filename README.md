@@ -76,7 +76,7 @@ community documents, documentation, examples and the public package directory.
 | `react-checkbox`, `react-radio`, `react-switch`, `react-slider` | Shared 24/32/40 control rows; WinUI 3 16/20/24 check/radio indicators; 40×20 medium and 32×16 small switches with 18/14px inset thumbs; 4/2px slider rails with 20/16/24px ringed thumbs; rail progress ends exactly at the thumb center |
 | `react-progress`, `react-spinner`, `react-badge` | 2/4px progress bars with brand/error/warning/success tones; 16–44px spinner arcs with 2/3/4px strokes; badge sizes 16/20/24/32 and filled/ghost/outline/tint looks |
 | `react-card`, `react-dialog`, `react-tabs`, `react-divider`, `react-field`, `react-tooltip` | Card 8/12/16 padding and 2/4/6 radii, appearance surfaces and shadow4→shadow8 hover; Dialog 480/548 width, 24px padding, radius 8, shadow64, Subtitle1 title, Body1 message (WinUI 3 content layer + equal-width command space); Tabs underline indicators with selected semibold labels; Divider colors/inset; Field label/hint/error; Tooltip radius 4, Caption1, WinUI 3 320px max width / 9/6/9/8 padding / flyout border |
-| WinUI 3 InfoBar / Fluent `react-message-bar` | WinUI 3 severity surfaces (`SystemFillColor*Background`) with 1px `CardStrokeColorDefault` border, 4px radius, 48px minimum height, 16px layered filled severity icon (`F136` circle + inverse inner glyph, deterministic outline fallback), Body1Strong title + Body1 primary-ink message that grows to wrap, 28px subtle dismiss IconButton (WinUI 3 template, not a line-for-line Fluent `MessageBar` port) |
+| WinUI 3 InfoBar / Fluent `react-message-bar` | WinUI 3 severity surfaces (`SystemFillColor*Background`) with 1px `CardStrokeColorDefault` border, 4px radius, 48px minimum height, 16px layered filled severity icon (`F136` circle + inverse inner glyph, deterministic outline fallback), Body1Strong title + Body1 primary-ink message that grows to wrap (stacked by default; optional responsive inline horizontal title/message mode with narrow-width stacked fallback), custom action slot before the 28px subtle dismiss IconButton in focus order (WinUI 3 template, not a line-for-line Fluent `MessageBar` port) |
 | Microsoft Segoe Fluent Icons glyph table; Segoe UI Variable | Official PUA icon mapping with Segoe MDL2 Assets / Segoe UI Symbol fallback tiers and deterministic Unicode fallback; text prefers `SegUIVar.ttf` with static Segoe UI fallback |
 
 `InfoBar` follows the WinUI 3 InfoBar template resources (severity surfaces and
@@ -899,7 +899,14 @@ interfaces):
   `RemoveItem`, `ClearItems`, `SetItemText`, `Select`, `SelectedIndex`,
   `ScrollTo`, `OnSelect` and the other public List methods.
 - InfoBar: `InfoBarInfo`, `InfoBarSuccess`, `InfoBarWarning`, `InfoBarDanger`,
-  `Dismissible()`, `OnDismiss(func(*wenyi.Element))`.
+  `Dismissible()`, `OnDismiss(func(*wenyi.Element))`,
+  `InfoBarHorizontal(bool)` / `InfoBarHorizontalMode()` and
+  `InfoBarHorizontalBreakpoint(px)` (responsive inline title/message when wide,
+  stacked fallback when narrow), `InfoBarAction(func(*wenyi.Element))` (custom
+  action slot before dismiss in focus order), `InfoBarOnModeChange(func(
+  InfoBarLayoutMode))`, `InfoBarControl(func(*InfoBarController))`
+  (`Mode`, `Horizontal`, `Responsive`, `SetResponsive`/`SetHorizontal`,
+  `Width`, `SetWidth`, `Refresh`).
 - Tabs: `TabItem{Label, Icon, Content func(panel *wenyi.Element)}`,
   `SelectTab(index)`, `OnTabSelect(func(int))`,
   `TabsControl(func(*TabsController))`; `TabsController.Select(i)`,
@@ -1372,11 +1379,26 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   2px so the underline joins the focus-colored side and top outline. The host
   reserves the bottom border in padding so the overlay stays inside the clipped
   padding box. Single-layer shadows apply the official key layer.
+- InfoBar responsive layout and action (`infobar_test.go`): wide inline
+  title/message layout and narrow stacked fallback at explicit widths,
+  responsive Refresh after window resize, controller Mode/Horizontal/Responsive/
+  SetResponsive/SetWidth/Refresh and custom breakpoint, InfoBarAction slot
+  trailing/stacked placement with action-before-dismiss Tab order and no-action
+  absence, wrapping messages growing horizontal surface height, overlay
+  icon/dismiss alignment to the title line, Dismissible callback/hide, all four
+  severity tone backgrounds with actions, compact density responsive metrics
+  and horizontal layout;
 - InfoBar uses the WinUI 3 severity resource colors, 48px minimum height and
   16px layered filled severity glyphs with a deterministic outline fallback;
   WinUI 3's informational icon normally uses the user's system accent color,
   which the public API does not expose, so the explicit palette brand accent is
-  used. ContentDialog uses the WinUI 3 `SolidBackgroundFillColorBase` /
+  used. `InfoBarHorizontal(true)` lays title and message inline when the
+  available width reaches the responsive breakpoint (480 comfortable / 420
+  compact) and falls back to the stacked column at narrow widths while
+  preserving icon/dismiss overlay alignment and wrapping height; explicit
+  widths, `InfoBarController.SetWidth` and `Refresh` recompute the mode, and
+  `InfoBarAction` hosts custom action content with action-before-dismiss Tab
+  order. ContentDialog uses the WinUI 3 `SolidBackgroundFillColorBase` /
   `LayerFillColorAlt` layers and a 24px padded command space with equal-width
   stretched Primary (left) and Secondary (right) buttons; transition animations
   and Mica/Acrylic backdrop materials are not available in the public style
