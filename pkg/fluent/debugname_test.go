@@ -109,6 +109,10 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		fluent.DropdownItem{Label: "One"},
 		fluent.DropdownItem{Label: "Two"},
 	)))
+	add("combobox", kit.Combobox(col, fluent.ComboboxItems(
+		fluent.ComboboxItem{Label: "One"},
+		fluent.ComboboxItem{Label: "Two"},
+	)))
 
 	wantRoots := map[string]string{
 		"text":            "fluent.text",
@@ -159,6 +163,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"compoundbutton":  "fluent.compoundbutton",
 		"hyperlinkbutton": "fluent.hyperlinkbutton",
 		"dropdown":        "fluent.dropdown",
+		"combobox":        "fluent.combobox",
 	}
 	for key, el := range roots {
 		if el == nil || !el.Valid() {
@@ -218,6 +223,7 @@ func TestFluentComponentsHaveStableDebugNames(t *testing.T) {
 		"fluent.hyperlinkbutton", "fluent.hyperlinkbutton.label", "fluent.hyperlinkbutton.focusring.outer",
 		"fluent.dropdown", "fluent.dropdown.content", "fluent.dropdown.label",
 		"fluent.dropdown.chevron", "fluent.dropdown.focusring.outer",
+		"fluent.combobox", "fluent.combobox.underline", "fluent.combobox.chevron",
 	)
 
 	// The same tree committed again keeps identical debug names.

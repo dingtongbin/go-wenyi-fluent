@@ -53,6 +53,7 @@ func (o debugNameOption) applySplitButton(p *SplitButtonProps)         { p.Debug
 func (o debugNameOption) applyCompoundButton(p *CompoundButtonProps)   { p.DebugName = string(o) }
 func (o debugNameOption) applyHyperlinkButton(p *HyperlinkButtonProps) { p.DebugName = string(o) }
 func (o debugNameOption) applyDropdown(p *DropdownProps)               { p.DebugName = string(o) }
+func (o debugNameOption) applyCombobox(p *ComboboxProps)               { p.DebugName = string(o) }
 
 var (
 	_ ButtonOption          = debugNameOption("")
@@ -100,6 +101,7 @@ var (
 	_ CompoundButtonOption  = debugNameOption("")
 	_ HyperlinkButtonOption = debugNameOption("")
 	_ DropdownOption        = debugNameOption("")
+	_ ComboboxOption        = debugNameOption("")
 )
 
 // DebugName overrides the deterministic debug name of a Fluent component's

@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 45 namespaced scene-factory
+  UI and icon fonts into that App and registers the 46 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -436,6 +436,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.CompoundButton(parent, label, secondary, opts...)` | `fluent.compoundbutton` | `CompoundButtonProps` |
 | `k.HyperlinkButton(parent, label, opts...)` | `fluent.hyperlinkbutton` | `HyperlinkButtonProps` |
 | `k.Dropdown(parent, opts...)` | `fluent.dropdown` | `DropdownProps` |
+| `k.Combobox(parent, opts...)` | `fluent.combobox` | `ComboboxProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
@@ -545,6 +546,30 @@ interfaces):
   by Escape, Tab, trigger toggle, selection or outside click; focus returns to
   the trigger on Escape/selection/controller close (outside click leaves focus
   on the clicked control).
+- Combobox: `ComboboxItems(items ...ComboboxItem)` (`ComboboxItem` is an alias
+  of `DropdownItem`), `ComboboxSelected(index)` (zero-based; -1 none;
+  `Kit.Combobox` defaults to -1, registry zero props selects the first option
+  when items exist), `ComboboxPlaceholder(text)` (default "Type or select"),
+  `ComboboxLabel(label)` (accessible input/list name default "Combobox"),
+  `ComboboxFreeText(bool)` (default false = selection-only; true allows
+  arbitrary committed text), `ComboboxFilter(func(item ComboboxItem, query
+  string) bool)` (default case-insensitive label contains), `ComboboxEmptyText(
+  text)` (default "No results"), `OnTextChange(func(string))` (every edit),
+  `OnComboboxSelect(func(index int))` (option chosen), `OnComboboxCommit(
+  func(value string, index int))` (committed value changed), `ComboboxControl(
+  func(*ComboboxController))` (`Text`, `SetText`, `Value`, `SetValue`,
+  `Selected`, `SetSelected`, `Count`, `Open`, `SetOpen`, `Close`), plus shared
+  `Size`, `Width`/`MinWidth`/`MaxWidth`/`Height`, `Grow()`, `Disabled()`,
+  `Invalid()`, `Loading(bool)` (trailing loading arc + "Loading…" popup row),
+  `DebugName(name)` and compact density support. Typing filters the option
+  popup (rebuilt while open); Up/Down move the highlighted option skipping
+  disabled rows; Enter selects the active option or commits exact/free text;
+  Escape closes and reverts uncommitted text; Tab commits or reverts then moves
+  focus to the next control; outside click closes and reverts/commits;
+  selection fills the input and restores input focus. The input uses the
+  TextInput role with Expanded/Disabled flags and the popup uses List/ListItem
+  roles (wenyi has no dedicated combobox role); empty and loading rows use
+  Status role; invalid uses PaletteRedBorder2 + validation icon.
 - Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
   `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
   `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
@@ -995,6 +1020,15 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   Options support disabled/icon/description content and ListItem a11y flags;
   the trigger is a Button with Expanded/Disabled flags and ValueNow. No theme
   or ambient state is added; the 23-definition runtime table is unchanged.
+- Combobox (`Kit.Combobox` / `fluent.combobox`) uses the same documented
+  public absolute-layout popup fallback as Dropdown (`dingtongbin/wenyi#55`):
+  the native Input stays focused while the scene-root absolute List popup is
+  rebuilt on filter changes and clamped/flipped inside the work area with a
+  height-limited scrolling list. Selection-only vs free-text policies,
+  case-insensitive default/custom filtering, empty/loading/disabled/invalid
+  states, keyboard/outside-click handling and ListItem a11y roles are covered
+  by headless tests. No theme or ambient state is added; the 23-definition
+  runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1233,14 +1267,14 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 45 scene-factory components (including
-  `fluent.dropdown`, `fluent.togglebutton`, `fluent.menubutton`,
-  `fluent.splitbutton`, `fluent.compoundbutton`, `fluent.hyperlinkbutton`,
-  `fluent.pagination`, `fluent.expander`, `fluent.accordion`,
-  `fluent.skeleton`, `fluent.avatar`, `fluent.presence`, `fluent.persona`,
-  `fluent.tag`, `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`,
-  `fluent.icon`, `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and
-  `fluent.mediaview`)
+- registry creation for all 46 scene-factory components (including
+  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
+  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
+  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
+  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
+  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
+  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
+  `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1307,6 +1341,13 @@ The test suite runs headless with the software renderer and covers:
   states, controlled mode and controller methods, popup horizontal clamping,
   upward flip near the bottom, long-list height limiting/scroll and registry
   props/rejection;
+- Combobox (`combobox_test.go`): case-insensitive typing filter and popup
+  rebuild, arrow highlight navigation, Enter selection filling the input,
+  selected checkmark/a11y ListItem/Selected flags, empty/loading/disabled/
+  invalid/custom-filter states, selection-only Escape/Tab/outside-click
+  revert and focus restoration/Tab focus move, free-text Enter/Tab/controller
+  commits and exact-option selection, controller methods, compact heights and
+  registry props/rejection;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

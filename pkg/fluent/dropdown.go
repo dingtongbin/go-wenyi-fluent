@@ -938,12 +938,29 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 		if popup != nil && popup.Valid() {
 			if fromCallback {
 				// Destroying an ancestor of the dispatching popup option from
-				// its own callback is rejected as reentrant; hide it now and
-				// destroy it safely before the next open.
+				// its own callback is rejected as reentrant; hide the popup
+				// and its focusable rows now and destroy it safely before the
+				// next open.
 				_ = popup.SetVisible(false)
+				if popupList != nil && popupList.Valid() {
+					_ = popupList.SetVisible(false)
+				}
+				for _, opt := range popupOptions {
+					if opt != nil && opt.Valid() {
+						_ = opt.SetVisible(false)
+					}
+				}
 				stalePopups = append(stalePopups, popup)
 			} else if err := popup.Destroy(); err != nil {
 				_ = popup.SetVisible(false)
+				if popupList != nil && popupList.Valid() {
+					_ = popupList.SetVisible(false)
+				}
+				for _, opt := range popupOptions {
+					if opt != nil && opt.Valid() {
+						_ = opt.SetVisible(false)
+					}
+				}
 				stalePopups = append(stalePopups, popup)
 			}
 		}
