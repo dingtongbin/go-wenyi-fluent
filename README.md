@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 52 namespaced scene-factory
+  UI and icon fonts into that App and registers the 53 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -476,6 +476,7 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Tooltip(parent, text, opts...)` | `fluent.tooltip` | `TooltipProps` |
 | `k.Term(parent, opts...)` | `fluent.term` | `TermProps` |
 | `k.ContextMenu(parent, opts...)` | `fluent.contextmenu` | `ContextMenuProps` |
+| `k.Menu(parent, opts...)` | `fluent.menu` | `MenuProps` |
 | `k.View3D(parent, opts...)` | `fluent.view3d` | `View3DProps` |
 | `k.MediaView(parent, opts...)` | `fluent.mediaview` | `MediaViewProps` |
 
@@ -934,6 +935,29 @@ interfaces):
   int64))` and `ContextMenuOnDismissed(func())`. The typed wrapper exposes
   `Element`, `OpenAt(x, y)`, `Close`, `Dismiss`, `AttachTo(target)`, `Open`,
   `ItemCount`, `SelectedIndex`, `SetItems` and `SetItemHeight`.
+- Menu (`Kit.Menu` returns `*fluent.Menu`): `MenuItem{ID, Label, A11yName,
+  Icon, Accelerator, Disabled, Separator, Checkable, Checked, Radio, Submenu}`
+  with `MenuItems(items...)`, `MenuLabel(label)` (accessible root Menu name
+  default "Menu"), `MenuOnItemActivated(func(path []int))` (index path from the
+  root including separators; submenu indexes append per level),
+  `MenuOnDismissed(func())` (Escape/Tab/outside click; item activation does not
+  emit it), `MenuOnOpenChange(func(bool))`, `MenuAnchor(el)` (default focus
+  return/outside-click anchor), shared `SizeSmall`/`SizeMedium`/`SizeLarge`,
+  `Width`/`MinWidth`/`MaxWidth` (popup width; Width applies to the root popup),
+  `ItemHeight(px)`, `Background`, `Border(width, color)`, `Radius`, `TextColor`
+  (explicit local values; defaults Background1, Stroke2, 1px border, radius 4,
+  padding 4, Foreground1, MenuMetrics heights 24/32/40 comfortable and
+  24/28/32 compact), `DebugName(name)`, plus `MenuProps` for the registry.
+  The typed wrapper exposes `Element`, `OpenAt(x, y)`, `OpenBelow(anchor)`,
+  `Close`, `Dismiss`, `Open`, `SetItems`, `Items`, `ItemCount`, `ItemAt(path)`
+  and `ActivePath`. Rows support leading icons, checkable toggles (a `Checked`
+  item is automatically checkable), radio groups with sibling exclusivity,
+  disabled and separator rows, right-aligned display accelerators and nested
+  `Submenu` slices; keyboard Up/Down/Home/End/Right/Left/Enter/Space/Escape/Tab
+  and typeahead work across nested panels, pointer hover/click opens submenus,
+  disabled rows never activate, and the scene-root absolute popup fallback
+  (`dingtongbin/wenyi#55`) clamps/flips root and submenu placement inside the
+  viewport with height-limited scrolling and focus restoration.
 - FileListView: `FileListOnContextMenu(func(index int, x, y float32))` fires
   once on a right-button pointer-down on a row in both table and tree modes,
   after updating selection, with scene-space x/y suitable for
@@ -1196,6 +1220,13 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   PeoplePicker adapter that renders deterministic initials avatars on chips
   and suggestions. No theme or ambient state is added; the 23-definition
   runtime table is unchanged.
+- Menu (`Kit.Menu` / `fluent.menu`) is a generic popup menu with icons,
+  display accelerators, separators, disabled rows, checkable/radio states and
+  nested submenus, using the same documented scene-root absolute popup fallback
+  as the other popup controls (`dingtongbin/wenyi#55`) with viewport clamping/
+  flipping for root and submenu panels, keyboard/typeahead navigation, focus
+  restoration and Menu/MenuItem accessibility roles. No theme or ambient state
+  is added; the 23-definition runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1434,16 +1465,16 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 52 scene-factory components (including
-  `fluent.tagpicker`, `fluent.peoplepicker`, `fluent.colorpicker`,
-  `fluent.timepicker`, `fluent.calendar`, `fluent.datepicker`,
-  `fluent.combobox`, `fluent.dropdown`, `fluent.togglebutton`,
-  `fluent.menubutton`, `fluent.splitbutton`, `fluent.compoundbutton`,
-  `fluent.hyperlinkbutton`, `fluent.pagination`, `fluent.expander`,
-  `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`, `fluent.presence`,
-  `fluent.persona`, `fluent.tag`, `fluent.rating`, `fluent.numberbox`,
-  `fluent.searchbox`, `fluent.icon`, `fluent.term`, `fluent.contextmenu`,
-  `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 53 scene-factory components (including
+  `fluent.menu`, `fluent.tagpicker`, `fluent.peoplepicker`,
+  `fluent.colorpicker`, `fluent.timepicker`, `fluent.calendar`,
+  `fluent.datepicker`, `fluent.combobox`, `fluent.dropdown`,
+  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
+  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
+  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
+  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
+  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
+  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1556,6 +1587,15 @@ The test suite runs headless with the software renderer and covers:
   async Loading/empty/SetItems/SetQuery controller flows, custom filter hook,
   PeoplePicker initials-avatar chips/suggestions and no custom tokens by
   default, compact chip/row sizing and registry props/rejection;
+- Menu (`menu_test.go`): item icons/accelerators/checkmarks/radio indicators/
+  separators/disabled rows, Menu/MenuItem roles and Checked/Disabled/Expanded/
+  Focusable flags, arrow/Home/End/typeahead navigation skipping disabled and
+  separator rows, Enter toggle/radio sibling exclusivity and activation paths,
+  focus restoration on activation/Escape/Close/Dismiss, outside-click dismissal,
+  nested submenu keyboard Right/Left/Escape and pointer hover/click activation,
+  screen-boundary root flip and submenu left flip/clamping, compact MenuMetrics
+  heights/padding/separator, explicit width/height/colors overrides, OpenAt
+  clamping, SetItems/Items/ItemAt deep copies and registry value/pointer props;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom

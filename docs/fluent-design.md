@@ -471,6 +471,7 @@ Design metrics.
 | `ListView` | native `List` | Kit density ramp 28/32/36px fixed row heights (medium 32 centered on WinUI 3 compact `ListViewItemMinHeight` 32; default WinUI 3 is 40), Body1 `Foreground1` row text style from explicit palette/fonts, `Background1` surface, 240px default viewport height, full-width (`width:100%`) or explicit `Width`, `Grow` flex fill, `Padding`/`Background`/`Border`/`Radius` options; `Items`, `SelectItem`, `OnSelect`, `ItemHeight` options and public `AppendItem`/`RemoveItem`/`ClearItems`/`SetItemText`/`Select`/`SelectedIndex`/`ScrollTo` on the returned List; host hover/pressed fills use `SubtleBackgroundHover`/`SubtleBackgroundPressed` and a bordered list swaps its border to `StrokeFocus2` on focus without shifting layout; row rendering/virtualization stays in native List |
 | `Term` | native `Term` (type 27) | Explicit local terminal component: default 80x24 grid at 8x16 cells, 14px font using the Kit's loaded regular font when available (`TermFont` overrides with an explicit handle), host size derived from columns*cellWidth x rows*cellHeight unless `Width`/`Height` are set, options for scrollback limit, auto-fit, reflow, scrollbar visibility, OSC 52 clipboard, selection mode, explicit local background/foreground/cursor/cursor-text/selection/search/link/link-hover/link-hover-background/scrollbar-thumb colors, explicit palette entries 0..255, and coarse output/title/bell/clipboard/resize/link/search callbacks. Colors are component-local options only (zero keeps native defaults); they are not derived from the Kit `Palette` and no theme is added. Parsing, grid, scrollback, selection, search, input encoding, rendering and accessibility stay in native Term; `Kit.Term` returns the public `*wenyi.Element` so all Term action/query helpers are available. Registered as scene factory `fluent.term` |
 | `ContextMenu` | native `ContextMenu` (type 28) | Plain popup menu over native placement clamping, pointer/keyboard navigation, dismissal and accessibility. Default local style: 4px padding, `Background1` surface, 1px `Stroke2` border, 4px radius, Body1 `Foreground1` text, 32px rows; `Background`/`Border`/`Radius`/`TextColor`/`ItemHeight` override explicit local values. Rows come from `ContextMenuItem` values through the native data-provider contract (disabled/separator flags, per-item accessibility name/height); activation/dismissal callbacks map native events. Registered as scene factory `fluent.contextmenu` |
+| `Menu` | scene-root absolute popup panels of native `Button` rows | Generic Fluent popup menu using the documented public absolute-layout fallback until wenyi exposes a generic overlay primitive (`dingtongbin/wenyi#55`): hidden placeholder root, scene-root absolute root/submenu panels with ZIndex 1000+, viewport clamping/flipping (root flips above a bottom anchor, submenus flip left of the parent item), height-limited clipped scrolling, icons, display accelerators, separators, disabled rows, checkable toggles and radio groups with sibling exclusivity, nested submenu slices opened by Right/Enter or pointer hover/click, typeahead and Up/Down/Home/End/Left/Right/Enter/Space/Escape/Tab keyboard handling, outside-click dismissal, focus restoration and Menu/MenuItem roles with Checked/Disabled/Expanded/Focusable flags; `MenuMetrics` sizes 24/32/40 comfortable and 24/28/32 compact; registered as scene factory `fluent.menu` |
 | `View3D` | native `View3D` (type 26) | Explicit local 3D viewport: default 320×240 host (Width/Height/MinWidth/MinHeight/Grow/Padding options), `View3DCamera` (default `wenyi.DefaultCamera()`), `View3DClearColor` or shared `Background`, `View3DMSAA` (native 1/4, default 4), `View3DDepth` (default enabled), `View3DPicking` (default enabled), `View3DRenderScale` (native default 1), `View3DContinuous` (default off) and `OnView3DCameraChanged`/`OnView3DTransformChanged`/`OnView3DPicked` callbacks. `Kit.View3D` returns a typed `*View3D` wrapper forwarding camera/color/MSAA/depth/picking/render-scale/continuous properties, instance add/remove/clear/count/transform helpers, pick/query helpers (`PickAt`, `PickInstanceAt`, `QueryCamera`, `ViewBounds`, `View3DCaps`), subscriptions and public-API resource helpers (`NewMesh`, `NewMaterial`, `NewInstance`, `AddMeshInstance`). No palette/theme derivation; registered as scene factory `fluent.view3d` |
 | `MediaView` | native `MediaView` (type 29) | Explicit local audio/video player: default 320×200 host with shared geometry options, `MediaSource`, `MediaControlsVisible` (default on), `MediaAutoplay`, `MediaLoop`, `MediaVolume`, `MediaMuted`, `MediaPlaybackRate`, `MediaAudioOnly`, explicit local `MediaBackgroundColor`/`MediaControlColor`/`MediaTrackColor`/`MediaAccentColor`/`MediaControlHeight` (zero keeps native defaults, never derived from `Palette`), and state/metadata/position/ended/error/buffering/backend-unavailable callbacks. `Kit.MediaView` returns a typed `*MediaView` wrapper with properties, play/pause/stop/toggle/seek/seek-relative/volume/mute/reload actions, property/query/backend helpers and subscription methods. Playback is delegated by libwenyi to an optional external media core; missing cores leave a valid component in `MediaStateError` with structured errors. Registered as scene factory `fluent.mediaview` |
 
@@ -764,7 +765,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (52 definitions); the separate
+    factory registry includes `fluent.term` (53 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -958,7 +959,16 @@ duplicate/max-count enforcement, chip pointer/keyboard removal and input
 Backspace last-token removal, Escape/Tab/outside dismissal, disabled/invalid
 states, async loading/empty/SetItems/SetQuery controller flows, custom filter
 hook, PeoplePicker avatar suggestions and default no-custom policy, compact
-sizing and registry props/rejection.
+sizing and registry props/rejection. `menu_test.go` verifies Menu item icons/
+accelerators/checkmarks/radio indicators/separators/disabled rows, Menu/
+MenuItem roles and Checked/Disabled/Expanded/Focusable flags, arrow/Home/End/
+typeahead navigation skipping disabled and separator rows, Enter toggle/radio
+sibling exclusivity and activation paths, focus restoration on activation/
+Escape/Close/Dismiss, outside-click dismissal, nested submenu keyboard Right/
+Left/Escape and pointer hover/click activation, screen-boundary root flip and
+submenu left flip/clamping, compact MenuMetrics heights/padding/separator,
+explicit width/height/colors overrides, OpenAt clamping, SetItems/Items/ItemAt
+deep copies and registry value/pointer props.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and
@@ -1063,6 +1073,7 @@ are derived from the explicit `Kit` namespace and each component's props/options
   | `FileListView` | `.canvas` |
   | `Term` | (none; the native Term node owns its internal canvas) |
   | `ContextMenu` | (none; the native popup node owns its item rows) |
+  | `Menu` | `.popup`, `.list`, `.item[i]`, `.item[i].content`, `.item[i].icon`/`.check`/`.radio`/`.spacer`, `.item[i].label`, `.item[i].accelerator`, `.item[i].chevron`/`.chevron-spacer`, `.separator[i]`, `.separator[i].line`; submenu panels use `.submenu[path]` (for example `.submenu[0]`, `.submenu[0.1]`) with the same child suffixes |
   | `View3D` | (none; the native View3D node owns its viewport child) |
   | `MediaView` | (none; the native MediaView node owns its internal canvas) |
 

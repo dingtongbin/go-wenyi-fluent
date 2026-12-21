@@ -34,6 +34,7 @@ type Metrics struct {
 	Tooltip  TooltipMetrics
 	Divider  DividerMetrics
 	ListView ListViewMetrics
+	Menu     MenuMetrics
 }
 
 // SizeSpec is one step of a shared control size ramp. Height, paddings and
@@ -512,6 +513,44 @@ func (m ListViewMetrics) For(size Size) ListViewSize {
 	}
 }
 
+// MenuSize is the resolved geometry and typography of one Menu item row.
+type MenuSize struct {
+	ItemHeight float32
+	PaddingH   float32
+	IconSize   float32
+	IconGap    float32
+	Role       TextRole
+}
+
+// MenuMetrics defines the generic Menu popup surface and item row geometry.
+type MenuMetrics struct {
+	Small              MenuSize
+	Medium             MenuSize
+	Large              MenuSize
+	PopupPadding       float32
+	BorderWidth        float32
+	Radius             float32
+	MinWidth           float32
+	MaxWidth           float32
+	SeparatorHeight    float32
+	SeparatorInset     float32
+	SubmenuChevronSize float32
+	SubmenuGap         float32
+	Elevation          int
+}
+
+// For returns the Menu item geometry for a normalized Size.
+func (m MenuMetrics) For(size Size) MenuSize {
+	switch normalizeSize(size) {
+	case SizeSmall:
+		return m.Small
+	case SizeLarge:
+		return m.Large
+	default:
+		return m.Medium
+	}
+}
+
 // WinUIMetrics returns the official WinUI 3 / Fluent 2 metric set used by
 // WinUIDesign. Values come from @fluentui/tokens and the Fluent UI React v9
 // component style sources documented in docs/fluent-design.md.
@@ -794,6 +833,22 @@ func WinUIMetrics() Metrics {
 			Medium:        ListViewSize{ItemHeight: listViewItemHeightMedium, Role: Body1},
 			Large:         ListViewSize{ItemHeight: listViewItemHeightLarge, Role: Body1},
 			DefaultHeight: listViewDefaultHeight,
+		},
+
+		Menu: MenuMetrics{
+			Small:              MenuSize{ItemHeight: 24, PaddingH: 8, IconSize: 14, IconGap: 8, Role: Caption1},
+			Medium:             MenuSize{ItemHeight: 32, PaddingH: 10, IconSize: 16, IconGap: 8, Role: Body1},
+			Large:              MenuSize{ItemHeight: 40, PaddingH: 12, IconSize: 20, IconGap: 8, Role: Body2},
+			PopupPadding:       4,
+			BorderWidth:        StrokeThin,
+			Radius:             RadiusMedium,
+			MinWidth:           120,
+			MaxWidth:           400,
+			SeparatorHeight:    9,
+			SeparatorInset:     8,
+			SubmenuChevronSize: 12,
+			SubmenuGap:         2,
+			Elevation:          ShadowLevel8,
 		},
 	}
 }
