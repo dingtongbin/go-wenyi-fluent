@@ -96,6 +96,17 @@ func TestRegistryAcceptsPropsValuesPointersAndNil(t *testing.T) {
 	create("fluent.expander", fluent.ExpanderProps{Header: "Section"})
 	create("fluent.accordion", fluent.AccordionProps{Items: []fluent.AccordionItem{{Header: "One"}}})
 	create("fluent.pagination", fluent.PaginationProps{PageCount: 5, Current: 1})
+	create("fluent.togglebutton", fluent.ToggleButtonProps{Label: "Toggle", Checked: true})
+	create("fluent.menubutton", fluent.MenuButtonProps{
+		Label: "Menu",
+		Items: []fluent.ContextMenuItem{{Label: "Open"}},
+	})
+	create("fluent.splitbutton", fluent.SplitButtonProps{
+		Label: "Split",
+		Items: []fluent.ContextMenuItem{{Label: "Save"}},
+	})
+	create("fluent.compoundbutton", fluent.CompoundButtonProps{Label: "Primary", Secondary: "Secondary"})
+	create("fluent.hyperlinkbutton", fluent.HyperlinkButtonProps{Label: "Link"})
 
 	// Nil options are accepted for every registered component.
 	for _, name := range app.ComponentNames() {

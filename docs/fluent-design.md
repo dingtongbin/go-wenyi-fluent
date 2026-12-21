@@ -429,6 +429,11 @@ Design metrics.
 | `Icon` | native `Text` | Standalone icon primitive over the explicit Design `IconSet`: sizes 16/20/24 from `Metrics.Icon` or explicit `IconSize`, semantic color roles resolved from the palette (inherit/primary/secondary/tertiary/disabled/brand/danger/success/warning/on-brand/inverted/link) or explicit `IconColor`, disabled ForegroundDisabled ink + a11y disabled flag, regular/filled glyph variants with regular fallback for names without a distinct filled form, deterministic Unicode fallback when no icon font loads, `IconMirror` horizontal RTL reflection around the icon box without layout change, decorative icons hidden from the accessibility tree by default, and `IconLabel`/`IconDescription` semantic Image-role metadata; registered as scene factory `fluent.icon` |
 | `Text` | native `Text` | Role font size/line height/weight from `Typography`, Foreground1 default, wrap and align options; vertical-container text uses width:100% so painting wraps; optional `TextSelectable(bool)` enables native read-only selection/copy mode with framework default Copy/Select All menu (plain Text remains non-selectable) |
 | `Button`, `IconButton` | native `Button` | Shared `ButtonRecipe`: heights 24/32/40, min widths 64/96/96, paddings 3/8, 5/12, 8/16, radius 4, 1px border, roles Caption1 / Body1Strong / Subtitle2, icon sizes 16/20/24, icon gaps 4/6/6; primary/secondary/subtle/outline/transparent state recipes; icon+label content composes an icon-font glyph and label node inside the native Button at the recipe leading padding (explicit style gap is authoritative and zero); focus keeps the resting border width and adds the WinUI 3 2px+1px double focus ring overlay |
+| `ToggleButton` | native `Button` + composed content | Shared `ButtonRecipe` appearance/size states with checked solid brand fill (darker pressed-brand fill for primary appearance) and tinted-brand indeterminate fill, optional three-state cycling, controller, checked/indeterminate change callbacks, leading icon or loading arc, focus ring, compact density, Button role with Checked flag and ValueNow 1/0.5/0; registered as scene factory `fluent.togglebutton` |
+| `MenuButton` | native `Button` + trailing chevron + anchored `ContextMenu` | Shared button recipe/state styles, optional leading icon or loading arc, trailing chevron, ContextMenu-backed items opened by pointer/Enter/Space/Down and dismissed by Escape or item activation, Expanded/Disabled a11y flags, focus ring, compact density; registered as scene factory `fluent.menubutton` |
+| `SplitButton` | Row + action `Button` + dropdown `Button` + anchored `ContextMenu` | Action button joined to a square chevron dropdown button with 1px gap and split corner radii, shared appearance/size/height, primary action OnClick, ContextMenu items opened by chevron pointer/Enter/Space/Down and dismissed by Escape/activation, Group/Button a11y names and Expanded/Disabled flags, loading/compact support; registered as scene factory `fluent.splitbutton` |
+| `CompoundButton` | native `Button` + stacked Text column | Left-aligned leading icon/loading arc plus primary label and Caption1 secondary line (secondary becomes a11y description), shared button appearance/size states, heights 48/56/64 comfortable and 48/52/56 compact, focus ring, disabled/loading states; registered as scene factory `fluent.compoundbutton` |
+| `HyperlinkButton` | native `Button` | Transparent fill/stroke with palette ForegroundLink/Hover/Pressed and ForegroundDisabled colors, optional leading icon/loading arc, content-fit width, focus ring and compact density; registered as scene factory `fluent.hyperlinkbutton` |
 | `Expander` | Column + native Button header + lazy body | Header 48px (compact 40px) with leading icon/extra content, rotating 180° chevron, Enter/Space/Left/Right activation, focus ring, lazy body rebuild/destroy, disabled/controlled/uncontrolled state, Expanded/Disabled a11y flags; registered as scene factory `fluent.expander` |
 | `Accordion` | Column of Expanders | Single or multiple expanded modes, controlled/uncontrolled requests, disabled items, controllers, item a11y; registered as scene factory `fluent.accordion` |
 | `Pagination` | Row + native Button page/nav slots + native ContextMenu page-size selector | Page count/current page/sibling count with deterministic ellipsis ranges (first/last always shown), first/previous/next/last nav buttons disabled at boundaries, compact small sizing, disabled state, in-place slot reconciliation preserving focus order, WinUI focus rings and keyboard Tab/Enter/Space activation, selected/disabled/hidden a11y flags and group label, optional page-size ContextMenu selector resetting to page 1, explicit Width trimming first/last and sibling pages, controller API; registered as scene factory `fluent.pagination` |
@@ -752,7 +757,7 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
     load one and pass its handle with `TermFont`. All parsing, rendering,
     scrollback, selection, search, input encoding and accessibility stay in
     native Term; the kit only maps options and forwards callbacks. The scene
-    factory registry includes `fluent.term` (39 definitions); the separate
+    factory registry includes `fluent.term` (44 definitions); the separate
     runtime definition table (`InstallRuntime`) remains the existing 23
     definitions.
 21. **View3D uses explicit local viewport options, not palette/theme colors.**
@@ -896,7 +901,15 @@ last/page navigation emitting one change per action, boundary disabling and
 selected/disabled/hidden a11y flags, keyboard focus/Tab/Enter/Space
 activation, page-size selector ContextMenu keyboard activation/reset/Escape,
 controller methods, disabled/compact/narrow-width trimming, registry props
-and debug names.
+and debug names. `button_variants_test.go` verifies ToggleButton checked/
+indeterminate/three-state states, primary/secondary colors, controller,
+callbacks, Checked flag/ValueNow a11y and keyboard/focus; MenuButton and
+SplitButton anchored ContextMenu opening via pointer/Enter/Down, Escape
+dismissal, item activation, Expanded flags, SplitButton part geometry/labels
+and disabled blocking; CompoundButton stacked layout/description a11y/colors
+and keyboard; HyperlinkButton link rest/hover/pressed/disabled colors,
+transparent fill, keyboard/focus and disabled state; plus compact heights,
+loading arcs, focus ring and registry props/rejection for all five variants.
 
 `term_test.go` verifies the Term scene component (type 27) and `fluent.term`
 registry factory: default creation and tree kind, ANSI output/rows, SGR and

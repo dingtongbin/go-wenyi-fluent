@@ -55,7 +55,7 @@ func (o contextMenuItemsOption) applyContextMenu(p *ContextMenuProps) {
 }
 
 // ContextMenuItems seeds the menu rows. The slice is copied.
-func ContextMenuItems(items ...ContextMenuItem) ContextMenuOption {
+func ContextMenuItems(items ...ContextMenuItem) contextMenuItemsOption {
 	return contextMenuItemsOption(append([]ContextMenuItem(nil), items...))
 }
 
@@ -67,7 +67,7 @@ func (o contextMenuActivateOption) applyContextMenu(p *ContextMenuProps) {
 
 // ContextMenuOnItemActivated registers the activated row callback. The index
 // is the zero-based row index including separators and disabled rows.
-func ContextMenuOnItemActivated(fn func(index int64)) ContextMenuOption {
+func ContextMenuOnItemActivated(fn func(index int64)) contextMenuActivateOption {
 	return contextMenuActivateOption{fn: fn}
 }
 
@@ -79,7 +79,7 @@ func (o contextMenuDismissedOption) applyContextMenu(p *ContextMenuProps) {
 
 // ContextMenuOnDismissed registers the dismissal callback (Escape or outside
 // click). Activating an item closes the menu without invoking this callback.
-func ContextMenuOnDismissed(fn func()) ContextMenuOption {
+func ContextMenuOnDismissed(fn func()) contextMenuDismissedOption {
 	return contextMenuDismissedOption{fn: fn}
 }
 

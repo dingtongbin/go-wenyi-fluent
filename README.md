@@ -190,7 +190,7 @@ func main() {
   `WithFontDir(string)` options; `Name()`, `Namespace()`, `Palette()`,
   `IsDark()`, `Design()`.
 - `Install(app *wenyi.App) error` — loads configured Segoe UI Variable / Segoe
-  UI and icon fonts into that App and registers the 39 namespaced scene-factory
+  UI and icon fonts into that App and registers the 44 namespaced scene-factory
   component definitions through `app.RegisterComponent`; fails before registering
   anything if a component name already exists. `app.Use(kit)` wraps this with
   per-App duplicate kit checks and rollback.
@@ -430,6 +430,11 @@ struct (value or pointer) through `App.CreateComponent`.
 | `k.Icon(parent, icon, opts...)` | `fluent.icon` | `IconProps` |
 | `k.Text(parent, text, opts...)` | `fluent.text` | `TextProps` |
 | `k.Button(parent, label, opts...)`, `k.IconButton(parent, icon, opts...)` | `fluent.button` | `ButtonProps` |
+| `k.ToggleButton(parent, label, opts...)` | `fluent.togglebutton` | `ToggleButtonProps` |
+| `k.MenuButton(parent, label, opts...)` | `fluent.menubutton` | `MenuButtonProps` |
+| `k.SplitButton(parent, label, opts...)` | `fluent.splitbutton` | `SplitButtonProps` |
+| `k.CompoundButton(parent, label, secondary, opts...)` | `fluent.compoundbutton` | `CompoundButtonProps` |
+| `k.HyperlinkButton(parent, label, opts...)` | `fluent.hyperlinkbutton` | `HyperlinkButtonProps` |
 | `k.TextBox(parent, value, opts...)` | `fluent.textbox` | `TextBoxProps` |
 | `k.SearchBox(parent, value, opts...)` | `fluent.searchbox` | `SearchBoxProps` |
 | `k.NumberBox(parent, value, opts...)` | `fluent.numberbox` | `NumberBoxProps` |
@@ -481,6 +486,42 @@ interfaces):
   `ButtonOutline`, `ButtonTransparent`, `AlignStart()` (left-align a plain
   label or composed icon+label content for navigation/list rows),
   `OnClick(func(*wenyi.Element))`.
+- Button variants: all five share `ButtonAppearance` (`ButtonPrimary` etc. on
+  Toggle/Menu/Split/Compound), `SizeSmall`/`SizeMedium`/`SizeLarge`,
+  `Icon(name)`, `Width`/`MinWidth`/`MaxWidth`/`Height`, `Grow()`, `Disabled()`,
+  `Loading(bool)` (blocks activation, disables the control and replaces the
+  leading icon with a loading arc), `OnClick(func(*wenyi.Element))` and
+  `DebugName(name)` with compact density support.
+  - ToggleButton: `Checked(bool)`, `Indeterminate()`,
+    `ToggleButtonThreeState()` (unchecked → checked → indeterminate),
+    `OnChange(func(bool))`, `OnToggleStateChange(func(checked, indeterminate
+    bool))`, `ToggleButtonControl(func(*ToggleButtonController))` (`Checked`,
+    `Indeterminate`, `SetChecked`, `SetIndeterminate`, `SetState`, `Toggle`).
+    Unchecked uses the chosen appearance; checked uses the solid brand fill
+    (a darker pressed brand fill for primary appearance); indeterminate uses
+    the tinted brand recipe; accessibility exposes Button role, Checked flag
+    for checked state and ValueNow 1/0.5/0.
+  - MenuButton: `ContextMenuItems(items...)`,
+    `ContextMenuOnItemActivated(func(index int64))`, `ContextMenuOnDismissed(
+    func())`; trailing chevron opens an anchored ContextMenu by pointer,
+    Enter/Space or Down key, closes on Escape or item activation, and toggles
+    the Expanded accessibility flag.
+  - SplitButton: `SplitButtonMenuLabel(label)` (default "More options") plus
+    the shared ContextMenu items/callbacks; the primary action button and
+    chevron dropdown button are joined with a 1px gap and split corner radii,
+    the action fires `OnClick` (receiving the split root), the chevron opens
+    the anchored menu by pointer, Enter/Space or Down, and Escape/item
+    activation close it; accessible names and Expanded/Disabled flags cover
+    both parts, and the root is a named Group.
+  - CompoundButton: positional `label`, `secondary` (or props fields) render
+    a left-aligned leading icon/loading arc and a stacked primary label +
+    Caption1 secondary line (secondary text becomes the a11y description);
+    default heights are 48/56/64 comfortable and 48/52/56 compact from the
+    shared button ramp + 24px.
+  - HyperlinkButton: transparent button using the palette link foreground
+    colors (ForegroundLink/Hover/Pressed, ForegroundDisabled when disabled),
+    optional leading icon/loading arc and focus ring; width fits content by
+    default.
 - Icon: `SizeSmall`/`SizeMedium`/`SizeLarge` (16/20/24px from
   `Design.Metrics.Icon`) or `IconSize(px)`, `IconRole(IconColorPrimary`,
   `IconColorSecondary`, `IconColorTertiary`, `IconColorDisabled`,
@@ -914,6 +955,13 @@ public wenyi C ABI. Known public-API limits are documented with exact causes in
   software tests cover the unavailable fallback and the test-only fixture core
   when available. `fluent.mediaview` is registered in the scene factory
   registry and the 23-definition runtime table is unchanged.
+- Button variants: `Kit.ToggleButton`, `Kit.MenuButton`, `Kit.SplitButton`,
+  `Kit.CompoundButton` and `Kit.HyperlinkButton` compose a native Button (or a
+  Row of two native Buttons for SplitButton) with the shared ButtonRecipe
+  geometry/state colors, icon+label or stacked label+secondary content,
+  WinUI double focus ring, disabled/loading states, compact density and
+  ContextMenu-backed anchored menus for MenuButton/SplitButton; the 23-definition
+  runtime table is unchanged.
 - Text wraps only when its style width is explicit; `Kit.Text` uses `width:
   100%` in vertical containers. Long native Tooltip copy may still not wrap.
   The gallery uses flat WinUI 3 Settings-style cards (`Background1`, 8px radius,
@@ -1152,11 +1200,13 @@ The test suite runs headless with the software renderer and covers:
 - kit defaults/options, duplicate and partial installation rejection, per-App
   registry isolation, `WithPalette` derivation and palette isolation between
   kits in one App;
-- registry creation for all 39 scene-factory components (including
-  `fluent.pagination`, `fluent.expander`, `fluent.accordion`, `fluent.skeleton`,
-  `fluent.avatar`, `fluent.presence`, `fluent.persona`, `fluent.tag`,
-  `fluent.rating`, `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`,
-  `fluent.term`, `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
+- registry creation for all 44 scene-factory components (including
+  `fluent.togglebutton`, `fluent.menubutton`, `fluent.splitbutton`,
+  `fluent.compoundbutton`, `fluent.hyperlinkbutton`, `fluent.pagination`,
+  `fluent.expander`, `fluent.accordion`, `fluent.skeleton`, `fluent.avatar`,
+  `fluent.presence`, `fluent.persona`, `fluent.tag`, `fluent.rating`,
+  `fluent.numberbox`, `fluent.searchbox`, `fluent.icon`, `fluent.term`,
+  `fluent.contextmenu`, `fluent.view3d` and `fluent.mediaview`)
   with nil/value/pointer options, rejection of unsupported options and unknown
   names, callbacks, and mixed composition with a second tiny kit in the same
   App;
@@ -1205,6 +1255,16 @@ The test suite runs headless with the software renderer and covers:
   activation, page-size selector menu keyboard activation/reset/Escape,
   controller methods, disabled/compact/narrow-width trimming, registry props
   and debug names;
+- Button variants (`button_variants_test.go`): ToggleButton checked/
+  indeterminate/three-state states, primary/secondary colors, controller,
+  callbacks, ValueNow/Checked a11y flags and keyboard/focus; MenuButton and
+  SplitButton anchored ContextMenu opening via pointer/Enter/Down, Escape
+  dismissal, item activation, Expanded flags, SplitButton part geometry and
+  labels, disabled blocking; CompoundButton stacked primary/secondary layout,
+  description a11y, primary/disabled colors and keyboard; HyperlinkButton
+  link rest/hover/pressed/disabled colors, transparent fill, keyboard/focus
+  and disabled state; compact heights, loading arcs, focus ring and registry
+  props/rejection for all five;
 - standalone Icon (`icon_test.go`): 16/20/24px Design ramp and explicit sizes,
   semantic color roles and explicit colors in light/dark palettes, disabled
   ink, regular/filled variants with deterministic fallback symbols, custom
