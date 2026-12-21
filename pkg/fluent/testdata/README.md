@@ -32,3 +32,9 @@ InfoBar severity brushes):
 - Values keep the XAML `#AARRGGBB` literal form so tests parse alpha-first
   directly. `winui_resources_internal_test.go` verifies every
   `WinUIResources` field for both palettes against this file.
+
+`golden/` holds the committed deterministic headless golden PNG baselines for
+`pkg/fluent/golden_test.go`. They are rendered with the software renderer at
+720×520, 1x scale, bundled vector icons and fixed Windows Segoe UI fonts. See
+`docs/golden-tests.md` for coverage, tolerance, skip conditions and refresh
+instructions. Failure artifacts are written to `golden/failures/` (gitignored).

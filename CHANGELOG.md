@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Deterministic golden screenshot suite (issue #71): added
+  `pkg/fluent/golden_test.go` with committed headless software-renderer
+  baselines for controls, Tabs/ListView/FileListView/DataGrid/InfoBar
+  collections, open ContentDialog and normal/inverted Tooltip overlays in
+  light, dark, compact and high-contrast designs; fixed 720×520 1x geometry,
+  explicit Windows Segoe UI fonts and bundled vector icons; max/mean channel
+  tolerance; actual/diff PNG failure artifacts; `WENYI_GOLDEN_UPDATE=1`
+  refresh mode; documented skip reasons for unavailable fonts/assets; and
+  byte-identical repeatability coverage. Added `docs/golden-tests.md`.
 - Fluent gallery component catalog (issue #70): added the `catalog` gallery
   section with direct public `Kit.*` constructors for every exported component
   family (base actions/inputs/status, pickers/calendars, data/navigation/
