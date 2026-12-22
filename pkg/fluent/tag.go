@@ -351,6 +351,9 @@ func (k *Kit) buildTag(parent *wenyi.Element, props TagProps, fonts *runtimeFont
 			if isCapturePhase(ev) || props.Disabled {
 				return
 			}
+			if removeBtn != nil && removeBtn.Valid() && popoverSubtreeContains(removeBtn, ev.Target) {
+				return
+			}
 			if ev.Key == 13 || ev.Key == 32 { // Enter or Space
 				activate()
 			}
