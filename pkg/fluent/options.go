@@ -909,6 +909,36 @@ func Items(items ...string) listViewItemsOption {
 	return listViewItemsOption(append([]string(nil), items...))
 }
 
+type listViewRowsOption []ListViewRow
+
+func (o listViewRowsOption) applyListView(p *ListViewProps) {
+	p.Rows = append([]ListViewRow(nil), []ListViewRow(o)...)
+}
+
+// ListViewRows seeds ListView with custom row templates (leading/trailing
+// builders, icon, secondary text and disabled rows) through the native List
+// row builder while preserving virtualization, selection and scrolling.
+func ListViewRows(rows ...ListViewRow) listViewRowsOption {
+	return listViewRowsOption(append([]ListViewRow(nil), rows...))
+}
+
+// ListViewItems is an alias of ListViewRows using the ListViewItem name.
+func ListViewItems(rows ...ListViewItem) listViewRowsOption {
+	return listViewRowsOption(append([]ListViewRow(nil), rows...))
+}
+
+type listViewRowTemplateOption func(row ListViewRow, index int, host *wenyi.Element)
+
+func (o listViewRowTemplateOption) applyListView(p *ListViewProps) {
+	p.RowTemplate = o
+}
+
+// ListViewRowTemplate overrides the default custom row composition for each
+// materialized row.
+func ListViewRowTemplate(fn func(row ListViewRow, index int, host *wenyi.Element)) listViewRowTemplateOption {
+	return listViewRowTemplateOption(fn)
+}
+
 type listViewItemHeightOption float32
 
 func (o listViewItemHeightOption) applyListView(p *ListViewProps) {

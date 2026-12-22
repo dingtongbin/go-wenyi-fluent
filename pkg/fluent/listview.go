@@ -4,6 +4,23 @@ package fluent
 
 import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 
+// ListViewRow describes one declarative ListView row template. Leading and
+// Trailing are optional builders invoked on the materialized row host; Icon
+// and Secondary provide common Fluent leading-icon and two-line row patterns
+// without custom callbacks. Disabled rows use the native List disabled flag.
+type ListViewRow struct {
+	ID        string
+	Text      string
+	Secondary string
+	Icon      string
+	Leading   func(host *wenyi.Element)
+	Trailing  func(host *wenyi.Element)
+	Disabled  bool
+}
+
+// ListViewItem is an alias of ListViewRow.
+type ListViewItem = ListViewRow
+
 // ListViewProps configures k.ListView and the registered
 // "<namespace>.listview" factory. Direct callers may continue to use the
 // returned element's public AppendItem, RemoveItem, ClearItems, SetItemText,
@@ -11,6 +28,14 @@ import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
 type ListViewProps struct {
 	// Items seeds the list with fixed-height text rows in order.
 	Items []string
+	// Rows seeds custom row templates (leading/trailing content, icon,
+	// secondary text, disabled state). When non-empty, Rows takes precedence
+	// over Items and installs a native List DataProvider row builder.
+	Rows []ListViewRow
+	// RowTemplate optionally builds the entire row content for each materialized
+	// row; RowBuilder is the lower-level index-only builder form.
+	RowTemplate func(row ListViewRow, index int, host *wenyi.Element)
+	RowBuilder  func(index int, host *wenyi.Element)
 	// SelectedIndex selects an initial row when non-zero; use the SelectItem
 	// option to select row 0 explicitly. Zero (with no SelectItem option)
 	// leaves the list unselected.
@@ -63,6 +88,7 @@ func (k *Kit) ListView(parent *wenyi.Element, opts ...ListViewOption) *wenyi.Ele
 }
 
 func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *runtimeFonts) *wenyi.Element {
+	p := k.design.Palette
 	debugRoot := componentDebugName(k, "listview", props.DebugName)
 	recipe := k.design.ListViewRecipe(props.Size)
 	itemHeight := recipe.ItemHeight
@@ -124,9 +150,139 @@ func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *r
 	ts := roleStyle(recipe.Role, recipe.Foreground, fonts)
 	el := wenyi.NewList(parent, height, itemHeight, base, ts)
 	setElementDebugName(el, debugRoot)
-	for _, item := range props.Items {
-		if err := el.AppendItem(item); err != nil {
-			break
+	rows := append([]ListViewRow(nil), props.Rows...)
+	customRows := len(rows) > 0 || props.RowTemplate != nil || props.RowBuilder != nil
+	if customRows {
+		if len(rows) == 0 {
+			for _, item := range props.Items {
+				rows = append(rows, ListViewRow{Text: item})
+			}
+		}
+		rowHeightFor := func(row ListViewRow) float32 {
+			h := itemHeight
+			if row.Secondary != "" {
+				twoLine := Typography(recipe.Role).LineHeight + Typography(Caption1).LineHeight + 8
+				if twoLine > h {
+					h = twoLine
+				}
+			}
+			return h
+		}
+		hasVariable := props.RowTemplate != nil || props.RowBuilder != nil
+		for _, row := range rows {
+			if row.Secondary != "" {
+				hasVariable = true
+				break
+			}
+		}
+		if hasVariable {
+			_ = el.SetMany(map[wenyi.Property]wenyi.Value{
+				wenyi.PropVariableHeight: wenyi.BoolValue(true),
+			})
+		}
+		buildRow := func(index int, host *wenyi.Element) {
+			if index < 0 || index >= len(rows) || host == nil || !host.Valid() {
+				return
+			}
+			row := rows[index]
+			rowDebug := debugRoot + ".row[" + itoa(index) + "]"
+			setElementDebugName(host, rowDebug)
+			if props.RowTemplate != nil {
+				props.RowTemplate(row, index, host)
+				return
+			}
+			if props.RowBuilder != nil {
+				props.RowBuilder(index, host)
+				return
+			}
+			fg := recipe.Foreground
+			secFg := p.Foreground2
+			if row.Disabled {
+				fg = p.ForegroundDisabled
+				secFg = p.ForegroundDisabled
+			}
+			content := wenyi.NewRow(host, wenyi.NewStyle().
+				Display(wenyi.DisplayRow).
+				AlignItems(wenyi.AlignCenter).
+				JustifyContent(wenyi.JustifyStart).
+				Gap(SpacingM).
+				WidthPercent(100).
+				Height(rowHeightFor(row)).
+				FlexShrink(0))
+			setElementDebugName(content, rowDebug+".content")
+			if row.Leading != nil {
+				lead := wenyi.NewRow(content, wenyi.NewStyle().
+					Display(wenyi.DisplayRow).
+					AlignItems(wenyi.AlignCenter).
+					FlexShrink(0))
+				setElementDebugName(lead, rowDebug+".leading")
+				row.Leading(lead)
+			} else if row.Icon != "" {
+				lineH := Typography(recipe.Role).LineHeight
+				k.newIconElement(content, row.Icon, IconVariantRegular, 16, lineH, fg,
+					wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), fonts, rowDebug+".icon")
+			}
+			if row.Text != "" || row.Secondary != "" {
+				texts := wenyi.NewColumn(content, wenyi.NewStyle().
+					Display(wenyi.DisplayColumn).
+					AlignItems(wenyi.AlignStart).
+					JustifyContent(wenyi.JustifyCenter).
+					FlexGrow(1).
+					FlexShrink(1))
+				setElementDebugName(texts, rowDebug+".texts")
+				if row.Text != "" {
+					primary := wenyi.NewText(texts, row.Text,
+						wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+						roleStyle(recipe.Role, fg, fonts))
+					setElementDebugName(primary, rowDebug+".primary")
+				}
+				if row.Secondary != "" {
+					secondary := wenyi.NewText(texts, row.Secondary,
+						wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+						roleStyle(Caption1, secFg, fonts))
+					setElementDebugName(secondary, rowDebug+".secondary")
+				}
+			}
+			if row.Trailing != nil {
+				trail := wenyi.NewRow(content, wenyi.NewStyle().
+					Display(wenyi.DisplayRow).
+					AlignItems(wenyi.AlignCenter).
+					FlexShrink(0))
+				setElementDebugName(trail, rowDebug+".trailing")
+				row.Trailing(trail)
+			}
+		}
+		_ = el.SetDataProvider(wenyi.DataProvider{
+			Count: func() int { return len(rows) },
+			Text: func(index int) string {
+				if index < 0 || index >= len(rows) {
+					return ""
+				}
+				return rows[index].Text
+			},
+			Item: func(index int) wenyi.DataItem {
+				if index < 0 || index >= len(rows) {
+					return wenyi.DataItem{}
+				}
+				row := rows[index]
+				flags := uint32(0)
+				if row.Disabled {
+					flags |= wenyi.DataItemFlagDisabled
+				}
+				return wenyi.DataItem{
+					Text:     row.Text,
+					A11yName: row.Text,
+					Flags:    flags,
+					Height:   rowHeightFor(row),
+				}
+			},
+			RowBuilder: buildRow,
+		})
+	} else {
+		for _, item := range props.Items {
+			if err := el.AppendItem(item); err != nil {
+				break
+			}
 		}
 	}
 	if (props.selectedSet || props.SelectedIndex > 0) && el.ItemCount() > 0 {
@@ -144,10 +300,16 @@ func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *r
 	// apply to rows while the List host keeps its explicit base surface and
 	// focus border override.
 	_ = el.SetRowStateStyles(true)
-	_ = el.SetHoverStyle(base.Background(recipe.HoverBackground).Radius(4))
-	_ = el.SetPressedStyle(base.Background(recipe.PressedBackground).Radius(4))
-	_ = el.SetStateStyle(wenyi.StateSelected, base.Background(recipe.SelectedBackground).Radius(4))
-	_ = el.SetStateStyle(wenyi.StateFocus, base.Background(recipe.SelectedBackground).Radius(4))
+	rowHover := k.withMotion(base.Background(recipe.HoverBackground).Radius(4),
+		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	rowPressed := k.withMotion(base.Background(recipe.PressedBackground).Radius(4),
+		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	rowSelected := k.withMotion(base.Background(recipe.SelectedBackground).Radius(4),
+		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	_ = el.SetHoverStyle(rowHover)
+	_ = el.SetPressedStyle(rowPressed)
+	_ = el.SetStateStyle(wenyi.StateSelected, rowSelected)
+	_ = el.SetStateStyle(wenyi.StateFocus, rowSelected)
 	if props.BorderWidth > 0 {
 		focused := base.BorderColor(recipe.FocusBorder)
 		_, _ = el.OnFocusChange(func(isFocused bool) {

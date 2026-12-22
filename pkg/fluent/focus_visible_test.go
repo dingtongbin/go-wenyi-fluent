@@ -107,6 +107,10 @@ func TestFocusVisibleInteractiveControls(t *testing.T) {
 				// Pointer click focuses the control without a keyboard ring.
 				pointerClick(t, win, layoutOf(t, control.el))
 				commit(t, win)
+				if err := app.Frame(0.25); err != nil {
+					t.Fatalf("Frame settle %s click: %v", control.name, err)
+				}
+				commit(t, win)
 				if !control.el.Focused() || control.el.FocusVisible() {
 					t.Fatalf("%s click focus = focused:%v visible:%v, want true/false",
 						control.name, control.el.Focused(), control.el.FocusVisible())
@@ -130,6 +134,10 @@ func TestFocusVisibleInteractiveControls(t *testing.T) {
 
 				// Clicking again drops back to pointer modality and hides the ring.
 				pointerClick(t, win, layoutOf(t, control.el))
+				commit(t, win)
+				if err := app.Frame(0.25); err != nil {
+					t.Fatalf("Frame settle %s re-click: %v", control.name, err)
+				}
 				commit(t, win)
 				if !control.el.Focused() || control.el.FocusVisible() {
 					t.Fatalf("%s re-click focus = focused:%v visible:%v, want true/false",

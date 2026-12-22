@@ -6,6 +6,15 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Added explicit per-Kit motion tokens and transitions (issue #33): Design.Motion
+  defines short/medium/long durations and standard/decelerate/accelerate
+  easings; Button hover/press, Tabs underline, Dialog modal/scrim and Tooltip
+  transitions use the tokens with deterministic reduced-motion suppression and
+  interrupted-transition convergence tests.
+- Added ListView custom row templates (issue #66): ListViewRows/ListViewItems
+  support text, secondary text, icon, leading/trailing builders and disabled
+  rows through the native List row builder while preserving virtualization,
+  selection, variable two-line heights, compact density and runtime props.
 - Fixed picker popup scroll and token layout regressions (issues #159, #161,
   #162): Dropdown/Combobox long popups show a compact Fluent ScrollBar
   synchronized with wheel/keyboard/drag, TagPicker/PeoplePicker suggestions are
