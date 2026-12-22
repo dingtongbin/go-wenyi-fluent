@@ -548,7 +548,16 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 	}
 	chipsRow := wenyi.NewRow(root, chipsRowStyle)
 	setElementDebugName(chipsRow, debugChildName(debugRoot, "chips"))
-	var overflowChip, overflowLabel *wenyi.Element
+	var (
+		overflowChip      *wenyi.Element
+		overflowLabel     *wenyi.Element
+		overflowMenu      *Menu
+		overflowOpen      bool
+		overflowHiddenN   int
+		overflowHiddenKey []string
+		syncOverflowA11y  func()
+	)
+	var removeTokenByKey func(key string, focusInput bool) bool
 	ensureOverflowChip := func() {
 		if overflowChip != nil && overflowChip.Valid() {
 			return
@@ -564,15 +573,74 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 			BorderColor(p.Stroke2).
 			Radius(4).
 			FlexShrink(0)
-		overflowChip = wenyi.NewContainer(chipsRow, overflowBase)
-		setElementDebugName(overflowChip, debugChildName(debugRoot, "overflow"))
-		_ = overflowChip.SetFocusable(false)
+		overflowChip = wenyi.NewButton(chipsRow, "", overflowBase, roleStyle(Caption1, p.Foreground1, fonts))
+		overflowDebug := debugChildName(debugRoot, "overflow")
+		setElementDebugName(overflowChip, overflowDebug)
+		_ = overflowChip.SetFocusable(true)
+		attachWinUIFocusRing(overflowChip, p.StrokeFocus2, p.StrokeFocus1, 4, -1, -1, overflowDebug)
 		overflowLabel = wenyi.NewText(overflowChip, "",
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 			roleStyle(Caption1, p.Foreground1, fonts))
 		setElementDebugName(overflowLabel, debugChildName(debugRoot, "overflow.label"))
-		_ = overflowChip.SetA11y(wenyi.A11yRoleButton, "", "")
+		overflowMenu = k.Menu(overflowChip,
+			MenuItems(),
+			MenuAnchor(overflowChip),
+			MenuLabel("More tokens"),
+			MenuOnItemActivated(func(path []int) {
+				if len(path) == 0 || path[0] < 0 || path[0] >= len(overflowHiddenKey) {
+					return
+				}
+				removeTokenByKey(overflowHiddenKey[path[0]], true)
+			}),
+			MenuOnOpenChange(func(open bool) {
+				overflowOpen = open
+				if syncOverflowA11y != nil {
+					syncOverflowA11y()
+				}
+			}),
+			DebugName(debugChildName(debugRoot, "overflow-menu")))
+		toggleOverflow := func() {
+			if props.Disabled || overflowMenu == nil {
+				return
+			}
+			if overflowMenu.Open() {
+				_ = overflowMenu.Close()
+				return
+			}
+			_ = overflowMenu.OpenBelow(overflowChip)
+		}
+		_, _ = overflowChip.OnActivate(func(wenyi.Event) {
+			if props.Disabled {
+				return
+			}
+			toggleOverflow()
+		})
+		_, _ = overflowChip.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
+			if isCapturePhase(ev) || props.Disabled {
+				return
+			}
+			if ev.Key == 27 && overflowMenu != nil && overflowMenu.Open() {
+				_ = overflowMenu.Close()
+			}
+		})
+		syncOverflowA11y = func() {
+			if overflowChip == nil || !overflowChip.Valid() {
+				return
+			}
+			flags := uint32(0)
+			if overflowOpen {
+				flags |= wenyi.A11yFlagExpanded
+			}
+			if props.Disabled {
+				flags |= wenyi.A11yFlagDisabled
+			}
+			_ = overflowChip.SetA11y(wenyi.A11yRoleButton, itoa(overflowHiddenN)+" more tokens", "Show collapsed tokens")
+			setButtonA11yFlags(overflowChip, flags, wenyi.A11yFlagExpanded|wenyi.A11yFlagDisabled)
+			_ = overflowChip.SetFocusable(!props.Disabled && overflowHiddenN > 0)
+			_ = overflowChip.SetEnabled(!props.Disabled)
+		}
 		_ = overflowChip.SetVisible(false)
+		_ = overflowChip.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayNone))
 	}
 
 	initialColor := states.Rest.Foreground
@@ -580,6 +648,9 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 		initialColor = states.Disabled.Foreground
 	}
 	inputTS := roleStyle(recipe.Role, initialColor, fonts)
+	if props.RTL {
+		inputTS = inputTS.Align(wenyi.TextAlignRight)
+	}
 	input := wenyi.NewInput(root, placeholder, "",
 		wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
@@ -599,11 +670,15 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 		_ = input.SetEnabled(false)
 	}
 	_, _ = input.OnEnabledChange(func(v bool) {
-		if v {
-			_ = input.SetTextStyle(roleStyle(recipe.Role, states.Rest.Foreground, fonts))
-		} else {
-			_ = input.SetTextStyle(roleStyle(recipe.Role, states.Disabled.Foreground, fonts))
+		color := states.Rest.Foreground
+		if !v {
+			color = states.Disabled.Foreground
 		}
+		ts := roleStyle(recipe.Role, color, fonts)
+		if props.RTL {
+			ts = ts.Align(wenyi.TextAlignRight)
+		}
+		_ = input.SetTextStyle(ts)
 	})
 
 	var invalidHost *wenyi.Element
@@ -624,6 +699,15 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 			}
 		}
 	}
+	if props.RTL {
+		// Mirror the field order: invalid icon/input on the left, chips row on
+		// the right. Add reparents to the end, so re-add in desired order.
+		if invalidHost != nil && invalidHost.Valid() {
+			_ = root.Add(invalidHost)
+		}
+		_ = root.Add(input)
+		_ = root.Add(chipsRow)
+	}
 
 	tokens := make([]PickerToken, 0, len(props.Tokens))
 	items := append([]PickerItem(nil), props.Items...)
@@ -634,12 +718,11 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 	var slots []*pickerChipSlot
 
 	var (
-		closePopup       func(fromCallback bool)
-		openPopup        func()
-		refreshPopup     func()
-		clearQuery       func(notify bool)
-		removeTokenByKey func(key string, focusInput bool) bool
-		addToken         func(token PickerToken, focusInput bool) bool
+		closePopup   func(fromCallback bool)
+		openPopup    func()
+		refreshPopup func()
+		clearQuery   func(notify bool)
+		addToken     func(token PickerToken, focusInput bool) bool
 	)
 
 	tokenExists := func(key string) bool {
@@ -790,6 +873,7 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 		setButtonA11yFlags(slot.remove, removeFlags, wenyi.A11yFlagDisabled)
 	}
 	updatingChips := false
+	var lastChipOrder []*wenyi.Element
 	updateChips := func() {
 		if updatingChips {
 			return
@@ -804,53 +888,81 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 				AlignItems(wenyi.AlignCenter).
 				Gap(4).
 				Height(chipH).
-				PaddingTRBL(0, 2, 0, 6).
+				PaddingTRBL(0, 6, 0, 2).
 				Background(p.Background3).
 				BorderWidth(1).
 				BorderColor(p.Stroke2).
 				Radius(4).
 				FlexShrink(0)
+			if !props.RTL {
+				chipBase = wenyi.NewStyle().
+					Display(wenyi.DisplayRow).
+					AlignItems(wenyi.AlignCenter).
+					Gap(4).
+					Height(chipH).
+					PaddingTRBL(0, 2, 0, 6).
+					Background(p.Background3).
+					BorderWidth(1).
+					BorderColor(p.Stroke2).
+					Radius(4).
+					FlexShrink(0)
+			}
 			chip := wenyi.NewContainer(chipsRow, chipBase)
 			setElementDebugName(chip, chipDebug)
 			_ = chip.SetFocusable(true)
 			attachWinUIFocusRing(chip, p.StrokeFocus2, p.StrokeFocus1, 4, -1, -1, chipDebug)
 			slot := &pickerChipSlot{el: chip, base: chipBase}
-			slot.leading = wenyi.NewContainer(chip, wenyi.NewStyle().
-				Display(wenyi.DisplayRow).
-				AlignItems(wenyi.AlignCenter).
-				JustifyContent(wenyi.JustifyCenter).
-				FlexShrink(0))
-			if people {
-				setElementDebugName(slot.leading, debugChildName(chipDebug, "avatar"))
-				slot.avatar = wenyi.NewContainer(slot.leading, wenyi.NewStyle().
+			createLeading := func() {
+				slot.leading = wenyi.NewContainer(chip, wenyi.NewStyle().
 					Display(wenyi.DisplayRow).
 					AlignItems(wenyi.AlignCenter).
 					JustifyContent(wenyi.JustifyCenter).
-					Width(avatarSize).Height(avatarSize).
-					Background(p.BrandBackground).
-					Radius(avatarSize*0.5).
 					FlexShrink(0))
-				slot.avatarTx = wenyi.NewText(slot.avatar, "",
-					wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
-					roleStyle(Caption1, p.ForegroundOnBrand, fonts))
-				_ = slot.avatarTx.SetA11y(wenyi.A11yRoleNone, "", "")
-			} else {
-				setElementDebugName(slot.leading, debugChildName(chipDebug, "icon"))
+				if people {
+					setElementDebugName(slot.leading, debugChildName(chipDebug, "avatar"))
+					slot.avatar = wenyi.NewContainer(slot.leading, wenyi.NewStyle().
+						Display(wenyi.DisplayRow).
+						AlignItems(wenyi.AlignCenter).
+						JustifyContent(wenyi.JustifyCenter).
+						Width(avatarSize).Height(avatarSize).
+						Background(p.BrandBackground).
+						Radius(avatarSize*0.5).
+						FlexShrink(0))
+					slot.avatarTx = wenyi.NewText(slot.avatar, "",
+						wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+						roleStyle(Caption1, p.ForegroundOnBrand, fonts))
+					_ = slot.avatarTx.SetA11y(wenyi.A11yRoleNone, "", "")
+				} else {
+					setElementDebugName(slot.leading, debugChildName(chipDebug, "icon"))
+				}
 			}
-			slot.label = wenyi.NewText(chip, "",
-				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
-				roleStyle(Caption1, p.Foreground1, fonts))
-			setElementDebugName(slot.label, debugChildName(chipDebug, "label"))
-			slot.remove = k.IconButton(chip, IconDismiss, ButtonSubtle, SizeSmall,
-				Width(removeSize), Height(removeSize),
-				DebugName(debugChildName(chipDebug, "remove")))
-			if slot.remove != nil && slot.remove.Valid() {
-				_, _ = slot.remove.OnActivate(func(wenyi.Event) {
-					if props.Disabled {
-						return
-					}
-					removeTokenByKey(pickerTokenKey(slot.token), true)
-				})
+			createLabel := func() {
+				slot.label = wenyi.NewText(chip, "",
+					wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+					roleStyle(Caption1, p.Foreground1, fonts))
+				setElementDebugName(slot.label, debugChildName(chipDebug, "label"))
+			}
+			createRemove := func() {
+				slot.remove = k.IconButton(chip, IconDismiss, ButtonSubtle, SizeSmall,
+					Width(removeSize), Height(removeSize),
+					DebugName(debugChildName(chipDebug, "remove")))
+				if slot.remove != nil && slot.remove.Valid() {
+					_, _ = slot.remove.OnActivate(func(wenyi.Event) {
+						if props.Disabled {
+							return
+						}
+						removeTokenByKey(pickerTokenKey(slot.token), true)
+					})
+				}
+			}
+			if props.RTL {
+				createRemove()
+				createLabel()
+				createLeading()
+			} else {
+				createLeading()
+				createLabel()
+				createRemove()
 			}
 			_, _ = chip.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
 				if isCapturePhase(ev) || props.Disabled {
@@ -864,15 +976,30 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 		}
 		// Compute how many chips fit in one line; collapse the remainder into a
 		// visible +N overflow chip while keeping the input and visible remove
-		// buttons reachable.
+		// buttons reachable. Use the tightest available width constraint:
+		// explicit Width, MaxWidth, actual laid-out root width (flex share) and
+		// parent content width after padding.
 		shownCount := len(tokens)
-		available := props.Width
-		if available <= 0 {
-			if w := parentContentWidth(root); w > 0 {
+		available := float32(0)
+		consider := func(w float32) {
+			if w > 0 && (available <= 0 || w < available) {
 				available = w
-			} else if rect, err := root.Layout(); err == nil && rect.W > 0 {
-				available = rect.W
 			}
+		}
+		consider(props.Width)
+		if props.Width <= 0 {
+			consider(parentContentWidth(root))
+		}
+		if props.MaxWidth > 0 {
+			consider(props.MaxWidth)
+		}
+		if props.Width > 0 || props.MaxWidth > 0 || props.Grow {
+			if rect, err := root.Layout(); err == nil && rect.W > 0 {
+				consider(rect.W)
+			}
+		}
+		if props.Grow {
+			consider(parentContentWidth(root))
 		}
 		if available > 0 && len(tokens) > 0 {
 			innerAvail := available - recipe.PaddingLeft - recipe.PaddingRight - 4 - 60
@@ -960,11 +1087,62 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 				BorderColor(p.Stroke2).
 				Radius(4).
 				FlexShrink(0))
+			overflowHiddenN = hidden
+			overflowHiddenKey = overflowHiddenKey[:0]
+			items := make([]MenuItem, 0, hidden)
+			for i := shownCount; i < len(tokens); i++ {
+				overflowHiddenKey = append(overflowHiddenKey, pickerTokenKey(tokens[i]))
+				items = append(items, MenuItem{
+					Label:    tokens[i].Label,
+					A11yName: "Remove " + tokens[i].Label,
+					Icon:     IconDismiss,
+				})
+			}
+			if overflowMenu != nil {
+				_ = overflowMenu.SetItems(items)
+			}
 			_ = overflowLabel.SetText("+" + itoa(hidden))
-			_ = overflowChip.SetA11y(wenyi.A11yRoleButton, itoa(hidden)+" more tokens", "")
-		} else if overflowChip != nil && overflowChip.Valid() {
-			_ = overflowChip.SetVisible(false)
-			_ = overflowChip.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayNone))
+			syncOverflowA11y()
+		} else {
+			if overflowMenu != nil && overflowMenu.Open() {
+				_ = overflowMenu.Close()
+			}
+			overflowHiddenN = 0
+			overflowHiddenKey = overflowHiddenKey[:0]
+			if overflowChip != nil && overflowChip.Valid() {
+				_ = overflowChip.SetVisible(false)
+				_ = overflowChip.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayNone))
+				_ = overflowChip.SetFocusable(false)
+				syncOverflowA11y()
+			}
+		}
+		if props.RTL && chipsRow != nil && chipsRow.Valid() {
+			// Mirror chip child order: overflow leftmost, then tokens in reverse
+			// visual order so token[0] sits at the right edge.
+			desired := make([]*wenyi.Element, 0, shownCount+1)
+			if hidden > 0 && overflowChip != nil && overflowChip.Valid() {
+				desired = append(desired, overflowChip)
+			}
+			for i := shownCount - 1; i >= 0; i-- {
+				if i < len(slots) && slots[i] != nil && slots[i].el != nil && slots[i].el.Valid() {
+					desired = append(desired, slots[i].el)
+				}
+			}
+			same := len(desired) == len(lastChipOrder)
+			if same {
+				for i := range desired {
+					if desired[i] != lastChipOrder[i] {
+						same = false
+						break
+					}
+				}
+			}
+			if !same {
+				for _, child := range desired {
+					_ = chipsRow.Add(child)
+				}
+				lastChipOrder = append(lastChipOrder[:0], desired...)
+			}
 		}
 	}
 	removeTokenByKey = func(key string, focusInput bool) bool {
@@ -1085,6 +1263,7 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 				bg = p.SubtleBackgroundHover
 			}
 			_ = row.el.SetStyle(row.base.Background(bg))
+			_ = row.el.SetStateStyle(wenyi.StateFocus, row.base.Background(bg).BorderColor(p.StrokeFocus2))
 			flags := uint32(0)
 			if row.disabled {
 				flags |= wenyi.A11yFlagDisabled
@@ -1109,11 +1288,26 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 		}
 		applyPickerScroll(scrollOffset)
 	}
+	focusedOptionPos := func() int {
+		for pos := range optionRows {
+			row := &optionRows[pos]
+			if row.el != nil && row.el.Valid() && row.el.Focused() {
+				return pos
+			}
+		}
+		return -1
+	}
+	activeOptionPos := func() int {
+		if pos := focusedOptionPos(); pos >= 0 {
+			return pos
+		}
+		return activePos
+	}
 	moveActive := func(direction int) {
 		if len(visibleItemIdx) == 0 {
 			return
 		}
-		pos := activePos
+		pos := activeOptionPos()
 		if pos < 0 {
 			if direction > 0 {
 				pos = -1
@@ -1432,6 +1626,16 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 					base:      base,
 					disabled:  item.Disabled,
 				})
+				if !item.Disabled {
+					rowPos := len(optionRows) - 1
+					_, _ = btn.OnFocusChange(func(focused bool) {
+						if !focused || activePos == rowPos {
+							return
+						}
+						activePos = rowPos
+						updateActiveOption()
+					})
+				}
 			}
 			for pos := range optionRows {
 				if !optionRows[pos].disabled {
@@ -1533,9 +1737,10 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 					moveActive(1)
 				}
 				focusActive()
-			case 13: // Enter selects active suggestion
-				if activePos >= 0 && activePos < len(optionRows) && !optionRows[activePos].disabled {
-					idx := optionRows[activePos].itemIndex
+			case 13: // Enter selects the focused/active suggestion
+				pos := activeOptionPos()
+				if pos >= 0 && pos < len(optionRows) && !optionRows[pos].disabled {
+					idx := optionRows[pos].itemIndex
 					if idx >= 0 && idx < len(items) && !items[idx].Disabled {
 						closePopup(true)
 						if addToken(pickerItemToken(items[idx]), false) {
@@ -1662,13 +1867,13 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 					_ = last.el.Focus()
 				}
 			}
-		case 13: // Enter selects active suggestion or creates a custom token
+		case 13: // Enter selects active/focused suggestion or creates a custom token
 			if !open {
 				openPopup()
 				break
 			}
-			if activePos >= 0 && activePos < len(optionRows) && !optionRows[activePos].disabled {
-				idx := optionRows[activePos].itemIndex
+			if pos := activeOptionPos(); pos >= 0 && pos < len(optionRows) && !optionRows[pos].disabled {
+				idx := optionRows[pos].itemIndex
 				if idx >= 0 && idx < len(items) && !items[idx].Disabled {
 					if addToken(pickerItemToken(items[idx]), true) {
 						clearQuery(true)
