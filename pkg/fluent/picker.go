@@ -512,6 +512,7 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 		BorderWidth(recipe.BorderWidth).
 		BorderColor(borderColor).
 		Radius(recipe.Radius).
+		Overflow(wenyi.OverflowHidden).
 		FlexShrink(0).
 		Relative()
 	if props.RTL {
@@ -533,8 +534,10 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 	setElementDebugName(root, debugRoot)
 	_ = root.SetA11y(wenyi.A11yRoleGroup, label, "")
 
-	underlineBar := wenyi.NewContainer(root, wenyi.NewStyle())
-	setElementDebugName(underlineBar, debugChildName(debugRoot, "underline"))
+	underlineBar := newInputFocusUnderline(root,
+		recipe.BorderWidth, k.design.Metrics.Input.FocusUnderline,
+		recipe.BorderWidth, recipe.PaddingLeft, recipe.PaddingRight, 0,
+		debugChildName(debugRoot, "underline"))
 
 	chipsRowStyle := wenyi.NewStyle().
 		Display(wenyi.DisplayRow).
@@ -661,7 +664,7 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 			FlexGrow(1).
 			FlexShrink(1).
 			Background(clearFill).
-			BorderWidth(0).
+			BorderWidth(recipe.BorderWidth).
 			BorderColor(clearStroke),
 		inputTS)
 	setElementDebugName(input, debugChildName(debugRoot, "input"))
@@ -736,22 +739,15 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 	updateRootStyle := func() {
 		colors := states
 		border := colors.Rest.Border
-		underline := colors.Rest.Border
-		underlineH := recipe.BorderWidth
 		switch {
 		case props.Disabled:
 			border = colors.Disabled.Border
-			underline = colors.Disabled.Border
 		case props.Invalid:
 			border = colors.Invalid.Border
-			underline = colors.Invalid.Border
 		case focused:
 			border = colors.Focus.Border
-			underline = colors.Focus.Border
-			underlineH = k.design.Metrics.Input.FocusUnderline
 		case hovered:
 			border = colors.Hover.Border
-			underline = colors.Hover.Border
 		}
 		style := rootStyle.BorderColor(border)
 		if props.Width > 0 {
@@ -764,15 +760,7 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 			style = style.MaxWidth(props.MaxWidth)
 		}
 		_ = root.SetStyle(style)
-		_ = underlineBar.SetStyle(wenyi.NewStyle().
-			Display(wenyi.DisplayBlock).
-			Absolute().
-			Left(recipe.Radius - recipe.BorderWidth).
-			Right(recipe.Radius - recipe.BorderWidth).
-			Bottom(0).
-			Height(underlineH).
-			Background(underline).
-			ZIndex(1))
+		underlineBar.update(focused && !props.Disabled, border)
 	}
 	_, _ = input.OnHoverChange(func(v bool) {
 		hovered = v

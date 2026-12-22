@@ -528,10 +528,10 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			Height(recipe.Height).
-			PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom+recipe.BorderWidth, padLeft).
+			PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom, padLeft).
 			MinWidth(recipe.MinWidth).
 			Background(colors.Rest.Background).
-			BorderWidthTRBL(recipe.BorderWidth, recipe.BorderWidth, 0, recipe.BorderWidth).
+			BorderWidth(recipe.BorderWidth).
 			BorderColor(border).
 			Radius(recipe.Radius).
 			FlexShrink(0)
@@ -568,53 +568,20 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 		}
 	})
 
-	underlineBar := wenyi.NewContainer(input, wenyi.NewStyle())
-	setElementDebugName(underlineBar, debugChildName(debugRoot, "underline"))
-	underlineRest := states.Rest.Border
-	underlineHover := states.Hover.Border
-	underlinePress := states.Pressed.Border
-	underlineFocus := states.Focus.Border
-	if visualInvalid {
-		underlineRest = states.Invalid.Border
-		underlineHover = states.Invalid.Border
-		underlineFocus = states.Invalid.Border
-	}
+	underline := newInputFocusUnderline(input,
+		recipe.BorderWidth, k.design.Metrics.Input.FocusUnderline,
+		recipe.BorderWidth, padLeft, padRight, recipe.PaddingBottom,
+		debugChildName(debugRoot, "underline"))
 	syncUnderline := func() {
-		if underlineBar == nil || !underlineBar.Valid() {
-			return
+		color := states.Focus.Border
+		if visualInvalid {
+			color = states.Invalid.Border
 		}
-		info, err := input.Info()
-		if err != nil {
-			return
-		}
-		state := info.State
-		color := underlineRest
-		height := recipe.BorderWidth
-		switch {
-		case state&wenyi.ComponentStateEnabled == 0:
-			color = states.Disabled.Border
-		case state&wenyi.ComponentStateFocused != 0:
-			color = underlineFocus
-			height = k.design.Metrics.Input.FocusUnderline
-		case state&wenyi.ComponentStatePressed != 0:
-			color = underlinePress
-		case state&wenyi.ComponentStateHovered != 0:
-			color = underlineHover
-		}
-		_ = underlineBar.SetStyle(wenyi.NewStyle().
-			Display(wenyi.DisplayBlock).
-			Absolute().
-			Left(recipe.Radius - recipe.BorderWidth - padLeft).
-			Right(recipe.Radius - recipe.BorderWidth - padRight).
-			Bottom(-(recipe.BorderWidth + recipe.PaddingBottom)).
-			Height(height).
-			Background(color).
-			ZIndex(1))
+		underline.updateFromElement(input, color)
 	}
-	_, _ = input.OnHoverChange(func(bool) { syncUnderline() })
-	_, _ = input.OnPressedChange(func(bool) { syncUnderline() })
 	_, _ = input.OnFocusChange(func(bool) { syncUnderline() })
 	_, _ = input.OnEnabledChange(func(bool) { syncUnderline() })
+	syncUnderline()
 
 	clockIcon := k.newIconElement(input, IconClock, IconVariantRegular, iconSize, iconSize, p.Foreground3,
 		wenyi.NewStyle().
@@ -653,16 +620,9 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 		colors := states
 		hover := colors.Hover.Border
 		focus := colors.Focus.Border
-		underlineRest = colors.Rest.Border
-		underlineHover = colors.Hover.Border
-		underlinePress = colors.Pressed.Border
-		underlineFocus = colors.Focus.Border
 		if visualInvalid {
 			hover = colors.Invalid.Border
 			focus = colors.Invalid.Border
-			underlineRest = colors.Invalid.Border
-			underlineHover = colors.Invalid.Border
-			underlineFocus = colors.Invalid.Border
 		}
 		base := inputBaseStyle()
 		_ = input.SetStyle(base)

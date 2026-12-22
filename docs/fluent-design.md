@@ -459,7 +459,7 @@ Design metrics.
 | `Rating` | container + layered Icon nodes | Star rating with hover preview, whole/fractional step snapping and half-star clipping, pointer click commit, keyboard Left/Down/Right/Up/Home/End, disabled state, customizable empty/filled icons and colors, compact sizing, focus ring and Slider-role accessibility with live value; registered as scene factory `fluent.rating` |
 | `NumberBox` | container + native `Input` + spin `IconButton`s | Fluent input chrome with min/max/step clamping, deterministic precision/format/parse callbacks, optional stacked increment/decrement buttons (disabled at bounds), Up/Down and wheel stepping, invalid/empty editing state with commit restore, disabled/read-only/compact sizing, bottom focus underline spanning the full field, TextInput accessibility name/value plus Increment/Decrement buttons; registered as scene factory `fluent.numberbox` |
 | `SearchBox` | native `Input` + input slots | Shared `InputRecipe` with leading `search` icon, conditional trailing clear action (accessible name "Clear search", clears value, emits `OnTextChange("")` and restores focus), Enter submit `OnSearch`, TextInput accessibility role with configurable Search label, disabled/read-only/invalid/compact states; registered as scene factory `fluent.searchbox` |
-| `TextBox`, `TextArea` | native `Input`, `TextArea` + bottom-stroke overlay | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; uniform 1px outline border in rest/hover/pressed/disabled/invalid tokens, focus applies the brand/invalid focus accent to the host top/left/right outline, and a paint-only bottom stroke overlay paints the bottom edge (1px state border when unfocused, 2px bottom brand/invalid focus underline so it joins the accent side borders); `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights; optional leading/trailing icons, conditional clear button and accessible trailing action button reserve padding and stay inside the field without overlapping text or the focus underline, with explicit `RTL()` side swapping and invalid-indicator repositioning |
+| `TextBox`, `TextArea` | native `Input`, `TextArea` + focus-stroke overlay | Shared `InputRecipe` and TextArea ramp: TextBox heights 24/32/40 with horizontal padding 8/12/18; TextArea min heights 40/52/64, max heights 200/260/320, padding 4/8, 6/12, 8/14 and roles Caption1/Body1/Body2; a native 1px rounded border ring in rest/hover/pressed/disabled/invalid tokens paints the full continuous outline including the rounded bottom corners, focus applies the brand/invalid focus accent to that ring, and a paint-only bottom `.underline` overlay adds the second focus pixel along the full inner bottom edge (clipped to the inner rounded contour, hidden while unfocused or disabled) so the 2px focus underline joins the accent sides without a corner gap; `Invalid()` reserves right padding and paints a 16px red validation disc with an on-brand exclamation (top-right for TextArea); text line boxes center vertically inside fixed heights; optional leading/trailing icons, conditional clear button and accessible trailing action button reserve padding and stay inside the field without overlapping text or the focus underline, with explicit `RTL()` side swapping and invalid-indicator repositioning |
 | `Checkbox`, `Radio` | native `Checkbox`, `Radio` + Canvas overlay | Shared 24/32/40px control rows, 16/20/24px indicators starting 8px from the edge, 8px visual gap; Checkbox radius 2 with a 14px (medium) icon-font check or minus glyph when an icon font loads (vector fallback otherwise); Radio ring + 0.625 scale brand dot; label colors Foreground3→Foreground2→Foreground1, disabled ForegroundDisabled; 2px transparent focus border reserved in layout plus the WinUI 3 double focus ring overlay |
 | `Switch` | native `Toggle` + Canvas overlay | Shared 24/32/40px rows; 40×20 medium (18px thumb), 32×16 small (14px thumb), 48×24 large (22px thumb) tracks, 1px inset, 8px label gap; compound brand checked track, hover/pressed/disabled tokens; Canvas mask covers the core 34×18 intrinsic track including offset; WinUI 3 double focus ring overlay |
 | `Slider` | native `Range` + Canvas overlay | Shared 24/32/40px heights, 2/4/4px rails and 16/20/24px thumbs with 5/6/7px brand cores + white ring + 1px stroke for explicit widths (default 240px from metrics); rail progress ends exactly at the thumb center; 2px transparent focus border plus WinUI 3 double focus ring overlay |
@@ -573,23 +573,23 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    keep the native centered label slot.
 6. **Per-side border colors, double focus rings and multi-layer effects.**
    `wy_style` has one `border_color` and per-side `border_width` values.
-   TextBox/TextArea outline states therefore use a uniform
-   `colorNeutralStroke1` border for rest/hover/pressed/disabled/invalid (the
-   official bottom `colorNeutralStrokeAccessible` hover/pressed accent is not
-   separately paintable; hover and pressed use the corresponding uniform stroke
-   tokens). The host keeps top/left/right at 1px and reserves its bottom 1px
-   border inside the bottom padding (bottom border width 0, padding increased
-   by 1px so the content box and text centering do not move). A paint-only
-   absolute container overlay, inset by the corner radius and anchored to the
-   field's bottom edge, paints the bottom stroke: 1px in the state border color
-   when unfocused and 2px in `colorCompoundBrandStroke` (or
-   `colorPaletteRedBorder2` when invalid) while focused, independent of hover
-   or press. Focused fields also apply the same brand/invalid focus accent to
-   the host top/left/right border via `SetFocusStyle(base.BorderColor(...))`,
-   so the 2px bottom underline visibly joins the focus-colored side and top
-   outline. The core clips Input/TextArea children to the padding box, which is
-   why the bottom border lives inside that box. The `Invalid()` validation disc
-   is also a paint-only Canvas overlay. The WinUI 3 outer/inset double focus
+   TextBox, TextArea and the other InputRecipe-based fields therefore use a
+   native uniform 1px rounded border on all four sides for rest/hover/pressed/
+   disabled/invalid (`colorNeutralStroke1` at rest; the official bottom
+   `colorNeutralStrokeAccessible` hover/pressed accent is not separately
+   paintable, so hover and pressed use the corresponding uniform stroke
+   tokens), and apply the same brand/invalid focus accent to the complete
+   rounded ring via `SetFocusStyle(base.BorderColor(...))`. The native ring
+   paints the full outline continuously around the rounded bottom corners. A
+   paint-only absolute `.underline` overlay adds only the extra focus pixel
+   (the difference between the 2px `colorCompoundBrandStroke` /
+   `colorPaletteRedBorder2` focus underline and the 1px ring), spanning the full
+   inner width on the inner bottom edge; the core clips Input/TextArea children
+   to the rounded padding box, which trims it to the inner contour and keeps
+   the focus stroke continuous through both corners. The overlay is hidden
+   while unfocused or disabled, leaving the native 1px state ring as the resting
+   outline. The `Invalid()` validation disc is also a paint-only Canvas
+   overlay. The WinUI 3 outer/inset double focus
    visual is composed in the kit as a hidden overlay of two nested absolute
    containers (2px outer `colorStrokeFocus2` plus 1px inner `colorStrokeFocus1`)
    toggled by `OnFocusChange` for Buttons, IconButtons, Tabs, interactive Cards,

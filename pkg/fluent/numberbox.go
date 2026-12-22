@@ -385,11 +385,12 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 			AlignItems(wenyi.AlignCenter).
 			Height(recipe.Height).
 			MinWidth(recipe.MinWidth).
-			PaddingTRBL(0, 0, borderWidth, 0).
+			PaddingTRBL(0, 0, 0, 0).
 			Background(bg).
-			BorderWidthTRBL(borderWidth, borderWidth, 0, borderWidth).
+			BorderWidth(borderWidth).
 			BorderColor(borderColor).
 			Radius(recipe.Radius).
+			Overflow(wenyi.OverflowHidden).
 			FlexShrink(0)
 		if props.Width > 0 {
 			style = style.Width(props.Width)
@@ -438,11 +439,14 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 	}
 	_ = input.SetA11y(wenyi.A11yRoleTextInput, label, "")
 
-	// Bottom focus underline joins the side borders, mirroring the Fluent
-	// input recipe while spanning the full NumberBox width including spin
-	// buttons.
-	underline := wenyi.NewContainer(host, wenyi.NewStyle())
-	setElementDebugName(underline, debugChildName(debugRoot, "underline"))
+	// The native 1px rounded host border paints the full outline; the
+	// .underline overlay adds the second focus bottom pixel, clipped to the
+	// rounded inner contour and spanning the full NumberBox width including
+	// spin buttons.
+	underline := newInputFocusUnderline(host,
+		borderWidth, k.design.Metrics.Input.FocusUnderline,
+		borderWidth, 0, 0, 0,
+		debugChildName(debugRoot, "underline"))
 
 	actionSize := recipe.Height - 2*borderWidth
 	if actionSize < 20 {
@@ -509,34 +513,11 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 		}
 		_ = input.SetTextStyle(inputTS(color))
 		invalid := props.Invalid || parseInvalid || invalidRange
-		underlineColor := colors.Rest.Border
-		underlineH := float32(1)
-		switch {
-		case !enabled:
-			underlineColor = colors.Disabled.Border
-		case focused:
-			if invalid {
-				underlineColor = colors.Invalid.Border
-			} else {
-				underlineColor = colors.Focus.Border
-			}
-			underlineH = k.design.Metrics.Input.FocusUnderline
-		case invalid:
+		underlineColor := colors.Focus.Border
+		if invalid {
 			underlineColor = colors.Invalid.Border
-		case pressed:
-			underlineColor = colors.Pressed.Border
-		case hovered:
-			underlineColor = colors.Hover.Border
 		}
-		_ = underline.SetStyle(wenyi.NewStyle().
-			Display(wenyi.DisplayBlock).
-			Absolute().
-			Left(recipe.Radius - borderWidth).
-			Right(recipe.Radius - borderWidth).
-			Bottom(0).
-			Height(underlineH).
-			Background(underlineColor).
-			ZIndex(1))
+		underline.update(focused && enabled, underlineColor)
 		updateButtons()
 		if invalidRange {
 			_ = input.SetA11y(wenyi.A11yRoleTextInput, label, "Invalid range: Max must be greater than Min")
