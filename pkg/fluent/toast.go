@@ -536,10 +536,17 @@ func (m *NotificationManager) SetCorner(corner ToastCorner) {
 type toastEntry struct {
 	id             string
 	toast          Toast
+	layout         toastCardLayout
 	card           *wenyi.Element
 	cardBase       wenyi.Style
+	content        *wenyi.Element
+	bodyScroll     *wenyi.Element
+	texts          *wenyi.Element
+	titleEl        *wenyi.Element
+	messageEl      *wenyi.Element
 	width          float32
 	height         float32
+	showProgress   bool
 	animation      *wenyi.Animation
 	animSub        *wenyi.Subscription
 	timerTarget    *wenyi.Element
@@ -910,6 +917,7 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		card := wenyi.NewColumn(cardParent, base)
 		setElementDebugName(card, debugCard)
 		entry.cardBase = base
+		entry.layout = layout
 
 		look := infoBarTone(p, toast.Tone)
 		live := toast.Live
@@ -951,6 +959,7 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 			Gap(metrics.Gap).
 			FlexShrink(0))
 		setElementDebugName(content, debugCard+".content")
+		entry.content = content
 
 		iconName := toast.Icon
 		if iconName == "" {
@@ -960,50 +969,51 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), fonts, debugCard+".icon")
 
 		if layout.hasText {
-			textsParent := content
-			if layout.scrollable {
-				scrollH := contentH - 2*metrics.Padding
-				if scrollH < 1 {
-					scrollH = 1
-				}
-				scroll := wenyi.NewScrollArea(content, scrollH, true, wenyi.NewStyle().
-					Display(wenyi.DisplayBlock).
-					Width(layout.textWidth).
-					Height(scrollH).
-					FlexShrink(1))
-				setElementDebugName(scroll, debugCard+".body-scroll")
-				_ = applyScrollbarStyle(scroll, k.scrollbarSpec(), true)
-				textsParent = scroll
+			scrollH := contentH - 2*metrics.Padding
+			if scrollH < 1 {
+				scrollH = 1
 			}
+			scroll := wenyi.NewScrollArea(content, scrollH, true, wenyi.NewStyle().
+				Display(wenyi.DisplayBlock).
+				Width(layout.textWidth).
+				Height(scrollH).
+				FlexShrink(1))
+			setElementDebugName(scroll, debugCard+".body-scroll")
+			_ = applyScrollbarStyle(scroll, k.scrollbarSpec(), true)
+			entry.bodyScroll = scroll
 			textsStyle := wenyi.NewStyle().
 				Display(wenyi.DisplayColumn).
 				AlignItems(wenyi.AlignStart).
 				JustifyContent(wenyi.JustifyCenter).
 				Gap(2).
-				FlexGrow(1).
-				FlexShrink(1)
+				Width(layout.textWidth).
+				Height(scrollH).
+				FlexShrink(0)
 			if layout.scrollable {
 				textsStyle = wenyi.NewStyle().
 					Display(wenyi.DisplayColumn).
 					AlignItems(wenyi.AlignStart).
 					JustifyContent(wenyi.JustifyStart).
 					Gap(2).
-					WidthPercent(100).
+					Width(layout.textWidth).
 					FlexShrink(0)
 			}
-			texts := wenyi.NewColumn(textsParent, textsStyle)
+			texts := wenyi.NewColumn(scroll, textsStyle)
 			setElementDebugName(texts, debugCard+".texts")
+			entry.texts = texts
 			if toast.Title != "" {
 				title := wenyi.NewText(texts, toast.Title,
 					wenyi.NewStyle().Display(wenyi.DisplayBlock).Width(layout.textWidth).FlexShrink(0),
 					roleStyle(Body1Strong, p.Foreground1, fonts))
 				setElementDebugName(title, debugCard+".title")
+				entry.titleEl = title
 			}
 			if toast.Message != "" {
 				message := wenyi.NewText(texts, toast.Message,
 					wenyi.NewStyle().Display(wenyi.DisplayBlock).Width(layout.textWidth).FlexShrink(0),
 					roleStyle(Body1, p.Foreground2, fonts))
 				setElementDebugName(message, debugCard+".message")
+				entry.messageEl = message
 			}
 		}
 
@@ -1088,8 +1098,8 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 				entry.progressDriver = driver
 				entry.timerTarget = driver
 				_, _ = driver.OnValueChange(func(v float64) {
-					if fill != nil && fill.Valid() {
-						_ = fill.SetStyle(fillStyle(float32(clamp01(v) * 100)))
+					if entry.progressFill != nil && entry.progressFill.Valid() {
+						_ = entry.progressFill.SetStyle(fillStyle(float32(clamp01(v) * 100)))
 					}
 				})
 			}
@@ -1219,6 +1229,96 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		}
 	}
 
+	computeToastLayout := func(entry *toastEntry, vw, vh float32) toastCardLayout {
+		w := cardWidth
+		availW := vw - 2*metrics.Margin
+		if availW > 0 && w > availW {
+			w = availW
+		}
+		layout := measureToastCard(k, metrics, fonts, entry.toast, w, entry.timeoutMS, entry.showProgress)
+		maxCardH := vh - 2*metrics.Margin
+		if maxCardH < 1 {
+			maxCardH = 1
+		}
+		if layout.height > maxCardH {
+			layout.height = maxCardH
+			layout.scrollable = true
+			layout.viewportH = maxCardH - 2*metrics.BorderWidth - layout.progressHeight - 2*metrics.Padding
+			if layout.viewportH < 0 {
+				layout.viewportH = 0
+			}
+		}
+		return layout
+	}
+	applyToastLayout := func(entry *toastEntry, layout toastCardLayout) {
+		if entry == nil {
+			return
+		}
+		entry.layout = layout
+		entry.width = layout.width
+		entry.height = layout.height
+		if entry.card == nil || !entry.card.Valid() {
+			return
+		}
+		entry.cardBase = entry.cardBase.Width(layout.width).Height(layout.height)
+		contentH := layout.contentHeight + 2*metrics.Padding
+		if layout.scrollable {
+			contentH = layout.height - 2*metrics.BorderWidth - layout.progressHeight
+			if contentH < 0 {
+				contentH = 0
+			}
+		}
+		if entry.content != nil && entry.content.Valid() {
+			_ = entry.content.SetStyle(wenyi.NewStyle().
+				Display(wenyi.DisplayRow).
+				AlignItems(wenyi.AlignCenter).
+				JustifyContent(wenyi.JustifyStart).
+				WidthPercent(100).
+				Height(contentH).
+				PaddingTRBL(metrics.Padding, metrics.Padding, metrics.Padding, metrics.Padding).
+				Gap(metrics.Gap).
+				FlexShrink(0))
+		}
+		innerH := contentH - 2*metrics.Padding
+		if innerH < 1 {
+			innerH = 1
+		}
+		if entry.bodyScroll != nil && entry.bodyScroll.Valid() {
+			_ = entry.bodyScroll.SetStyle(wenyi.NewStyle().
+				Display(wenyi.DisplayBlock).
+				Width(layout.textWidth).
+				Height(innerH).
+				FlexShrink(1))
+		}
+		if entry.texts != nil && entry.texts.Valid() {
+			style := wenyi.NewStyle().
+				Display(wenyi.DisplayColumn).
+				AlignItems(wenyi.AlignStart).
+				JustifyContent(wenyi.JustifyCenter).
+				Gap(2).
+				Width(layout.textWidth).
+				Height(innerH).
+				FlexShrink(0)
+			if layout.scrollable {
+				style = wenyi.NewStyle().
+					Display(wenyi.DisplayColumn).
+					AlignItems(wenyi.AlignStart).
+					JustifyContent(wenyi.JustifyStart).
+					Gap(2).
+					Width(layout.textWidth).
+					FlexShrink(0)
+			}
+			_ = entry.texts.SetStyle(style)
+		}
+		textStyle := wenyi.NewStyle().Display(wenyi.DisplayBlock).Width(layout.textWidth).FlexShrink(0)
+		if entry.titleEl != nil && entry.titleEl.Valid() {
+			_ = entry.titleEl.SetStyle(textStyle)
+		}
+		if entry.messageEl != nil && entry.messageEl.Valid() {
+			_ = entry.messageEl.SetStyle(textStyle)
+		}
+	}
+
 	layoutActive = func() {
 		if rootEl == nil || !rootEl.Valid() {
 			rootEl = findSceneRoot(root)
@@ -1237,6 +1337,15 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		if vh <= 0 {
 			vh = 400
 		}
+		for _, e := range active {
+			if e == nil || e.card == nil || !e.card.Valid() {
+				continue
+			}
+			next := computeToastLayout(e, vw, vh)
+			if next != e.layout {
+				applyToastLayout(e, next)
+			}
+		}
 		total := float32(0)
 		for i, e := range active {
 			if e == nil {
@@ -1254,17 +1363,17 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 				yStart = metrics.Margin
 			}
 		}
-		x := metrics.Margin
-		if corner == ToastTopRight || corner == ToastBottomRight {
-			x = vw - metrics.Margin - cardWidth
-			if x < metrics.Margin {
-				x = metrics.Margin
-			}
-		}
 		cursorY := yStart
 		for _, e := range active {
 			if e == nil {
 				continue
+			}
+			x := metrics.Margin
+			if corner == ToastTopRight || corner == ToastBottomRight {
+				x = vw - metrics.Margin - e.width
+				if x < metrics.Margin {
+					x = metrics.Margin
+				}
 			}
 			if e.card != nil && e.card.Valid() {
 				_ = e.card.SetStyle(e.cardBase.Left(x - viewport.X).Top(cursorY - viewport.Y))
@@ -1338,11 +1447,24 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		if vh <= 0 {
 			vh = 400
 		}
+		for _, e := range active {
+			if e == nil || e.card == nil || !e.card.Valid() {
+				continue
+			}
+			next := computeToastLayout(e, vw, vh)
+			if next != e.layout {
+				applyToastLayout(e, next)
+			}
+		}
 		for len(queue) > 0 && len(active) < maxVisible {
 			entry := queue[0]
 			if entry == nil {
 				queue = queue[1:]
 				continue
+			}
+			next := computeToastLayout(entry, vw, vh)
+			if next != entry.layout {
+				applyToastLayout(entry, next)
 			}
 			total := entry.height
 			if len(active) > 0 {
@@ -1411,7 +1533,7 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 			}
 		}
 		toast.ID = id
-		entry := &toastEntry{id: id, toast: toast}
+		entry := &toastEntry{id: id, toast: toast, showProgress: showProgress}
 		viewport, err := rootEl.Layout()
 		vw, vh := float32(0), float32(0)
 		if err == nil {
@@ -1423,25 +1545,10 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		if vh <= 0 {
 			vh = 400
 		}
-		w := cardWidth
-		availW := vw - 2*metrics.Margin
-		if availW > 0 && w > availW {
-			w = availW
-		}
 		timeoutMS := entryTimeout(toast)
-		layout := measureToastCard(k, metrics, fonts, toast, w, timeoutMS, showProgress)
-		maxCardH := vh - 2*metrics.Margin
-		if maxCardH < 1 {
-			maxCardH = 1
-		}
-		if layout.height > maxCardH {
-			layout.height = maxCardH
-			layout.scrollable = true
-			layout.viewportH = maxCardH - 2*metrics.BorderWidth - layout.progressHeight - 2*metrics.Padding
-			if layout.viewportH < 0 {
-				layout.viewportH = 0
-			}
-		}
+		entry.timeoutMS = timeoutMS
+		layout := computeToastLayout(entry, vw, vh)
+		entry.layout = layout
 		entry.width = layout.width
 		entry.height = layout.height
 		entry.card = buildCard(entry, layout, timeoutMS)

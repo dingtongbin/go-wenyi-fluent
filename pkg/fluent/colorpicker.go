@@ -960,7 +960,7 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 	)
 	setColor := func(next wenyi.Color, notify bool, addRecent bool) {
 		next = normalizeColor(next, alphaEnabled)
-		changed := !sameColor(value, next, alphaEnabled)
+		changed := !sameColor(committedValue, next, alphaEnabled)
 		value = next
 		updateTriggerSwatch()
 		if notify {
@@ -1512,9 +1512,13 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 
 	var clearColorText func()
 	clearColorText = func() {
-		// ColorPicker has no empty state; Escape reverts to the formatted value.
-		setInputText(formatPickerColor(value, format, alphaEnabled))
+		// ColorPicker has no empty state; Escape reverts to the last committed
+		// value, discarding any typed preview.
+		value = committedValue
+		text = formatPickerColor(committedValue, format, alphaEnabled)
+		setInputText(text)
 		updateInvalid(false)
+		updateTriggerSwatch()
 		_ = input.Focus()
 	}
 
@@ -1588,7 +1592,7 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 			if open {
 				closePopup(false)
 				_ = input.Focus()
-			} else if text != formatPickerColor(value, format, alphaEnabled) || parseInvalid {
+			} else if text != formatPickerColor(committedValue, format, alphaEnabled) || parseInvalid || !sameColor(value, committedValue, alphaEnabled) {
 				clearColorText()
 			}
 		case wenyi.KeyTab:
@@ -1629,7 +1633,7 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 			valueFn: func() wenyi.Color { return value },
 			setValueFn: func(color wenyi.Color) {
 				color = normalizeColor(color, alphaEnabled)
-				changed := !sameColor(value, color, alphaEnabled)
+				changed := !sameColor(committedValue, color, alphaEnabled)
 				formatted := formatPickerColor(color, format, alphaEnabled)
 				textChanged := input.Text() != formatted
 				setInputText(formatted)
@@ -1639,6 +1643,9 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 				updateTriggerSwatch()
 				if changed && props.OnChange != nil {
 					props.OnChange(value)
+				}
+				if changed {
+					addRecentColor(value)
 				}
 				if textChanged && props.OnTextChange != nil {
 					props.OnTextChange(formatted)

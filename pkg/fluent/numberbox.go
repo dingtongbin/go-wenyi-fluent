@@ -46,6 +46,7 @@ type NumberBoxProps struct {
 	precisionSet bool
 	minSet       bool
 	maxSet       bool
+	fromOptions  bool
 }
 
 // NumberBoxOption configures k.NumberBox. Shared input options (Size, Width,
@@ -240,7 +241,7 @@ func decimalPlaces(v float64) int {
 // changing the last valid value; committing (blur, Enter or a step action)
 // restores the formatted last valid value.
 func (k *Kit) NumberBox(parent *wenyi.Element, value float64, opts ...NumberBoxOption) *wenyi.Element {
-	props := NumberBoxProps{Value: formatDefaultFloat(value)}
+	props := NumberBoxProps{Value: formatDefaultFloat(value), fromOptions: true}
 	for _, opt := range opts {
 		if opt != nil {
 			opt.applyNumberBox(&props)
@@ -264,8 +265,9 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 	maxSet := props.maxSet || props.MaxSet || props.Max != 0
 	// Registry/struct callers cannot set the unexported option-presence flags.
 	// Preserve the legacy 0 lower bound when a positive upper bound is supplied
-	// with Min: 0, while completely omitted bounds stay unbounded.
-	if !props.minSet && !props.MinSet && props.Min == 0 && props.Max > 0 {
+	// with Min: 0, while completely omitted bounds stay unbounded. Direct
+	// option-API callers with only Max(...) keep an unbounded lower bound.
+	if !props.fromOptions && !props.minSet && !props.MinSet && props.Min == 0 && props.Max > 0 {
 		minSet = true
 	}
 	invalidRange := false

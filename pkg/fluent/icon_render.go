@@ -54,6 +54,17 @@ func drawIconVector(d *wenyi.CanvasDraw, vector IconVector, size float32, color 
 			stroke = 1
 		}
 		d.Stroke(stroke, color)
+		// The public CanvasDraw stroke API has no cap/join selector. At normal
+		// icon sizes draw round vertex discs so open endpoints and joins stay
+		// rounded; 16px keeps the crisp snapped geometry without blobs.
+		if size > 16 {
+			radius := stroke * 0.5
+			for i := 0; i+1 < len(path.Points); i += 2 {
+				d.BeginPath()
+				d.Circle(snapCoord(path.Points[i]*scale), snapCoord(path.Points[i+1]*scale), radius)
+				d.Fill(color)
+			}
+		}
 	}
 }
 

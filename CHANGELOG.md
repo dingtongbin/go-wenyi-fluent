@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed regression bugs (#183, #184, #185, #186, #188, #189): NumberBox direct
+  Max option keeps unbounded Min, vector icons restore round caps/joins above
+  16px, tall Toast clamp/scroll re-applies on viewport resize, IconColorInherit
+  uses the parent's own foreground/text role instead of sibling colors, Dropdown
+  wheel scrolling syncs the popup ScrollBar, and ColorPicker typed previews stay
+  uncommitted until commit/Escape/programmatic SetValue/SetText.
 - Added explicit per-Kit motion tokens and transitions (issue #33): Design.Motion
   defines short/medium/long durations and standard/decelerate/accelerate
   easings; Button hover/press, Tabs underline, Dialog modal/scrim and Tooltip

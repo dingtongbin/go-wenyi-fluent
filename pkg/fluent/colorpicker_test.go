@@ -105,14 +105,15 @@ func TestColorPickerParsingFormattingInvalidAndStates(t *testing.T) {
 			t.Errorf("invalid %q corrupted value/changes: %v %v", bad, ctrl.Value(), changes)
 		}
 	}
-	// Escape reverts uncommitted invalid text to the formatted current value.
+	// Escape discards the uncommitted typed preview and reverts to the last
+	// committed value (#00FF00), not the preview (#0000FF).
 	if err := cp.Focus(); err != nil {
 		t.Fatalf("focus colorpicker 2: %v", err)
 	}
 	commit(t, win)
 	injectCalendarKey(t, win, 27, 0)
 	commit(t, win)
-	if cp.Text() != "#0000FF" || debugVisibleByName(t, win, "cp.hex.invalid-icon") {
+	if cp.Text() != "#00FF00" || debugVisibleByName(t, win, "cp.hex.invalid-icon") {
 		t.Errorf("Escape revert text=%q invalidVisible=%v", cp.Text(), debugVisibleByName(t, win, "cp.hex.invalid-icon"))
 	}
 
