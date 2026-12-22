@@ -705,22 +705,22 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 	var selectedOrder []string
 	focusID := ""
 	pendingFocusRestore := false
-	focusWatchSubs := []*wenyi.Subscription(nil)
+	focusWatch := (*sceneFocusWatch)(nil)
 	closeFocusWatch := func() {
-		if len(focusWatchSubs) > 0 {
-			closeSubscriptions(focusWatchSubs)
-			focusWatchSubs = nil
+		if focusWatch != nil {
+			focusWatch.Close()
+			focusWatch = nil
 		}
 	}
 	watchPendingFocus := func() {
-		if len(focusWatchSubs) > 0 {
+		if focusWatch != nil {
 			return
 		}
 		scene := findSceneRoot(root)
 		if scene == nil || !scene.Valid() {
 			return
 		}
-		focusWatchSubs = subscribeSceneFocus(scene, func(ev wenyi.Event) {
+		focusWatch = subscribeSceneFocus(scene, func(ev wenyi.Event) {
 			if isCapturePhase(ev) {
 				return
 			}

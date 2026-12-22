@@ -614,9 +614,12 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    reference-counted original focusability so any close order restores outside
    controls, and overlay focus enforcement watches descendant focus targets
    directly because component focus events do not bubble to the scene root.
-   Inline Drawers do not join the overlay stack; outside-click dismissal only
-   focuses genuine focusable targets, and PopoverModal's trap default yields to
-   explicit PopoverTrapFocus(false).
+   Inline Drawers do not block outside-click dismissal (they register only as
+   passive focus scopes so nested overlays remain exempt from their trap);
+   outside-click dismissal only focuses genuine focusable targets, and
+   PopoverModal's trap default yields to explicit PopoverTrapFocus(false).
+   Focus watchers refresh on layout changes so dynamically created controls are
+   trapped and watched.
 7. **Text wrapping requires an explicit style width.** The wenyi text painter
    computes wrap width as zero when `style.width` is `AUTO`, even if layout
    stretched the node. `Kit.Text` therefore applies `width: 100%` inside
