@@ -6,6 +6,14 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed overlay/focus regressions (#194, #195, #196, #197, #198, #199):
+  overlay identity is app/scene scoped with stale pruning, nested focus traps
+  reference-count original focusability across any close order, focus watchers
+  subscribe to descendant focus targets (overlay traps and DataGrid/TreeView
+  pending-restore cancellation), inline Drawers no longer register as overlays,
+  outside dismissal only focuses genuine focusable targets (resolving beneath a
+  drawer scrim), and PopoverModal's default trap honors explicit
+  PopoverTrapFocus(false).
 - Fixed picker regressions (#190, #191, #192, #193): TagPicker/PeoplePicker
   RTL mirrors root/chip/input ordering and text alignment, overflow uses the
   tightest Width/MaxWidth/laid-out flex/parent-content width and reflows on

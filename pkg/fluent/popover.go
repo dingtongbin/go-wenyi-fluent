@@ -781,7 +781,10 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 	lightDismiss := props.LightDismiss
 	outsideClick := props.OutsideClick
 	closeOnEscape := props.CloseOnEscape
-	trapFocus := props.TrapFocus || props.Modal
+	trapFocus := props.TrapFocus
+	if !props.trapFocusSet && props.Modal {
+		trapFocus = true
+	}
 	restoreFocus := props.RestoreFocus
 	autoFocus := props.AutoFocus
 	offset := metrics.Offset
@@ -1097,6 +1100,25 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 			return
 		}
 		trap.trap(rootEl, surface, overlayReg)
+		trap.subscribe(rootEl, func(ev wenyi.Event) {
+			if isCapturePhase(ev) || !open || enforcingFocus {
+				return
+			}
+			focused := findFocusedElement(rootEl)
+			if focused == nil {
+				return
+			}
+			if surface != nil && surface.Valid() && popoverSubtreeContains(surface, focused.Handle()) {
+				return
+			}
+			if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
+				return
+			}
+			enforcingFocus = true
+			trapOutside()
+			focusInside()
+			enforcingFocus = false
+		})
 	}
 
 	focusInside = func() {
@@ -1299,8 +1321,10 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		placedRect = wenyi.Rect{}
 		if restore && restoreFocus && restoreEl != nil && restoreEl.Valid() {
 			_ = restoreEl.Focus()
-		} else if !restore && dismissed && clickedOutside != nil && clickedOutside.Valid() {
-			_ = clickedOutside.Focus()
+		} else if !restore && dismissed {
+			if target := focusableOutsideTarget(clickedOutside); target != nil {
+				_ = target.Focus()
+			}
 		}
 		restoreEl = nil
 		if onCloseCb != nil {
@@ -1376,25 +1400,6 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		overlayReg = registerOverlay(rootEl, surface, scrim)
 		if trapFocus {
 			trapOutside()
-			focusSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
-				if isCapturePhase(ev) || !open || enforcingFocus {
-					return
-				}
-				focused := findFocusedElement(rootEl)
-				if focused == nil {
-					return
-				}
-				if surface != nil && surface.Valid() && popoverSubtreeContains(surface, focused.Handle()) {
-					return
-				}
-				if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
-					return
-				}
-				enforcingFocus = true
-				trapOutside()
-				focusInside()
-				enforcingFocus = false
-			})
 		}
 		if autoFocus || trapFocus {
 			enforcingFocus = true

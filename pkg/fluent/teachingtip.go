@@ -1663,6 +1663,25 @@ func (k *Kit) buildTeachingTip(parent *wenyi.Element, props TeachingTipProps, co
 			return
 		}
 		trap.trap(rootEl, surface, overlayReg)
+		trap.subscribe(rootEl, func(ev wenyi.Event) {
+			if isCapturePhase(ev) || !open || enforcingFocus {
+				return
+			}
+			focused := findFocusedElement(rootEl)
+			if focused == nil {
+				return
+			}
+			if surface != nil && surface.Valid() && popoverSubtreeContains(surface, focused.Handle()) {
+				return
+			}
+			if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
+				return
+			}
+			enforcingFocus = true
+			trapOutside()
+			focusInside()
+			enforcingFocus = false
+		})
 	}
 
 	focusInside = func() {
@@ -1879,8 +1898,10 @@ func (k *Kit) buildTeachingTip(parent *wenyi.Element, props TeachingTipProps, co
 		resolvedCorner = ""
 		if restore && restoreFocus && restoreEl != nil && restoreEl.Valid() {
 			_ = restoreEl.Focus()
-		} else if !restore && dismissed && clickedOutside != nil && clickedOutside.Valid() {
-			_ = clickedOutside.Focus()
+		} else if !restore && dismissed {
+			if target := focusableOutsideTarget(clickedOutside); target != nil {
+				_ = target.Focus()
+			}
 		}
 		restoreEl = nil
 		if onCloseCb != nil {
@@ -1959,25 +1980,6 @@ func (k *Kit) buildTeachingTip(parent *wenyi.Element, props TeachingTipProps, co
 		overlayReg = registerOverlay(rootEl, surface)
 		if trapFocus {
 			trapOutside()
-			focusSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
-				if isCapturePhase(ev) || !open || enforcingFocus {
-					return
-				}
-				focused := findFocusedElement(rootEl)
-				if focused == nil {
-					return
-				}
-				if surface != nil && surface.Valid() && popoverSubtreeContains(surface, focused.Handle()) {
-					return
-				}
-				if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
-					return
-				}
-				enforcingFocus = true
-				trapOutside()
-				focusInside()
-				enforcingFocus = false
-			})
 		}
 		if autoFocus || trapFocus {
 			enforcingFocus = true
