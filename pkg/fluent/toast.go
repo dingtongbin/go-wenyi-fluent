@@ -800,6 +800,7 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 
 	var (
 		rootEl       *wenyi.Element
+		layoutSubs   []*wenyi.Subscription
 		active       []*toastEntry
 		queue        []*toastEntry
 		nextID       = 1
@@ -1316,6 +1317,13 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		}
 		if rootEl == nil || !rootEl.Valid() {
 			return ""
+		}
+		if len(layoutSubs) == 0 {
+			layoutSubs = subscribeLayoutAncestors(root, func(wenyi.Rect) {
+				if len(active) > 0 {
+					reposition()
+				}
+			})
 		}
 		id := toast.ID
 		if id == "" {

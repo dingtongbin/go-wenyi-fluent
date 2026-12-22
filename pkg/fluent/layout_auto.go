@@ -43,3 +43,21 @@ func autoAvailableWidth(root *wenyi.Element) float32 {
 	}
 	return 0
 }
+
+// subscribeLayoutAncestors subscribes cb to OnLayoutChanged on el and every
+// ancestor up to the scene root so parent or window resizes trigger reflow.
+func subscribeLayoutAncestors(el *wenyi.Element, cb func(wenyi.Rect)) []*wenyi.Subscription {
+	var subs []*wenyi.Subscription
+	cur := el
+	for i := 0; i < 256 && cur != nil && cur.Valid(); i++ {
+		if sub, err := cur.OnLayoutChanged(cb); err == nil && sub != nil {
+			subs = append(subs, sub)
+		}
+		parent, ok, err := cur.Parent()
+		if err != nil || !ok || parent == nil || !parent.Valid() {
+			break
+		}
+		cur = parent
+	}
+	return subs
+}

@@ -975,6 +975,7 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		onOpenChangeCb   = props.OnOpenChange
 		onDismissedCb    = props.OnDismissed
 		reposition       func() error
+		repositioning    bool
 		closeInternal    func(dismissed bool, restore bool, clickedTarget uint64)
 		showInternal     func(anchor *wenyi.Element, usePoint bool, px, py float32, op string) error
 		setupScrollSubs  func()
@@ -1008,18 +1009,38 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 			}
 		}
 		scrollSubs = scrollSubs[:0]
-		if currentAnchor == nil || !currentAnchor.Valid() || rootEl == nil {
+		if rootEl == nil || !rootEl.Valid() {
+			return
+		}
+		layoutCallback := func(wenyi.Rect) {
+			if open && !repositioning {
+				repositioning = true
+				_ = reposition()
+				repositioning = false
+			}
+		}
+		if sub, err := rootEl.OnLayoutChanged(layoutCallback); err == nil && sub != nil {
+			scrollSubs = append(scrollSubs, sub)
+		}
+		if currentAnchor == nil || !currentAnchor.Valid() {
 			return
 		}
 		cur := currentAnchor
 		for i := 0; i < 256 && cur != nil && cur.Valid(); i++ {
 			anchorEl := cur
 			if sub, err := anchorEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassScroll), wenyi.EventScrolled, func(wenyi.Event) {
-				if open {
+				if open && !repositioning {
+					repositioning = true
 					_ = reposition()
+					repositioning = false
 				}
 			}); err == nil && sub != nil {
 				scrollSubs = append(scrollSubs, sub)
+			}
+			if cur.Handle() != rootEl.Handle() {
+				if sub, err := anchorEl.OnLayoutChanged(layoutCallback); err == nil && sub != nil {
+					scrollSubs = append(scrollSubs, sub)
+				}
 			}
 			if cur.Handle() == rootEl.Handle() {
 				break

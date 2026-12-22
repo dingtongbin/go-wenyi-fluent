@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed NavigationView and overlay responsive regressions (issues #130,
+  #139, #140): adaptive collapse uses the control's own/parent width and
+  updates automatically on layout changes, manual expansion override resets
+  after returning to the expanded policy width, disabled initial
+  Selected/SelectedID targets are rejected, and Popover/Drawer/TeachingTip/Toast
+  reposition automatically on window/parent layout changes.
 - Fixed responsive layout regressions (issues #133–#136): Tabs close
   callbacks resolve the original tab by identity, StripGap is included in
   overflow fit and open overflow menus refresh after removal; CommandBar,
