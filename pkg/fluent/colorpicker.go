@@ -921,8 +921,12 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 	}
 
 	text := formatPickerColor(value, format, alphaEnabled)
+	// Typing previews valid colors and validates input without emitting
+	// OnColorPickerChange or recording Recent. Enter, blur, programmatic
+	// SetText and picker/alpha selection commit the final color.
 	parseInvalid := false
 	visualInvalid = props.Invalid || parseInvalid
+	committedValue := value
 	suppressText := false
 	setInputText := func(next string) {
 		suppressText = true
@@ -959,8 +963,11 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 		changed := !sameColor(value, next, alphaEnabled)
 		value = next
 		updateTriggerSwatch()
-		if notify && changed && props.OnChange != nil {
-			props.OnChange(value)
+		if notify {
+			committedValue = value
+			if changed && props.OnChange != nil {
+				props.OnChange(value)
+			}
 		}
 		if addRecent && changed {
 			addRecentColor(value)
@@ -974,7 +981,7 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 		visualInvalid = props.Invalid || parseInvalid
 		applyInputState()
 	}
-	handleText := func(current string, emitChange bool) {
+	handleText := func(current string, commit bool) {
 		if current != text {
 			text = current
 		}
@@ -987,11 +994,34 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 			return
 		}
 		updateInvalid(false)
-		if emitChange {
+		if commit {
 			setColor(parsed, true, true)
 		} else {
 			value = normalizeColor(parsed, alphaEnabled)
 			updateTriggerSwatch()
+		}
+	}
+	commitTyped := func() {
+		if props.Disabled {
+			return
+		}
+		current := input.Text()
+		parsed, ok := parsePickerColor(current, alphaEnabled)
+		if !ok {
+			return
+		}
+		updateInvalid(false)
+		next := normalizeColor(parsed, alphaEnabled)
+		if !sameColor(value, next, alphaEnabled) {
+			value = next
+			updateTriggerSwatch()
+		}
+		if !sameColor(committedValue, value, alphaEnabled) {
+			committedValue = value
+			if props.OnChange != nil {
+				props.OnChange(value)
+			}
+			addRecentColor(value)
 		}
 	}
 
@@ -1125,24 +1155,74 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 		}
 		presetRows := rowCount(len(presets))
 		recentRows := rowCount(len(recent))
-		contentH := float32(0)
+		empty := presetRows == 0 && recentRows == 0 && !alphaEnabled
+		if empty && contentW < 140 {
+			contentW = 140
+		}
+		swatchH := float32(0)
 		if presetRows > 0 {
-			contentH += sectionH(presetRows)
+			swatchH += sectionH(presetRows)
 		}
 		if recentRows > 0 {
-			if contentH > 0 {
-				contentH += sectionGap
+			if swatchH > 0 {
+				swatchH += sectionGap
 			}
-			contentH += sectionH(recentRows)
+			swatchH += sectionH(recentRows)
 		}
+		alphaH := float32(0)
 		if alphaEnabled {
-			if contentH > 0 {
-				contentH += sectionGap
+			alphaH = alphaRowH
+		}
+		const emptyH float32 = 28
+		maxH := viewport.H - 2*dropdownPopupMargin
+		if maxH <= 0 {
+			maxH = viewport.H
+		}
+		innerMax := maxH - 2*pad - 2*dropdownPopupBorder
+		if innerMax < 0 {
+			innerMax = 0
+		}
+		scrollH := swatchH
+		totalH := scrollH
+		if alphaEnabled {
+			if totalH > 0 {
+				totalH += sectionGap
 			}
-			contentH += alphaRowH
+			totalH += alphaH
+		}
+		if empty {
+			totalH = emptyH
+		}
+		if totalH > innerMax {
+			if swatchH > 0 {
+				allow := innerMax
+				if alphaEnabled {
+					allow -= alphaH + sectionGap
+				}
+				if allow < 0 {
+					allow = 0
+				}
+				scrollH = allow
+				totalH = scrollH
+				if alphaEnabled {
+					if totalH > 0 {
+						totalH += sectionGap
+					}
+					totalH += alphaH
+				}
+			}
+			if totalH > innerMax {
+				totalH = innerMax
+			}
+		}
+		if totalH < 0 {
+			totalH = 0
 		}
 		popupW := contentW + 2*pad + 2*dropdownPopupBorder
-		popupH := contentH + 2*pad + 2*dropdownPopupBorder
+		popupH := totalH + 2*pad + 2*dropdownPopupBorder
+		if maxH > 0 && popupH > maxH {
+			popupH = maxH
+		}
 		maxW := viewport.W - 2*dropdownPopupMargin
 		if maxW > 0 && popupW > maxW {
 			popupW = maxW
@@ -1191,12 +1271,37 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 		setElementDebugName(popup, debugChildName(debugRoot, "popup"))
 		_ = popup.SetA11y(wenyi.A11yRoleGroup, label, "")
 		swatches = nil
+		swatchHost := popup
+		if swatchH > 0 {
+			swatchScroll := wenyi.NewScrollArea(popup, scrollH, true, wenyi.NewStyle().
+				Display(wenyi.DisplayBlock).
+				WidthPercent(100).
+				Height(scrollH).
+				FlexShrink(0))
+			setElementDebugName(swatchScroll, debugChildName(debugRoot, "swatch-scroll"))
+			_ = applyScrollbarStyle(swatchScroll, k.scrollbarSpec(), true)
+			swatchContent := wenyi.NewColumn(swatchScroll, wenyi.NewStyle().
+				Display(wenyi.DisplayColumn).
+				AlignItems(wenyi.AlignStretch).
+				Gap(sectionGap).
+				WidthPercent(100).
+				FlexShrink(0))
+			setElementDebugName(swatchContent, debugChildName(debugRoot, "swatch-content"))
+			swatchHost = swatchContent
+		}
+		if empty {
+			emptyEl := wenyi.NewText(popup, "No colors available",
+				wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
+				roleStyle(Caption1, p.Foreground2, fonts))
+			setElementDebugName(emptyEl, debugChildName(debugRoot, "empty"))
+			_ = emptyEl.SetA11y(wenyi.A11yRoleStatus, "No colors available", "")
+		}
 
 		addSwatchSection := func(title, debugName string, colors []wenyi.Color, prefix, sectionDebug string) {
 			if len(colors) == 0 {
 				return
 			}
-			section := wenyi.NewColumn(popup, wenyi.NewStyle().
+			section := wenyi.NewColumn(swatchHost, wenyi.NewStyle().
 				Display(wenyi.DisplayColumn).
 				AlignItems(wenyi.AlignStart).
 				Gap(headerGap).
@@ -1425,7 +1530,12 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 		if open {
 			closePopup(false)
 		}
-		handleText(current, true)
+		handleText(current, false)
+	})
+	_, _ = input.OnFocusChange(func(focused bool) {
+		if !focused {
+			commitTyped()
+		}
 	})
 	_, _ = input.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerDown, func(ev wenyi.Event) {
 		if isCapturePhase(ev) || props.Disabled {
@@ -1467,7 +1577,8 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 			return
 		}
 		switch ev.Key {
-		case 13: // Enter toggles popup
+		case 13: // Enter commits typed text and toggles popup
+			commitTyped()
 			if open {
 				closePopup(false)
 			} else {
@@ -1524,6 +1635,7 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 				setInputText(formatted)
 				updateInvalid(false)
 				value = color
+				committedValue = color
 				updateTriggerSwatch()
 				if changed && props.OnChange != nil {
 					props.OnChange(value)

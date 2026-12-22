@@ -262,6 +262,12 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 	minV, maxV, step := props.Min, props.Max, props.Step
 	minSet := props.minSet || props.MinSet || props.Min != 0
 	maxSet := props.maxSet || props.MaxSet || props.Max != 0
+	// Registry/struct callers cannot set the unexported option-presence flags.
+	// Preserve the legacy 0 lower bound when a positive upper bound is supplied
+	// with Min: 0, while completely omitted bounds stay unbounded.
+	if !props.minSet && !props.MinSet && props.Min == 0 && props.Max > 0 {
+		minSet = true
+	}
 	invalidRange := false
 	if !minSet {
 		minV = math.Inf(-1)
@@ -314,7 +320,7 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 		}
 		return strconv.FormatFloat(v, 'f', precision, 64)
 	}
-	parse := func(s string) (float64, bool) {
+	parseRaw := func(s string) (float64, bool) {
 		trimmed := strings.TrimSpace(s)
 		if trimmed == "" {
 			return 0, false
@@ -329,6 +335,13 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 			v, err = strconv.ParseFloat(trimmed, 64)
 		}
 		if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
+			return 0, false
+		}
+		return v, true
+	}
+	parse := func(s string) (float64, bool) {
+		v, ok := parseRaw(s)
+		if !ok {
 			return 0, false
 		}
 		return clamp(v), true
@@ -602,10 +615,15 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 			}
 			text = s
 			_ = input.SetText(s)
-			if parsed, ok := parse(s); ok {
+			if parsed, ok := parseRaw(s); ok {
 				parseInvalid = false
-				if parsed != value {
-					value = parsed
+				clamped := clamp(parsed)
+				if clamped != parsed {
+					text = format(clamped)
+					_ = input.SetText(text)
+				}
+				if clamped != value {
+					value = clamped
 					emitValue()
 				}
 			} else {
@@ -621,10 +639,15 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 
 	_, _ = input.OnTextInput(func(string) {
 		text = input.Text()
-		if parsed, ok := parse(text); ok {
+		if parsed, ok := parseRaw(text); ok {
 			parseInvalid = false
-			if parsed != value {
-				value = parsed
+			clamped := clamp(parsed)
+			if clamped != parsed {
+				text = format(clamped)
+				_ = input.SetText(text)
+			}
+			if clamped != value {
+				value = clamped
 				emitValue()
 			}
 		} else {
