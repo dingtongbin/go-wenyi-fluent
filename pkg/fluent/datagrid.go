@@ -1821,6 +1821,8 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	pendingTabRow := -1
 	pendingTabCol := -1
 	pendingEditorFocus := false
+	pendingFocusRestore := false
+	var ensureDragSubs func()
 	clientEdit := true
 	if props.clientEditSet {
 		clientEdit = props.ClientEdit
@@ -2186,8 +2188,19 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 						avail = 1
 					}
 					text := viewCellText(r, c)
-					estW := estimateTextWidth(text, bodyFontSize)
-					lines := int(math.Ceil(float64(estW / avail)))
+					lines := 0
+					for _, line := range strings.Split(text, "\n") {
+						if line == "" {
+							lines++
+							continue
+						}
+						estW := estimateTextWidth(line, bodyFontSize)
+						n := int(math.Ceil(float64(estW / avail)))
+						if n < 1 {
+							n = 1
+						}
+						lines += n
+					}
 					if lines < 1 {
 						lines = 1
 					}
@@ -2401,7 +2414,8 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		if cellSelected {
 			borderCol = p.BrandStroke1
 		}
-		if rowIdx == focusRow && colIdx == focusCol {
+		focusedVisible := cell.btn.Focused() && cell.btn.FocusVisible()
+		if rowIdx == focusRow && colIdx == focusCol && focusedVisible {
 			borderCol = p.StrokeFocus2
 		}
 		cellZ := int32(1)
@@ -2427,7 +2441,11 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		_ = cell.btn.SetStyle(geom)
 		_ = cell.btn.SetHoverStyle(geom.Background(hoverBg))
 		_ = cell.btn.SetPressedStyle(geom.Background(pressedBg))
-		_ = cell.btn.SetStateStyle(wenyi.StateFocus, geom.Background(restBg).BorderColor(p.StrokeFocus2))
+		if focusedVisible {
+			_ = cell.btn.SetStateStyle(wenyi.StateFocus, geom.Background(restBg).BorderColor(p.StrokeFocus2))
+		} else {
+			_ = cell.btn.SetStateStyle(wenyi.StateFocus, geom.Background(restBg))
+		}
 		_ = cell.btn.SetDisabledStyle(geom.Background(p.Background1))
 		contentAlign := wenyi.AlignCenter
 		if col.Wrap {
@@ -2563,7 +2581,11 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				}
 				focusRow = slot.rowIndex
 				focusCol = c
+				pendingFocusRestore = false
 				updateFocusable()
+				for _, cell := range slot.cells {
+					applyCellStyle(slot, cell)
+				}
 			})
 			_, _ = btn.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerDown, func(ev wenyi.Event) {
 				handleCellPointer(slot, c, ev)
@@ -2598,9 +2620,11 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			_ = loadingState.SetVisible(true)
 			_ = rowsHost.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayNone).WidthPercent(100).FlexShrink(0))
 			_ = rowsHost.SetVisible(false)
-		} else if rowCount == 0 {
+		} else if rowCount == 0 || colCount == 0 {
 			msg := emptyText
-			if allRowCount > 0 && hasActiveFilters() {
+			if colCount == 0 {
+				msg = "No columns"
+			} else if allRowCount > 0 && hasActiveFilters() {
 				msg = filteredEmptyText
 			}
 			_ = emptyLabel.SetText(msg)
@@ -2688,6 +2712,26 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		}
 		_ = topSpacer.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).Height(topH).FlexShrink(0))
 		_ = bottomSpacer.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayBlock).WidthPercent(100).Height(bottomH).FlexShrink(0))
+		// Reconcile native focus across virtual slot recycling: remember any
+		// focused cell button, rebind the window, then focus the logical
+		// focused cell's new slot (or blur/restore when it returns).
+		hadNativeFocus := false
+		var focusedCellBtn *wenyi.Element
+		for _, slot := range slots {
+			if slot == nil {
+				continue
+			}
+			for _, cell := range slot.cells {
+				if cell != nil && cell.btn != nil && cell.btn.Valid() && cell.btn.Focused() {
+					hadNativeFocus = true
+					focusedCellBtn = cell.btn
+					break
+				}
+			}
+			if hadNativeFocus {
+				break
+			}
+		}
 		for i, slot := range slots {
 			if slot == nil {
 				continue
@@ -2725,6 +2769,32 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		}
 		renderedCount = rendered
 		updateFocusable()
+		if hadNativeFocus || pendingFocusRestore {
+			var target *wenyi.Element
+			for _, slot := range slots {
+				if slot == nil || slot.rowIndex != focusRow {
+					continue
+				}
+				for _, cell := range slot.cells {
+					if cell != nil && cell.col == focusCol && cell.btn != nil && cell.btn.Valid() {
+						target = cell.btn
+						break
+					}
+				}
+				if target != nil {
+					break
+				}
+			}
+			if target != nil {
+				_ = target.Focus()
+				pendingFocusRestore = false
+			} else {
+				if focusedCellBtn != nil && focusedCellBtn.Valid() && focusedCellBtn.Focused() {
+					_ = focusedCellBtn.Blur()
+				}
+				pendingFocusRestore = true
+			}
+		}
 		if positionEditor != nil {
 			positionEditor()
 		}
@@ -3296,7 +3366,8 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		if isCapturePhase(ev) || slot == nil || slot.rowIndex < 0 || loading {
 			return
 		}
-		row := slot.rowIndex
+		row := focusRow
+		col = focusCol
 		switch ev.Key {
 		case 37: // Left
 			if col > 0 {
@@ -3367,6 +3438,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 					resizingCol = cell.col
 					resizeStartX = ev.PointerX
 					resizeStartWidth = widths[cell.col]
+					ensureDragSubs()
 					return
 				}
 			}
@@ -3374,6 +3446,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		headerPressedCol = cell.col
 		headerPressX = ev.PointerX
 		headerDragging = false
+		ensureDragSubs()
 	}
 
 	handleHeaderKey = func(cell *dataGridHeaderCell, ev wenyi.Event) {
@@ -3611,12 +3684,41 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	}
 	updateHeaderCells()
 
-	// Global pointer move/up subscriptions drive column resize, reorder drag and
-	// header click activation on release.
-	rootEl := findSceneRoot(root)
-	if rootEl != nil && rootEl.Valid() {
-		_, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerMove, func(ev wenyi.Event) {
+	// Drag subscriptions are attached lazily to the current scene root when a
+	// resize or reorder starts and released on pointer up/cancel (or when the
+	// grid is destroyed), so remounted grids rebind correctly and idle/destroyed
+	// grids retain no root pointer subscriptions.
+	var dragRoot *wenyi.Element
+	var dragSubs []*wenyi.Subscription
+	detachDragSubs := func() {
+		for _, sub := range dragSubs {
+			if sub != nil {
+				_ = sub.Close()
+			}
+		}
+		dragSubs = nil
+		dragRoot = nil
+	}
+	ensureDragSubs = func() {
+		if !root.Valid() {
+			detachDragSubs()
+			return
+		}
+		if dragRoot != nil && dragRoot.Valid() && len(dragSubs) > 0 {
+			return
+		}
+		detachDragSubs()
+		rootEl := findSceneRoot(root)
+		if rootEl == nil || !rootEl.Valid() {
+			return
+		}
+		dragRoot = rootEl
+		moveSub, moveErr := rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerMove, func(ev wenyi.Event) {
 			if isCapturePhase(ev) {
+				return
+			}
+			if !root.Valid() {
+				detachDragSubs()
 				return
 			}
 			if resizingCol >= 0 && resizingCol < colCount {
@@ -3647,31 +3749,20 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				}
 			}
 		})
-		_, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
+		if moveErr == nil {
+			dragSubs = append(dragSubs, moveSub)
+		}
+		upSub, upErr := rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerUp, func(ev wenyi.Event) {
 			if isCapturePhase(ev) {
 				return
 			}
-			if pendingEditorFocus {
-				pendingEditorFocus = false
-				if editorInput != nil && editorInput.Valid() {
-					_ = editorInput.Focus()
-				}
-				return
-			}
-			if pendingTabRow < 0 {
-				return
-			}
-			row, col := pendingTabRow, pendingTabCol
-			pendingTabRow = -1
-			pendingTabCol = -1
-			moveFocus(row, col, true, true)
-		})
-		_, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerUp, func(ev wenyi.Event) {
-			if isCapturePhase(ev) {
+			if !root.Valid() {
+				detachDragSubs()
 				return
 			}
 			if resizingCol >= 0 {
 				resizingCol = -1
+				detachDragSubs()
 				return
 			}
 			if headerPressedCol >= 0 {
@@ -3686,7 +3777,23 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 					}
 				}
 			}
+			detachDragSubs()
 		})
+		if upErr == nil {
+			dragSubs = append(dragSubs, upSub)
+		}
+		cancelSub, cancelErr := rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerCancel, func(ev wenyi.Event) {
+			if isCapturePhase(ev) {
+				return
+			}
+			resizingCol = -1
+			headerPressedCol = -1
+			headerDragging = false
+			detachDragSubs()
+		})
+		if cancelErr == nil {
+			dragSubs = append(dragSubs, cancelSub)
+		}
 	}
 
 	_, _ = scroll.Subscribe(wenyi.EventClassMask(wenyi.EventClassScroll), wenyi.EventScrolled, func(wenyi.Event) {
@@ -3713,7 +3820,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 					return false
 				}
 				col := -1
-				if selectionMode == DataGridSelectionCell {
+				if selectionMode == DataGridSelectionCell && colCount > 0 {
 					col = focusCol
 					if col < 0 || col >= colCount {
 						col = 0
@@ -3738,6 +3845,20 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			selectCellFn: func(row, col int) bool {
 				if row < 0 || row >= rowCount || row >= len(viewRows) || col < 0 || col >= colCount || selectionMode == DataGridSelectionNone {
 					return false
+				}
+				if selectionMode == DataGridSelectionRow {
+					orig := viewRows[row]
+					changed := orig != selectedOrig || selectedCol != -1
+					selectedOrig = orig
+					selectedRow = row
+					selectedCol = -1
+					focusRow = row
+					ensureRowVisible(row)
+					updateWindow(false)
+					if changed {
+						notifySelection()
+					}
+					return true
 				}
 				orig := viewRows[row]
 				changed := orig != selectedOrig || col != selectedCol
