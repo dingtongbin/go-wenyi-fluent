@@ -6,6 +6,9 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed Tag remove-button keyboard activation bubbling to the host Tag and
+  toggling/activating it (issue #119); Enter/Space on the remove button now
+  only emits remove, while Tag host keyboard activation is unchanged.
 - Fixed TextBox/TextArea/SearchBox clear button visibility without an
   OnTextChange callback (issue #118): clear visibility now refreshes from text
   input, layout and focus changes independently of callbacks.
