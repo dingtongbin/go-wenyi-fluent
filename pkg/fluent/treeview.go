@@ -1064,6 +1064,7 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyStart).
+			Gap(0).
 			WidthPercent(100).
 			Height(rowH).
 			PaddingTRBL(0, metrics.PaddingH, 0, metrics.PaddingH).

@@ -1182,6 +1182,7 @@ func (k *Kit) buildPicker(parent *wenyi.Element, props TagPickerProps, fonts *ru
 					Display(wenyi.DisplayRow).
 					AlignItems(wenyi.AlignCenter).
 					JustifyContent(wenyi.JustifyStart).
+					Gap(0).
 					WidthPercent(100).
 					Height(rowHeights[pos]).
 					PaddingTRBL(0, 10, 0, 10).

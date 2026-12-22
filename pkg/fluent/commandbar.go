@@ -460,6 +460,7 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Width(overflowW).Height(recipe.Height).
 			Padding(0).
 			Background(clearFill).
@@ -568,6 +569,7 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Width(widths[i]).Height(recipe.Height).
 			PaddingTRBL(paddingT, paddingR, paddingB, paddingL).
 			Background(restBg).

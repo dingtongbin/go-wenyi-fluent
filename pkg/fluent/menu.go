@@ -1029,6 +1029,7 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 				Display(wenyi.DisplayRow).
 				AlignItems(wenyi.AlignCenter).
 				JustifyContent(wenyi.JustifyStart).
+				Gap(0).
 				WidthPercent(100).
 				Height(info.rowHeights[idx]).
 				PaddingTRBL(0, itemSpec.PaddingH, 0, itemSpec.PaddingH).

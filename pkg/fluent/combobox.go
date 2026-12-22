@@ -816,6 +816,7 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 				Display(wenyi.DisplayRow).
 				AlignItems(wenyi.AlignCenter).
 				JustifyContent(wenyi.JustifyStart).
+				Gap(0).
 				WidthPercent(100).
 				Height(rowHeights[pos]).
 				PaddingTRBL(0, 10, 0, 10).

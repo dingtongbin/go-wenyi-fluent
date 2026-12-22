@@ -1102,6 +1102,7 @@ func (b *variantButtonNode) baseStyle() wenyi.Style {
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(wenyi.JustifyCenter).
+		Gap(0).
 		Height(b.height).
 		PaddingTRBL(b.padding[0], b.padding[1], b.padding[2], b.padding[3]).
 		Background(colors.Rest.Background).

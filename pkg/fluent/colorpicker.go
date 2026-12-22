@@ -866,6 +866,7 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Width(swatchTriggerSize).Height(swatchTriggerSize).
 			Padding(0).
 			Background(clearFill).
@@ -1232,6 +1233,7 @@ func (k *Kit) buildColorPicker(parent *wenyi.Element, props ColorPickerProps, fo
 						Display(wenyi.DisplayRow).
 						AlignItems(wenyi.AlignCenter).
 						JustifyContent(wenyi.JustifyCenter).
+						Gap(0).
 						Width(swatchSize).
 						Height(swatchSize).
 						Padding(0).

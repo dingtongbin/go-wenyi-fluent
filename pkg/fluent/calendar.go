@@ -630,6 +630,7 @@ func (k *Kit) buildCalendar(parent *wenyi.Element, props CalendarProps, fonts *r
 				Display(wenyi.DisplayRow).
 				AlignItems(wenyi.AlignCenter).
 				JustifyContent(wenyi.JustifyCenter).
+				Gap(0).
 				Width(metrics.cell).
 				Height(metrics.cell).
 				Padding(0).

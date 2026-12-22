@@ -570,6 +570,7 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Width(width).
 			Height(recipe.Height).
 			PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, recipe.PaddingLeft).
@@ -686,6 +687,7 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Width(recipe.Height).
 			Height(recipe.Height).
 			Padding(0).

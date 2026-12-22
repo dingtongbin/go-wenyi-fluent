@@ -338,6 +338,7 @@ func (k *Kit) buildMenuBar(parent *wenyi.Element, props MenuBarProps, fonts *run
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Height(recipe.Height).
 			PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, recipe.PaddingLeft).
 			BorderWidth(1).
@@ -438,6 +439,7 @@ func (k *Kit) buildMenuBar(parent *wenyi.Element, props MenuBarProps, fonts *run
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Height(recipe.Height).
 			PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, recipe.PaddingLeft).
 			Background(clearFill).

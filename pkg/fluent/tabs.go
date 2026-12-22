@@ -518,6 +518,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Height(recipe.Height).
 			PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, padLeft).
 			Background(recipe.States.Rest.Background).
@@ -608,6 +609,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 				Display(wenyi.DisplayRow).
 				AlignItems(wenyi.AlignCenter).
 				JustifyContent(wenyi.JustifyCenter).
+				Gap(0).
 				Width(closeSize).Height(closeSize).
 				Padding(0).
 				Background(clearFill).
@@ -695,6 +697,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(wenyi.JustifyCenter).
+		Gap(0).
 		Width(overflowWidth).Height(recipe.Height).
 		Padding(0).
 		Background(clearFill).

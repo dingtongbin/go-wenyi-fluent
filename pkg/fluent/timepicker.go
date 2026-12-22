@@ -1114,6 +1114,7 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 					Display(wenyi.DisplayRow).
 					AlignItems(wenyi.AlignCenter).
 					JustifyContent(wenyi.JustifyCenter).
+					Gap(0).
 					Width(colW).
 					Height(popupRowH).
 					Padding(0).
