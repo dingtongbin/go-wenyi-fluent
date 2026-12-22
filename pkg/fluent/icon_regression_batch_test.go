@@ -29,23 +29,40 @@ func TestIconColorInheritFollowsParentForeground(t *testing.T) {
 	p := kit.Palette()
 
 	parent := wenyi.NewRow(col, wenyi.NewStyle().Display(wenyi.DisplayRow).Gap(6))
-	kit.Text(parent, "Secondary", fluent.TextColor(p.Foreground2))
+	kit.Text(parent, "Colored sibling", fluent.TextColor(p.Foreground2))
+	before := kit.Icon(parent, fluent.IconAdd, fluent.IconRole(fluent.IconColorInherit), fluent.DebugName("reg.icon.before"))
 	secondary := kit.Icon(parent, fluent.IconAdd, fluent.IconRole(fluent.IconColorInherit), fluent.DebugName("reg.icon.secondary"))
+	after := kit.Icon(parent, fluent.IconAdd, fluent.IconRole(fluent.IconColorInherit), fluent.DebugName("reg.icon.after"))
+	_ = before
+	_ = after
+
+	explicitParent := wenyi.NewRow(col, wenyi.NewStyle().Display(wenyi.DisplayRow).Gap(6))
+	_ = explicitParent.SetTextStyle(wenyi.NewTextStyle().Color(p.Foreground2))
+	kit.Text(explicitParent, "Own foreground")
+	explicit := kit.Icon(explicitParent, fluent.IconAdd, fluent.IconRole(fluent.IconColorInherit), fluent.DebugName("reg.icon.explicit"))
 
 	brandParent := wenyi.NewRow(col, wenyi.NewStyle().Display(wenyi.DisplayRow).Gap(6))
-	kit.Text(brandParent, "Brand", fluent.TextColor(p.CompoundBrandForeground1))
+	_ = brandParent.SetTextStyle(wenyi.NewTextStyle().Color(p.CompoundBrandForeground1))
+	kit.Text(brandParent, "Brand", fluent.TextColor(p.Foreground2))
 	brand := kit.Icon(brandParent, fluent.IconAdd, fluent.IconRole(fluent.IconColorInherit), fluent.DebugName("reg.icon.brand"))
 
 	disabledParent := wenyi.NewRow(col, wenyi.NewStyle().Display(wenyi.DisplayRow).Gap(6))
-	kit.Text(disabledParent, "Disabled", fluent.TextColor(p.Foreground1))
+	_ = disabledParent.SetTextStyle(wenyi.NewTextStyle().Color(p.Foreground1))
+	kit.Text(disabledParent, "Disabled", fluent.TextColor(p.Foreground2))
 	disabled := kit.Icon(disabledParent, fluent.IconAdd, fluent.IconRole(fluent.IconColorInherit), fluent.DebugName("reg.icon.disabled"))
 	_ = disabledParent.SetEnabled(false)
 	commit(t, win)
 	_ = secondary
+	_ = explicit
 	_ = brand
 	_ = disabled
-	if got := textColorOf(t, win, "reg.icon.secondary"); got != p.Foreground2 {
-		t.Errorf("secondary inherit icon color = %+v, want %+v", got, p.Foreground2)
+	for _, name := range []string{"reg.icon.before", "reg.icon.secondary", "reg.icon.after"} {
+		if got := textColorOf(t, win, name); got != p.Foreground1 {
+			t.Errorf("%s inherit icon color = %+v, want parent Foreground1 %+v (sibling color must not leak)", name, got, p.Foreground1)
+		}
+	}
+	if got := textColorOf(t, win, "reg.icon.explicit"); got != p.Foreground2 {
+		t.Errorf("explicit parent inherit icon color = %+v, want %+v", got, p.Foreground2)
 	}
 	if got := textColorOf(t, win, "reg.icon.brand"); got != p.CompoundBrandForeground1 {
 		t.Errorf("brand inherit icon color = %+v, want %+v", got, p.CompoundBrandForeground1)
@@ -66,7 +83,8 @@ func TestIconColorInheritFollowsParentForeground(t *testing.T) {
 	darkRoot := resetRoot(t, darkWin, darkKit.Palette().Background2)
 	darkCol := darkKit.Column(darkRoot, fluent.Padding(12))
 	darkParent := wenyi.NewRow(darkCol, wenyi.NewStyle().Display(wenyi.DisplayRow))
-	darkKit.Text(darkParent, "Dark", fluent.TextColor(darkKit.Palette().ForegroundInverted))
+	_ = darkParent.SetTextStyle(wenyi.NewTextStyle().Color(darkKit.Palette().ForegroundInverted))
+	darkKit.Text(darkParent, "Dark", fluent.TextColor(darkKit.Palette().Foreground2))
 	darkIcon := darkKit.Icon(darkParent, fluent.IconAdd, fluent.IconRole(fluent.IconColorInherit), fluent.DebugName("reg.icon.dark"))
 	_ = darkIcon
 	commit(t, darkWin)

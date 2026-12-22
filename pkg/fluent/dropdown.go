@@ -912,21 +912,7 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 				return
 			}
 			scrollOffset += ev.DeltaY * 24
-			if scrollOffset < 0 {
-				scrollOffset = 0
-			}
-			if scrollOffset > maxOffset {
-				scrollOffset = maxOffset
-			}
-			if popupList != nil && popupList.Valid() {
-				_ = popupList.SetStyle(wenyi.NewStyle().
-					Display(wenyi.DisplayColumn).
-					AlignItems(wenyi.AlignStretch).
-					WidthPercent(100).
-					FlexShrink(0).
-					Height(total).
-					Transform(1, 0, 0, 1, 0, -scrollOffset))
-			}
+			applyPopupScroll(scrollOffset)
 		})
 		// Outside clicks close the popup without stealing focus from the
 		// clicked control.

@@ -163,8 +163,13 @@ func elementForegroundColor(el *wenyi.Element) wenyi.Color {
 	return wenyi.Color{}
 }
 
-func dumpedForegroundColors(el *wenyi.Element) map[uint64]wenyi.Color {
-	out := map[uint64]wenyi.Color{}
+type dumpedNodeStyle struct {
+	kind  string
+	color wenyi.Color
+}
+
+func dumpedNodeStyles(el *wenyi.Element) map[uint64]dumpedNodeStyle {
+	out := map[uint64]dumpedNodeStyle{}
 	app := el.App()
 	scene := findSceneRoot(el)
 	if app == nil || scene == nil || !scene.Valid() {
@@ -191,45 +196,71 @@ func dumpedForegroundColors(el *wenyi.Element) map[uint64]wenyi.Color {
 			return out
 		}
 		for _, n := range doc.Nodes {
-			if n.Kind != "text" || len(n.TextStyle.Color) != 4 || n.TextStyle.Color[3] <= 0 {
+			if len(n.TextStyle.Color) != 4 || n.TextStyle.Color[3] <= 0 {
 				continue
 			}
-			out[n.ID] = wenyi.RGBA(
-				uint8(n.TextStyle.Color[0]),
-				uint8(n.TextStyle.Color[1]),
-				uint8(n.TextStyle.Color[2]),
-				uint8(n.TextStyle.Color[3]),
-			)
+			out[n.ID] = dumpedNodeStyle{
+				kind: n.Kind,
+				color: wenyi.RGBA(
+					uint8(n.TextStyle.Color[0]),
+					uint8(n.TextStyle.Color[1]),
+					uint8(n.TextStyle.Color[2]),
+					uint8(n.TextStyle.Color[3]),
+				),
+			}
 		}
 		return out
 	}
 	return out
 }
 
+func firstDescendantTextColor(el *wenyi.Element, dumped map[uint64]dumpedNodeStyle) wenyi.Color {
+	if el == nil || !el.Valid() {
+		return wenyi.Color{}
+	}
+	children, err := el.Children()
+	if err != nil {
+		return wenyi.Color{}
+	}
+	for _, child := range children {
+		if info, ok := dumped[child.Handle()]; ok && info.kind == "text" && info.color.A != 0 {
+			return info.color
+		}
+		if c := firstDescendantTextColor(child, dumped); c.A != 0 {
+			return c
+		}
+	}
+	return wenyi.Color{}
+}
+
 func (k *Kit) inheritedIconColor(parent *wenyi.Element) wenyi.Color {
 	p := k.design.Palette
-	dumped := dumpedForegroundColors(parent)
+	dumped := dumpedNodeStyles(parent)
 	for cur := parent; cur != nil && cur.Valid(); {
 		if !cur.Enabled() {
 			return p.ForegroundDisabled
 		}
-		if c, ok := dumped[cur.Handle()]; ok && c.A != 0 {
-			return c
+		if info, ok := dumped[cur.Handle()]; ok && info.color.A != 0 {
+			switch info.kind {
+			case "text":
+				return info.color
+			case "button":
+				// A button's own label role is deterministic internal content,
+				// not an arbitrary sibling element.
+				if c := firstDescendantTextColor(cur, dumped); c.A != 0 {
+					return c
+				}
+			default:
+				// Rows/containers may carry an explicit own text color; ignore
+				// the default black text-style baseline and never consult
+				// arbitrary sibling children.
+				if info.color != wenyi.RGBA(0, 0, 0, 255) {
+					return info.color
+				}
+			}
 		}
 		if c := elementForegroundColor(cur); c.A != 0 {
 			return c
-		}
-		// Rows and containers often own the foreground through a label child
-		// rather than a component text-color property of their own.
-		if children, err := cur.Children(); err == nil {
-			for _, child := range children {
-				if c, ok := dumped[child.Handle()]; ok && c.A != 0 {
-					return c
-				}
-				if c := elementForegroundColor(child); c.A != 0 {
-					return c
-				}
-			}
 		}
 		next, ok, err := cur.Parent()
 		if err != nil || !ok || next == nil || !next.Valid() {
