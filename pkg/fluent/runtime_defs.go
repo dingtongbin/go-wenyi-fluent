@@ -1391,6 +1391,7 @@ func runtimeDefSpecs(rc *RuntimeComponents) []runtimeDefSpec {
 		items := append([]TabItem(nil), cfg.Tabs...)
 		props := TabsProps{
 			Tabs:      items,
+			Overflow:  true,
 			Selected:  selected,
 			Size:      Size(rtPropString(rc, ctx.Instance, RuntimePropSize)),
 			Width:     rtPropF32(rc, ctx.Instance, RuntimePropWidth),

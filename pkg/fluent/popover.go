@@ -714,7 +714,8 @@ func popoverClamp(v, minV, maxV float32) float32 {
 // modal scrim, light-dismiss/outside-click/Escape policies, focus trap/restore
 // and open/close/dismiss callbacks.
 func (k *Kit) Popover(parent *wenyi.Element, opts ...PopoverOption) *Popover {
-	props := PopoverProps{Label: "Popover", Placement: PopoverBottom}
+	props := PopoverProps{Label: "Popover", Placement: PopoverBottom,
+		LightDismiss: true, OutsideClick: true, CloseOnEscape: true, RestoreFocus: true, AutoFocus: true}
 	for _, opt := range opts {
 		if opt != nil {
 			opt.applyPopover(&props)
@@ -726,7 +727,8 @@ func (k *Kit) Popover(parent *wenyi.Element, opts ...PopoverOption) *Popover {
 // Flyout is an alias of Popover with the "flyout" component debug name and
 // registry factory.
 func (k *Kit) Flyout(parent *wenyi.Element, opts ...PopoverOption) *Popover {
-	props := PopoverProps{Label: "Flyout", Placement: PopoverBottom}
+	props := PopoverProps{Label: "Flyout", Placement: PopoverBottom,
+		LightDismiss: true, OutsideClick: true, CloseOnEscape: true, RestoreFocus: true, AutoFocus: true}
 	for _, opt := range opts {
 		if opt != nil {
 			opt.applyPopover(&props)
@@ -776,30 +778,12 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 	} else if props.Radius > 0 {
 		radius = props.Radius
 	}
-	lightDismiss := true
-	if props.lightDismissSet {
-		lightDismiss = props.LightDismiss
-	}
-	outsideClick := true
-	if props.outsideClickSet {
-		outsideClick = props.OutsideClick
-	}
-	closeOnEscape := true
-	if props.closeOnEscapeSet {
-		closeOnEscape = props.CloseOnEscape
-	}
-	trapFocus := props.Modal
-	if props.trapFocusSet {
-		trapFocus = props.TrapFocus
-	}
-	restoreFocus := true
-	if props.restoreFocusSet {
-		restoreFocus = props.RestoreFocus
-	}
-	autoFocus := true
-	if props.autoFocusSet {
-		autoFocus = props.AutoFocus
-	}
+	lightDismiss := props.LightDismiss
+	outsideClick := props.OutsideClick
+	closeOnEscape := props.CloseOnEscape
+	trapFocus := props.TrapFocus || props.Modal
+	restoreFocus := props.RestoreFocus
+	autoFocus := props.AutoFocus
 	offset := metrics.Offset
 	if props.offsetSet {
 		offset = props.Offset
@@ -966,8 +950,10 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		restoreEl        *wenyi.Element
 		outsideSub       *wenyi.Subscription
 		keySub           *wenyi.Subscription
+		focusSub         *wenyi.Subscription
+		overlayReg       *overlayRegistration
 		scrollSubs       []*wenyi.Subscription
-		trappedOutside   []*wenyi.Element
+		trap             focusTrap
 		surfaceFocusSet  bool
 		surfacePrevFocus bool
 		onOpenCb         = props.OnOpen
@@ -976,6 +962,7 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		onDismissedCb    = props.OnDismissed
 		reposition       func() error
 		repositioning    bool
+		enforcingFocus   bool
 		closeInternal    func(dismissed bool, restore bool, clickedTarget uint64)
 		showInternal     func(anchor *wenyi.Element, usePoint bool, px, py float32, op string) error
 		setupScrollSubs  func()
@@ -993,6 +980,10 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		if keySub != nil {
 			_ = keySub.Close()
 			keySub = nil
+		}
+		if focusSub != nil {
+			_ = focusSub.Close()
+			focusSub = nil
 		}
 		for _, sub := range scrollSubs {
 			if sub != nil {
@@ -1084,6 +1075,18 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 			d.ClosePath()
 			d.Fill(background)
 			if borderW > 0 {
+				// Stroke only the two outer edges; the base merges into the
+				// surface fill so no seam line crosses the attachment edge.
+				d.BeginPath()
+				if finalPlacement == PopoverRight {
+					d.MoveTo(p1[0], p1[1])
+					d.LineTo(p0[0], p0[1])
+					d.LineTo(p2[0], p2[1])
+				} else {
+					d.MoveTo(p0[0], p0[1])
+					d.LineTo(p1[0], p1[1])
+					d.LineTo(p2[0], p2[1])
+				}
 				d.Stroke(borderW, borderColor)
 			}
 		})
@@ -1093,17 +1096,7 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		if rootEl == nil || !rootEl.Valid() {
 			return
 		}
-		var candidates []*wenyi.Element
-		popoverCollectFocusables(rootEl, surface, &candidates)
-		for _, el := range candidates {
-			if el == nil || !el.Valid() {
-				continue
-			}
-			if el.Focusable() {
-				_ = el.SetFocusable(false)
-				trappedOutside = append(trappedOutside, el)
-			}
-		}
+		trap.trap(rootEl, surface, overlayReg)
 	}
 
 	focusInside = func() {
@@ -1279,23 +1272,14 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 			return
 		}
 		open = false
-		clearSubs()
 		var clickedOutside *wenyi.Element
-		if clickedTarget != 0 {
-			for _, el := range trappedOutside {
-				if el != nil && el.Valid() && el.Handle() == clickedTarget {
-					clickedOutside = el
-					break
-				}
-			}
+		if clickedTarget != 0 && rootEl != nil && rootEl.Valid() {
+			clickedOutside = findElementByHandle(rootEl, clickedTarget)
 		}
-		for i := len(trappedOutside) - 1; i >= 0; i-- {
-			el := trappedOutside[i]
-			if el != nil && el.Valid() {
-				_ = el.SetFocusable(true)
-			}
-		}
-		trappedOutside = trappedOutside[:0]
+		clearSubs()
+		trap.restore()
+		unregisterOverlay(overlayReg)
+		overlayReg = nil
 		if surfaceFocusSet && surface != nil && surface.Valid() {
 			_ = surface.SetFocusable(surfacePrevFocus)
 			surfaceFocusSet = false
@@ -1389,11 +1373,33 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 			restoreEl = nil
 			return err
 		}
+		overlayReg = registerOverlay(rootEl, surface, scrim)
 		if trapFocus {
 			trapOutside()
+			focusSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
+				if isCapturePhase(ev) || !open || enforcingFocus {
+					return
+				}
+				focused := findFocusedElement(rootEl)
+				if focused == nil {
+					return
+				}
+				if surface != nil && surface.Valid() && popoverSubtreeContains(surface, focused.Handle()) {
+					return
+				}
+				if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
+					return
+				}
+				enforcingFocus = true
+				trapOutside()
+				focusInside()
+				enforcingFocus = false
+			})
 		}
 		if autoFocus || trapFocus {
+			enforcingFocus = true
 			focusInside()
+			enforcingFocus = false
 		}
 		setupScrollSubs()
 		outsideSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerDown, func(ev wenyi.Event) {
@@ -1409,6 +1415,9 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 					return
 				}
 			}
+			if targetInNewerOverlay(rootEl, overlayReg, ev.Target) || hasNewerOverlay(rootEl, overlayReg) {
+				return
+			}
 			if lightDismiss && outsideClick {
 				closeInternal(true, false, ev.Target)
 				return
@@ -1421,7 +1430,14 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 			}
 		})
 		keySub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
-			if isCapturePhase(ev) || !open || ev.Key != 27 || !lightDismiss || !closeOnEscape {
+			if isCapturePhase(ev) || !open {
+				return
+			}
+			if trapFocus && ev.Key == wenyi.KeyTab {
+				trapOutside()
+				return
+			}
+			if ev.Key != 27 || !lightDismiss || !closeOnEscape {
 				return
 			}
 			inside := surface != nil && surface.Valid() && popoverSubtreeContains(surface, ev.Target)

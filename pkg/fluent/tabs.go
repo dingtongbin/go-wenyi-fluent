@@ -290,7 +290,7 @@ func setTreeVisibleTrue(el *wenyi.Element) {
 // invoked lazily when its tab becomes active and again if it is re-activated
 // after switching away.
 func (k *Kit) Tabs(parent *wenyi.Element, items []TabItem, opts ...TabsOption) *wenyi.Element {
-	props := TabsProps{Tabs: items}
+	props := TabsProps{Tabs: items, Overflow: true}
 	for _, opt := range opts {
 		if opt != nil {
 			opt.applyTabs(&props)
@@ -317,10 +317,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 	if overflowLabel == "" {
 		overflowLabel = "More tabs"
 	}
-	overflowEnabled := true
-	if props.overflowSet {
-		overflowEnabled = props.Overflow
-	}
+	overflowEnabled := props.Overflow
 	overflowWidth := recipe.Height
 
 	rootBaseStyle := wenyi.NewStyle().

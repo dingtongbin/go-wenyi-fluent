@@ -753,14 +753,8 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 	if defaultTimeout == 0 {
 		defaultTimeout = 5000
 	}
-	showProgress := true
-	if props.showProgressSet {
-		showProgress = props.ShowProgress
-	}
-	pauseOnHover := true
-	if props.pauseHoverSet {
-		pauseOnHover = props.PauseOnHover
-	}
+	showProgress := props.ShowProgress
+	pauseOnHover := props.PauseOnHover
 	cardWidth := props.Width
 	if cardWidth <= 0 {
 		cardWidth = metrics.Width

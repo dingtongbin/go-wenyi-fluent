@@ -458,14 +458,8 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 	if breakpoint <= 0 {
 		breakpoint = metrics.Breakpoint
 	}
-	expanded := true
-	if props.expandedSet {
-		expanded = props.Expanded
-	}
-	adaptive := true
-	if props.adaptiveSet {
-		adaptive = props.Adaptive
-	}
+	expanded := props.Expanded
+	adaptive := props.Adaptive
 
 	groups := cloneNavigationViewGroups(props.Groups)
 	if len(props.Items) > 0 {
