@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed picker regressions (#190, #191, #192, #193): TagPicker/PeoplePicker
+  RTL mirrors root/chip/input ordering and text alignment, overflow uses the
+  tightest Width/MaxWidth/laid-out flex/parent-content width and reflows on
+  resize, focusing a suggestion syncs active/highlight/a11y and Enter selects
+  the focused option, and the +N chip is a focusable Button that opens an
+  accessible collapsed-token menu with keyboard/pointer remove actions.
 - Fixed motion transition regressions (issue #187): Button/IconButton/variant
   buttons and Tabs buttons keep transition metadata on rest as well as hover/
   pressed states so leave transitions animate and interrupted transitions
