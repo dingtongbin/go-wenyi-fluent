@@ -966,6 +966,7 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 		reposition       func() error
 		repositioning    bool
 		enforcingFocus   bool
+		trapRefreshing   bool
 		closeInternal    func(dismissed bool, restore bool, clickedTarget uint64)
 		showInternal     func(anchor *wenyi.Element, usePoint bool, px, py float32, op string) error
 		setupScrollSubs  func()
@@ -1096,9 +1097,11 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 	}
 
 	trapOutside = func() {
-		if rootEl == nil || !rootEl.Valid() {
+		if rootEl == nil || !rootEl.Valid() || trapRefreshing {
 			return
 		}
+		trapRefreshing = true
+		defer func() { trapRefreshing = false }()
 		trap.trap(rootEl, surface, overlayReg)
 		trap.subscribe(rootEl, func(ev wenyi.Event) {
 			if isCapturePhase(ev) || !open || enforcingFocus {
@@ -1118,6 +1121,10 @@ func (k *Kit) buildPopover(parent *wenyi.Element, props PopoverProps, component,
 			trapOutside()
 			focusInside()
 			enforcingFocus = false
+		}, func() {
+			if open {
+				trapOutside()
+			}
 		})
 	}
 

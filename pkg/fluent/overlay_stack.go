@@ -24,10 +24,11 @@ func sceneKey(scene *wenyi.Element) overlaySceneKey {
 // nested overlays can ignore pointer events targeted at child overlay surfaces
 // without cross-app handle collisions.
 type overlayRegistration struct {
-	scene    overlaySceneKey
-	sceneEl  *wenyi.Element
-	surfaces []*wenyi.Element
-	seq      uint64
+	scene         overlaySceneKey
+	sceneEl       *wenyi.Element
+	surfaces      []*wenyi.Element
+	seq           uint64
+	blocksOutside bool
 }
 
 var overlayRegistry = struct {
@@ -37,10 +38,21 @@ var overlayRegistry = struct {
 }{}
 
 func registerOverlay(scene *wenyi.Element, surfaces ...*wenyi.Element) *overlayRegistration {
+	return registerOverlayLayer(scene, true, surfaces...)
+}
+
+// registerOverlayFocusScope registers a layer that participates in nested
+// focus-trap exemption ordering but never blocks earlier overlays' outside
+// dismissal (used by inline Drawers).
+func registerOverlayFocusScope(scene *wenyi.Element, surfaces ...*wenyi.Element) *overlayRegistration {
+	return registerOverlayLayer(scene, false, surfaces...)
+}
+
+func registerOverlayLayer(scene *wenyi.Element, blocksOutside bool, surfaces ...*wenyi.Element) *overlayRegistration {
 	if scene == nil || !scene.Valid() {
 		return nil
 	}
-	reg := &overlayRegistration{scene: sceneKey(scene), sceneEl: scene}
+	reg := &overlayRegistration{scene: sceneKey(scene), sceneEl: scene, blocksOutside: blocksOutside}
 	for _, s := range surfaces {
 		if s != nil && s.Valid() {
 			reg.surfaces = append(reg.surfaces, s)
@@ -124,7 +136,7 @@ func hasNewerOverlay(scene *wenyi.Element, self *overlayRegistration) bool {
 	defer overlayRegistry.mu.Unlock()
 	pruneStaleOverlaysLocked()
 	for _, e := range overlayRegistry.entries {
-		if e != self && e.scene == key && e.seq > self.seq {
+		if e != self && e.blocksOutside && e.scene == key && e.seq > self.seq {
 			return true
 		}
 	}
@@ -144,6 +156,9 @@ func targetInNewerOverlay(scene *wenyi.Element, self *overlayRegistration, targe
 	overlayRegistry.mu.Unlock()
 	for _, e := range entries {
 		if e == self || e.scene != key || e.seq <= self.seq {
+			continue
+		}
+		if self.blocksOutside && !e.blocksOutside {
 			continue
 		}
 		for _, surface := range e.surfaces {
@@ -179,11 +194,12 @@ var focusTrapRegistry = struct {
 }{states: map[focusTrapStateKey]*focusTrapState{}}
 
 type focusTrap struct {
-	entries   []focusTrapEntry
-	index     map[uint64]int
-	trapping  bool
-	sceneKey  overlaySceneKey
-	focusSubs map[uint64]*wenyi.Subscription
+	entries    []focusTrapEntry
+	index      map[uint64]int
+	trapping   bool
+	sceneKey   overlaySceneKey
+	focusSubs  map[uint64]*wenyi.Subscription
+	layoutSubs map[uint64]*wenyi.Subscription
 }
 
 func (t *focusTrap) trap(scene, skip *wenyi.Element, self *overlayRegistration) {
@@ -243,12 +259,15 @@ func (t *focusTrap) trap(scene, skip *wenyi.Element, self *overlayRegistration) 
 	walk(scene)
 }
 
-func (t *focusTrap) subscribe(scene *wenyi.Element, cb func(wenyi.Event)) {
+func (t *focusTrap) subscribe(scene *wenyi.Element, cb func(wenyi.Event), layoutCb func()) {
 	if scene == nil || !scene.Valid() || cb == nil {
 		return
 	}
 	if t.focusSubs == nil {
 		t.focusSubs = make(map[uint64]*wenyi.Subscription)
+	}
+	if t.layoutSubs == nil {
+		t.layoutSubs = make(map[uint64]*wenyi.Subscription)
 	}
 	var walk func(*wenyi.Element)
 	walk = func(el *wenyi.Element) {
@@ -259,6 +278,13 @@ func (t *focusTrap) subscribe(scene *wenyi.Element, cb func(wenyi.Event)) {
 		if _, ok := t.focusSubs[handle]; !ok {
 			if sub, err := el.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, cb); err == nil && sub != nil {
 				t.focusSubs[handle] = sub
+			}
+		}
+		if _, ok := t.layoutSubs[handle]; !ok && layoutCb != nil {
+			if sub, err := el.OnLayoutChanged(func(wenyi.Rect) {
+				layoutCb()
+			}); err == nil && sub != nil {
+				t.layoutSubs[handle] = sub
 			}
 		}
 		children, err := el.Children()
@@ -279,6 +305,12 @@ func (t *focusTrap) clearFocusSubs() {
 		}
 	}
 	t.focusSubs = nil
+	for _, sub := range t.layoutSubs {
+		if sub != nil {
+			_ = sub.Close()
+		}
+	}
+	t.layoutSubs = nil
 }
 
 func (t *focusTrap) restore() {
@@ -311,18 +343,54 @@ func (t *focusTrap) restore() {
 	t.index = nil
 }
 
-func subscribeSceneFocus(scene *wenyi.Element, cb func(wenyi.Event)) []*wenyi.Subscription {
+type sceneFocusWatch struct {
+	scene      *wenyi.Element
+	cb         func(wenyi.Event)
+	focusSubs  map[uint64]*wenyi.Subscription
+	layoutSubs map[uint64]*wenyi.Subscription
+	closed     bool
+	rescanning bool
+}
+
+func subscribeSceneFocus(scene *wenyi.Element, cb func(wenyi.Event)) *sceneFocusWatch {
 	if scene == nil || !scene.Valid() || cb == nil {
 		return nil
 	}
-	var subs []*wenyi.Subscription
+	w := &sceneFocusWatch{
+		scene:      scene,
+		cb:         cb,
+		focusSubs:  make(map[uint64]*wenyi.Subscription),
+		layoutSubs: make(map[uint64]*wenyi.Subscription),
+	}
+	w.rescan()
+	return w
+}
+
+func (w *sceneFocusWatch) rescan() {
+	if w == nil || w.closed || w.rescanning || w.scene == nil || !w.scene.Valid() {
+		return
+	}
+	w.rescanning = true
+	defer func() { w.rescanning = false }()
 	var walk func(*wenyi.Element)
 	walk = func(el *wenyi.Element) {
 		if el == nil || !el.Valid() {
 			return
 		}
-		if sub, err := el.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, cb); err == nil && sub != nil {
-			subs = append(subs, sub)
+		handle := el.Handle()
+		if _, ok := w.focusSubs[handle]; !ok {
+			if sub, err := el.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, w.cb); err == nil && sub != nil {
+				w.focusSubs[handle] = sub
+			}
+		}
+		if _, ok := w.layoutSubs[handle]; !ok {
+			if sub, err := el.OnLayoutChanged(func(wenyi.Rect) {
+				if !w.closed {
+					w.rescan()
+				}
+			}); err == nil && sub != nil {
+				w.layoutSubs[handle] = sub
+			}
 		}
 		children, err := el.Children()
 		if err != nil {
@@ -332,16 +400,26 @@ func subscribeSceneFocus(scene *wenyi.Element, cb func(wenyi.Event)) []*wenyi.Su
 			walk(child)
 		}
 	}
-	walk(scene)
-	return subs
+	walk(w.scene)
 }
 
-func closeSubscriptions(subs []*wenyi.Subscription) {
-	for _, sub := range subs {
+func (w *sceneFocusWatch) Close() {
+	if w == nil || w.closed {
+		return
+	}
+	w.closed = true
+	for _, sub := range w.focusSubs {
 		if sub != nil {
 			_ = sub.Close()
 		}
 	}
+	for _, sub := range w.layoutSubs {
+		if sub != nil {
+			_ = sub.Close()
+		}
+	}
+	w.focusSubs = nil
+	w.layoutSubs = nil
 }
 
 // elementAtPoint finds the deepest visible, non-skipped element whose layout

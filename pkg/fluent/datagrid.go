@@ -1822,23 +1822,23 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	pendingTabCol := -1
 	pendingEditorFocus := false
 	pendingFocusRestore := false
-	focusWatchSubs := []*wenyi.Subscription(nil)
+	focusWatch := (*sceneFocusWatch)(nil)
 	var closeFocusWatch func()
 	closeFocusWatch = func() {
-		if len(focusWatchSubs) > 0 {
-			closeSubscriptions(focusWatchSubs)
-			focusWatchSubs = nil
+		if focusWatch != nil {
+			focusWatch.Close()
+			focusWatch = nil
 		}
 	}
 	watchPendingFocus := func() {
-		if len(focusWatchSubs) > 0 {
+		if focusWatch != nil {
 			return
 		}
 		scene := findSceneRoot(root)
 		if scene == nil || !scene.Valid() {
 			return
 		}
-		focusWatchSubs = subscribeSceneFocus(scene, func(ev wenyi.Event) {
+		focusWatch = subscribeSceneFocus(scene, func(ev wenyi.Event) {
 			if isCapturePhase(ev) {
 				return
 			}

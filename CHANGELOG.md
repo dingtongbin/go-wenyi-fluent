@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed focus-trap regressions (issues #205, #206): inline Drawers with
+  DrawerTrapFocus(true) register a passive focus scope so newer nested overlays
+  stay focusable/focused without blocking earlier overlays' outside dismissal;
+  focus traps and DataGrid/TreeView pending-focus watchers resubscribe and
+  re-trap when layout changes introduce dynamically created controls.
 - Fixed Toast text clipping regression (issue #204): non-clamped toasts keep
   title/message directly in the content row at natural rendered size without a
   clipping scroll viewport, layout measurement uses rendered text metrics and

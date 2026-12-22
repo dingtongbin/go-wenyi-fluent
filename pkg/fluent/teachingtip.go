@@ -1532,6 +1532,7 @@ func (k *Kit) buildTeachingTip(parent *wenyi.Element, props TeachingTipProps, co
 		reposition       func() error
 		repositioning    bool
 		enforcingFocus   bool
+		trapRefreshing   bool
 		showInternal     func(anchor *wenyi.Element, usePoint bool, px, py float32, useCorner bool, corner TeachingTipCorner, op string) error
 		setupScrollSubs  func()
 		clearSubs        func()
@@ -1659,9 +1660,11 @@ func (k *Kit) buildTeachingTip(parent *wenyi.Element, props TeachingTipProps, co
 	}
 
 	trapOutside = func() {
-		if rootEl == nil || !rootEl.Valid() {
+		if rootEl == nil || !rootEl.Valid() || trapRefreshing {
 			return
 		}
+		trapRefreshing = true
+		defer func() { trapRefreshing = false }()
 		trap.trap(rootEl, surface, overlayReg)
 		trap.subscribe(rootEl, func(ev wenyi.Event) {
 			if isCapturePhase(ev) || !open || enforcingFocus {
@@ -1681,6 +1684,10 @@ func (k *Kit) buildTeachingTip(parent *wenyi.Element, props TeachingTipProps, co
 			trapOutside()
 			focusInside()
 			enforcingFocus = false
+		}, func() {
+			if open {
+				trapOutside()
+			}
 		})
 	}
 

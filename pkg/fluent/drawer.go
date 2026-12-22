@@ -768,6 +768,7 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		layoutSubs     []*wenyi.Subscription
 		repositioning  bool
 		enforcingFocus bool
+		trapRefreshing bool
 		trap           focusTrap
 		panelFocusSet  bool
 		panelPrevFocus bool
@@ -862,9 +863,11 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 	_ = panel.SetVisible(false)
 
 	trapOutside = func() {
-		if rootEl == nil || !rootEl.Valid() {
+		if rootEl == nil || !rootEl.Valid() || trapRefreshing {
 			return
 		}
+		trapRefreshing = true
+		defer func() { trapRefreshing = false }()
 		trap.trap(rootEl, panel, overlayReg)
 		trap.subscribe(rootEl, func(ev wenyi.Event) {
 			if isCapturePhase(ev) || !open || enforcingFocus {
@@ -884,6 +887,10 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			trapOutside()
 			focusInside()
 			enforcingFocus = false
+		}, func() {
+			if open {
+				trapOutside()
+			}
 		})
 	}
 
@@ -1075,7 +1082,7 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		if mode == DrawerOverlay {
 			overlayReg = registerOverlay(rootEl, panel, scrim)
 		} else {
-			overlayReg = nil
+			overlayReg = registerOverlayFocusScope(rootEl, panel, scrim)
 		}
 		if trapFocus {
 			trapOutside()
