@@ -17,6 +17,18 @@ func toastStyleOpacity(t *testing.T, win *wenyi.Window, name string) float64 {
 	return v
 }
 
+func toastStyleWidthPercent(t *testing.T, win *wenyi.Window, name string) float64 {
+	t.Helper()
+	node := debugNodeByName(t, win, name)
+	style, _ := node["style"].(map[string]any)
+	arr, _ := style["width"].([]any)
+	if len(arr) != 2 {
+		return 0
+	}
+	v, _ := arr[1].(float64)
+	return v
+}
+
 func toastRectsOverlap(a, b wenyi.Rect) bool {
 	return a.X < b.X+b.W && b.X < a.X+a.W && a.Y < b.Y+b.H && b.Y < a.Y+a.H
 }
@@ -324,8 +336,8 @@ func TestNotificationManagerTimeoutProgressHoverPauseAndReducedMotion(t *testing
 	if anim == nil {
 		t.Fatal("auto toast animation missing")
 	}
-	if op := toastStyleOpacity(t, win, "nm.time.toast[t1].progress.fill"); !popoverNear(float32(op), 1) {
-		t.Fatalf("initial progress opacity = %v, want 1", op)
+	if pct := toastStyleWidthPercent(t, win, "nm.time.toast[t1].progress.fill"); !popoverNear(float32(pct), 100) {
+		t.Fatalf("initial progress width = %v, want 100", pct)
 	}
 	rect := layoutOf(t, elementByDebugName(t, win, "nm.time.toast[t1]"))
 	if rect.X < 0 || rect.Y < 0 || rect.X+rect.W > 760 || rect.Y+rect.H > 600 {
@@ -335,7 +347,7 @@ func TestNotificationManagerTimeoutProgressHoverPauseAndReducedMotion(t *testing
 		t.Fatalf("bottom-left toast rect %+v not at corner", rect)
 	}
 
-	// Progress opacity animates linearly while playing.
+	// Progress fill width depletes linearly while playing.
 	if err := app.Frame(0.4); err != nil {
 		t.Fatalf("App.Frame(0.4): %v", err)
 	}
@@ -343,9 +355,9 @@ func TestNotificationManagerTimeoutProgressHoverPauseAndReducedMotion(t *testing
 	if ctrl.ActiveCount() != 1 {
 		t.Fatal("toast dismissed before timeout")
 	}
-	op := toastStyleOpacity(t, win, "nm.time.toast[t1].progress.fill")
-	if op >= 0.95 || op <= 0.25 {
-		t.Fatalf("progress opacity after 0.4s = %v, want between 0.25 and 0.95", op)
+	pct := toastStyleWidthPercent(t, win, "nm.time.toast[t1].progress.fill")
+	if pct >= 95 || pct <= 25 {
+		t.Fatalf("progress width after 0.4s = %v, want between 25 and 95", pct)
 	}
 
 	// Hover pauses the timeout/progress animation.
@@ -357,7 +369,7 @@ func TestNotificationManagerTimeoutProgressHoverPauseAndReducedMotion(t *testing
 	if info, err := anim.Info(); err != nil || info.State != wenyi.AnimationStatePaused {
 		t.Fatalf("hover animation info = %+v err=%v, want paused", info, err)
 	}
-	opPaused := toastStyleOpacity(t, win, "nm.time.toast[t1].progress.fill")
+	pctPaused := toastStyleWidthPercent(t, win, "nm.time.toast[t1].progress.fill")
 	if err := app.Frame(1.2); err != nil {
 		t.Fatalf("App.Frame paused: %v", err)
 	}
@@ -365,8 +377,8 @@ func TestNotificationManagerTimeoutProgressHoverPauseAndReducedMotion(t *testing
 	if ctrl.ActiveCount() != 1 {
 		t.Fatal("paused toast auto-dismissed while hovered")
 	}
-	if got := toastStyleOpacity(t, win, "nm.time.toast[t1].progress.fill"); !popoverNear(float32(got), float32(opPaused)) {
-		t.Fatalf("paused progress changed: %v -> %v", opPaused, got)
+	if got := toastStyleWidthPercent(t, win, "nm.time.toast[t1].progress.fill"); !popoverNear(float32(got), float32(pctPaused)) {
+		t.Fatalf("paused progress width changed: %v -> %v", pctPaused, got)
 	}
 	// Leave: animation resumes and completes at the remaining timeout.
 	if err := win.InjectPointer(wenyi.PointerMove, 1, 1, 0); err != nil {
