@@ -459,6 +459,7 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 	overflowCount := 0
 	visibleCount := 0
 	currentWidth := props.Width
+	lastFitWidth := float32(-1)
 	maxItems := props.MaxItems
 	var (
 		applyLayout       func(float32)
@@ -1022,6 +1023,11 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 			width = 0
 		}
 		currentWidth = width
+		fitWidth := width
+		if fitWidth <= 0 {
+			fitWidth = autoAvailableWidth(root)
+		}
+		lastFitWidth = fitWidth
 		if n == 0 {
 			firstVisible = 0
 			overflowShown = false
@@ -1049,7 +1055,7 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 			for k := maxK; k >= minK; k-- {
 				first := n - k
 				overflow := first > 0
-				if width <= 0 || totalFor(first, overflow) <= width+0.01 {
+				if fitWidth <= 0 || totalFor(first, overflow) <= fitWidth+0.01 {
 					chosen = k
 					break
 				}
@@ -1174,5 +1180,14 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 			currentIndexFn: func() int { return currentIndex },
 		})
 	}
+	_, _ = root.OnLayoutChanged(func(wenyi.Rect) {
+		if currentWidth > 0 {
+			return
+		}
+		fit := autoAvailableWidth(root)
+		if math.Abs(float64(fit-lastFitWidth)) > 0.5 {
+			applyLayout(0)
+		}
+	})
 	return root
 }
