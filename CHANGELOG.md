@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed DataGrid regressions (issues #144–#150): reconciled native focus
+  across row/cell slot recycling, enforced row selection mode for controller
+  SelectCell and safe zero-column/empty states, counted newline-separated wrap
+  lines for variable row heights, limited focus borders to focused focus-visible
+  cells, made resize/reorder pointer subscriptions lazy and cancel-safe, and
+  added non-pinned horizontal scroll and regression coverage.
 - Fixed TreeView regressions (issues #141–#143): slot recycling reconciles
   native focus with the logical focused row (blur/restore when offscreen),
   controller ToggleSelect enforces single-selection mode, and disabled nodes
