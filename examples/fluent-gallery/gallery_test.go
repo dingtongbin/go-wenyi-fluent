@@ -280,8 +280,8 @@ var allRuntimeComponents = []fluent.RuntimeComponent{
 
 func TestGalleryCatalogFlagsAndRuntimeDefinitions(t *testing.T) {
 	g, _ := newGalleryTestEnv(t, options{section: "overview"})
-	if len(sectionCatalog) != 14 {
-		t.Fatalf("section catalog = %d entries, want 14", len(sectionCatalog))
+	if len(sectionCatalog) != 19 {
+		t.Fatalf("section catalog = %d entries, want 19", len(sectionCatalog))
 	}
 	seen := make(map[string]bool)
 	groups := make([]string, 0, 4)
@@ -306,7 +306,7 @@ func TestGalleryCatalogFlagsAndRuntimeDefinitions(t *testing.T) {
 			t.Fatalf("resolveSectionArg(%q) = %d,%v want %d,true", sec.ID, got, ok, i)
 		}
 	}
-	if strings.Join(groups, "|") != "nav.group.getStarted|nav.group.components|nav.group.patterns" {
+	if strings.Join(groups, "|") != "nav.group.getStarted|nav.group.components|nav.group.patterns|nav.group.showcases" {
 		t.Fatalf("navigation groups = %v", groups)
 	}
 	if got, ok := resolveSectionArg("3"); !ok || got != 3 {
@@ -573,6 +573,25 @@ func TestGallerySectionNavigationRenderingAndRuntimeAudit(t *testing.T) {
 		sectionStatus: {
 			"Sync & storage", "Update channel", "Workspace notice",
 			"Syncing files with OneDrive…", "Sync in progress", "2 pending",
+		},
+		sectionData: {
+			"Interactive DataGrid", "Interactive TreeView", "Sort by name", "Expand lazy node",
+		},
+		sectionNavigation: {
+			"Adaptive NavigationView", "CommandBar, MenuBar & Menu", "Breadcrumb & Pagination",
+			"Expander & Accordion", "Toggle pane", "Open File menu",
+		},
+		sectionPickers: {
+			"Dropdown, Combobox, SearchBox, NumberBox & Rating", "Calendar, DatePicker & TimePicker",
+			"ColorPicker", "TagPicker & PeoplePicker", "Increment", "Add token",
+		},
+		sectionFeedback: {
+			"Drawers, Popovers, Tips & Toasts", "Skeleton shimmer & elevation", "Motion transitions",
+			"ListView custom rows", "Badges, tags, avatars & presence", "Show toast", "Open popover",
+		},
+		sectionEngine: {
+			"ContextMenu", "Term", "View3D & MediaView", "FileListView",
+			"Open context menu", "Write line", "Check media backend",
 		},
 	}
 

@@ -12,7 +12,7 @@ Simplified Chinese catalogs, and a responsive shell.
 | Region | Implementation |
 | --- | --- |
 | Persistent app bar | 48px Fluent surface with brand mark, `Fluent 2` title, `Go` badge, `Component gallery` tag, live AppStore status text (bound to the locale-aware status selector), a 1px hairline separator, quiet `Subtle` `Reset` / palette / `中 / EN` commands and one accent `Primary` `New item` action (WinUI 3 CommandBar-style hierarchy). Anchored tooltips explain each action. Below 1000px the brand tag is hidden and the status column narrows to 150px so every action stays inside the window in both locales. |
-| Left navigation pane | 240px `Background1` chrome pane with a `Stroke2` trailing divider and `GET STARTED`, `COMPONENTS` and `PATTERNS` groups (14 sections). Every item is one 36px full-width row: an integrated 3×16px compound-brand indicator at the leading edge, a selected `SubtleBackgroundSelected` pill fill (transparent when unselected, with a faint hover fill), and a `Subtle` runtime Button whose icon and label are left-aligned via `AlignStart()` with identical icon/label indents across all rows. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights. |
+| Left navigation pane | 240px `Background1` chrome pane with a `Stroke2` trailing divider and `GET STARTED`, `COMPONENTS`, `PATTERNS` and `SHOWCASES` groups (19 sections). Every item is one 36px full-width row: an integrated 3×16px compound-brand indicator at the leading edge, a selected `SubtleBackgroundSelected` pill fill (transparent when unselected, with a faint hover fill), and a `Subtle` runtime Button whose icon and label are left-aligned via `AlignStart()` with identical icon/label indents across all rows. The pane is a vertical `ScrollArea` and overflows cleanly at short window heights so every new showcase remains reachable. |
 | Content viewport | A `wenyi.ScrollArea` (`gallery.content.scroll`) fills the remaining space and receives the active Kit's explicit Fluent scrollbar tokens through `Kit.ApplyScrollbarStyle`. Its content column uses 32px horizontal padding, 24px top padding, 44px bottom padding and a 20px vertical section rhythm. |
 | Page header | Consistent eyebrow (`Caption1Strong`, brand foreground), page title (`Title2`) and one-sentence description (`Body1`, secondary foreground). |
 | Responsive grid | Equal-width columns with a 16px gutter computed from the actual shell width. Breakpoints: `< 1000px` → 1 column, `1000–1179px` → 2 columns, `≥ 1180px` → 3 columns. A resize settles for two frames before rebuilding; within a breakpoint flex widths are pixel-exact to avoid percentage-width intrinsic-measurement drift. |
@@ -58,6 +58,11 @@ default `en` copy (the `zh-Hans` catalog provides a complete translation).
 | 11 | COMPONENTS | `overlays` | Dialogs & tooltips | `ContentDialog` (bound open state + live selector state text, Open dialog button, create/cancel behavior, opened dialog uses the WinUI 3 content layer + equal-width Create/Cancel command space); `Tooltips` (anchored default, 400ms delayed, inverted). |
 | 12 | PATTERNS | `form` | Form pattern | 2:1 desktop pattern (stacked on narrower widths): `Profile form` (bound name/email/endpoint/release notes, welcome Checkbox, density Radio group, notifications/small Switch, quota Slider, Save/Discard/Reset actions); `Live preview` (selector title, visibility bound to welcome, Continue/Later/What's new tooltip); `Form state` (bound status, quota, density, preview state). |
 | 13 | PATTERNS | `status` | Sync & status | 2:1 desktop pattern: `Sync & storage` (shared quota slider + progress bar, ticking spinners, bound badges); `Update channel` (timer-bound progress bar and percentage); `Workspace notice` (dismissible InfoBar reporting into shared status). |
+| 14 | SHOWCASES | `data` | Data & trees | Interactive `DataGrid` (40 virtualized rows, client sort/filter, cell editing, column resize/reorder, horizontal scroll, selection, keyboard/focus, action buttons) and `TreeView` (expand/collapse, lazy-loaded children, disabled row, selection, focus, keyboard recycling, controller actions). |
+| 15 | SHOWCASES | `navigation` | Navigation & commands | Adaptive collapsible `NavigationView` with content; `CommandBar`, `MenuBar` (mnemonic opening), generic `Menu` with submenu; `Breadcrumb` width/overflow toggle; `Pagination` page/size callbacks; controlled `Expander` and single-expand `Accordion`. |
+| 16 | SHOWCASES | `pickers` | Pickers & inputs | Interactive `Dropdown`, `Combobox`, `SearchBox`, bounded `NumberBox`, `Rating`; `Calendar` month navigation, `DatePicker`, `TimePicker`; `ColorPicker` presets/recent/alpha/typed preview; overflow `TagPicker` and RTL `PeoplePicker` with add/clear actions and suggestion lists. |
+| 17 | SHOWCASES | `feedback` | Overlays & feedback | Open/dismiss `Drawer`, `OverlayDrawer`, `Popover`, `Flyout`, `TeachingTip`, `Coachmark` and timed `Toast` with action; shimmering `Skeleton` variants with pause/resume and reduced-motion note; ambient+key elevation surfaces; motion token hover/press/tab transitions; custom `ListView` rows with variable heights and scroll/select actions; badges, tags, avatars, presence and persona identity tokens. |
+| 18 | SHOWCASES | `engine` | Engine wrappers | `ContextMenu` open/activate/dismiss; `Term` with explicit colors, scrollback and interactive writes; `View3D` probe; `MediaView` graceful unavailable-backend state with backend check; tree-mode `FileListView` with select/activate/toggle/context-menu callbacks. |
 
 ## 3. State and runtime integration
 
@@ -163,7 +168,8 @@ $env:PATH = "D:\code\wenyi\build\shared;" + $env:PATH
 
 go build -o artifacts/fluent-gallery.exe ./examples/fluent-gallery
 $sections = "overview","foundations","buttons","inputs","selection","sliders",
-  "progress","badges","infobars","collections","overlays","form","status"
+  "progress","badges","infobars","collections","catalog","overlays","form","status",
+  "data","navigation","pickers","feedback","engine"
 foreach ($locale in "en","zh-Hans") {
   foreach ($palette in "light","dark") {
     foreach ($section in $sections) {
@@ -185,7 +191,7 @@ evidence. The default headless size is 1200×840; use `--width 1024` or
 `--width 820` to inspect the two-column and one-column responsive layouts
 (the shell hides the brand tag and tightens status width below 1000px so the
 language/palette actions are not clipped). The refreshed capture set covers
-all 14 sections for `en` and `zh-Hans` in light and dark palettes, plus
+all 19 sections for `en` and `zh-Hans` in light and dark palettes, plus
 light/dark dialog overlays for both locales; Chinese glyphs render through
 wenyi's system fallback discovery (`msyh.ttc`) without clipping or overflow.
 
@@ -208,6 +214,21 @@ covers:
   geometry is asserted, no visible catalog node overflows the content viewport
   horizontally, and the dark-palette rebuild preserves catalog density and
   copy.
+- `TestGalleryShowcaseSidebarOverflowAndNewSections` — verifies the navigation
+  `ScrollArea` overflows for all 19 sections, scrolls to the final item, and
+  every new showcase section renders its localized title with no missing keys.
+- `TestGalleryShowcaseDataAndNavigationInteractions` — activates DataGrid
+  sort/filter/edit/scroll/clear, TreeView lazy expansion/selection/focus/root
+  toggle, NavigationView toggle/selection, MenuBar/Menu open, Breadcrumb width,
+  Pagination next, Expander and Accordion toggles and checks shared status.
+- `TestGalleryShowcasePickerInteractions` — exercises Dropdown/Combobox
+  selection, NumberBox increment/decrement, Rating steps, Calendar navigation,
+  TagPicker/PeoplePicker add/clear and suggestion/overflow controls.
+- `TestGalleryShowcaseFeedbackAndEngineInteractions` — opens/dismisses
+  Popover, Flyout, TeachingTip and Drawer, shows Toast, toggles Skeleton
+  shimmer, exercises motion/list/presence actions, verifies dark palette
+  rebuild, then probes ContextMenu, Term writes, View3D/MediaView backend
+  checks and FileListView select/activate.
 - `TestGalleryFormBindingsAndCoarseAudit` — single transaction updating many
   keys with zero Go `SetProps`/rebuild/reconcile/binding calls, native callback
   dispatch, selector/binding projections on Form and Status pages, and zero
@@ -249,7 +270,7 @@ Additional gallery test files cover config and i18n:
   and interpolation formats, language switch transaction + subscription +
   deferred single rebuild preserving store state/section/tab, dynamic
   selector/status/preview/dialog/tooltip updates, no per-frame sync on idle
-  frames, all 14 Chinese sections rendered without missing keys or leaked
+  frames, all 19 Chinese sections rendered without missing keys or leaked
   English copy, and app-bar tooltip localization.
 
 ## 6. Remaining limits

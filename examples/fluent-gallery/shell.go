@@ -338,6 +338,16 @@ func (g *gallery) buildContent(parent *wenyi.Element, section int) {
 		g.buildFormPage(parent)
 	case sectionStatus:
 		g.buildStatusPage(parent)
+	case sectionData:
+		g.buildDataPage(parent)
+	case sectionNavigation:
+		g.buildNavigationPage(parent)
+	case sectionPickers:
+		g.buildPickersPage(parent)
+	case sectionFeedback:
+		g.buildFeedbackPage(parent)
+	case sectionEngine:
+		g.buildEnginePage(parent)
 	}
 }
 
