@@ -534,21 +534,23 @@ func (m *NotificationManager) SetCorner(corner ToastCorner) {
 }
 
 type toastEntry struct {
-	id           string
-	toast        Toast
-	card         *wenyi.Element
-	cardBase     wenyi.Style
-	width        float32
-	height       float32
-	animation    *wenyi.Animation
-	animSub      *wenyi.Subscription
-	timerTarget  *wenyi.Element
-	progressFill *wenyi.Element
-	hovered      bool
-	done         bool
-	active       bool
-	manual       bool
-	remainingMS  float64
+	id             string
+	toast          Toast
+	card           *wenyi.Element
+	cardBase       wenyi.Style
+	width          float32
+	height         float32
+	animation      *wenyi.Animation
+	animSub        *wenyi.Subscription
+	timerTarget    *wenyi.Element
+	progressFill   *wenyi.Element
+	progressDriver *wenyi.Element
+	hovered        bool
+	done           bool
+	active         bool
+	manual         bool
+	remainingMS    float64
+	timeoutMS      int
 }
 
 type toastCardLayout struct {
@@ -563,6 +565,8 @@ type toastCardLayout struct {
 	hasText        bool
 	iconSize       float32
 	progressHeight float32
+	scrollable     bool
+	viewportH      float32
 }
 
 func estimateToastLines(text string, fontSize, maxWidth float32) int {
@@ -931,6 +935,12 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		_ = card.SetA11y(role, name, desc)
 
 		contentH := layout.contentHeight + 2*metrics.Padding
+		if layout.scrollable {
+			contentH = layout.height - 2*metrics.BorderWidth - layout.progressHeight
+			if contentH < 0 {
+				contentH = 0
+			}
+		}
 		content := wenyi.NewRow(card, wenyi.NewStyle().
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
@@ -950,13 +960,38 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0), fonts, debugCard+".icon")
 
 		if layout.hasText {
-			texts := wenyi.NewColumn(content, wenyi.NewStyle().
+			textsParent := content
+			if layout.scrollable {
+				scrollH := contentH - 2*metrics.Padding
+				if scrollH < 1 {
+					scrollH = 1
+				}
+				scroll := wenyi.NewScrollArea(content, scrollH, true, wenyi.NewStyle().
+					Display(wenyi.DisplayBlock).
+					Width(layout.textWidth).
+					Height(scrollH).
+					FlexShrink(1))
+				setElementDebugName(scroll, debugCard+".body-scroll")
+				_ = applyScrollbarStyle(scroll, k.scrollbarSpec(), true)
+				textsParent = scroll
+			}
+			textsStyle := wenyi.NewStyle().
 				Display(wenyi.DisplayColumn).
 				AlignItems(wenyi.AlignStart).
 				JustifyContent(wenyi.JustifyCenter).
 				Gap(2).
 				FlexGrow(1).
-				FlexShrink(1))
+				FlexShrink(1)
+			if layout.scrollable {
+				textsStyle = wenyi.NewStyle().
+					Display(wenyi.DisplayColumn).
+					AlignItems(wenyi.AlignStart).
+					JustifyContent(wenyi.JustifyStart).
+					Gap(2).
+					WidthPercent(100).
+					FlexShrink(0)
+			}
+			texts := wenyi.NewColumn(textsParent, textsStyle)
 			setElementDebugName(texts, debugCard+".texts")
 			if toast.Title != "" {
 				title := wenyi.NewText(texts, toast.Title,
@@ -1021,11 +1056,20 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 				Background(p.Stroke3).
 				FlexShrink(0))
 			setElementDebugName(track, debugCard+".progress")
-			fill := wenyi.NewContainer(track, wenyi.NewStyle().
-				Display(wenyi.DisplayBlock).
-				WidthPercent(100).
-				Height(layout.progressHeight).
-				Background(p.CompoundBrandBackground))
+			fillStyle := func(pct float32) wenyi.Style {
+				if pct < 0 {
+					pct = 0
+				}
+				if pct > 100 {
+					pct = 100
+				}
+				return wenyi.NewStyle().
+					Display(wenyi.DisplayBlock).
+					WidthPercent(pct).
+					Height(layout.progressHeight).
+					Background(p.CompoundBrandBackground)
+			}
+			fill := wenyi.NewContainer(track, fillStyle(100))
 			setElementDebugName(fill, debugCard+".progress.fill")
 			entry.progressFill = fill
 			if reducedMotion {
@@ -1035,7 +1079,19 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 				_ = timer.SetVisible(false)
 				entry.timerTarget = timer
 			} else {
-				entry.timerTarget = fill
+				// Native ProgressBar supplies the animatable 0..1 progress
+				// property; its value-change events drive the visible fill's
+				// geometric width depletion.
+				driver := wenyi.NewProgressBar(card, 1.0, false, wenyi.NewStyle().
+					Display(wenyi.DisplayNone).Width(0).Height(0))
+				setElementDebugName(driver, debugCard+".progress.driver")
+				entry.progressDriver = driver
+				entry.timerTarget = driver
+				_, _ = driver.OnValueChange(func(v float64) {
+					if fill != nil && fill.Valid() {
+						_ = fill.SetStyle(fillStyle(float32(clamp01(v) * 100)))
+					}
+				})
 			}
 		} else if timeoutMS > 0 {
 			timer := wenyi.NewContainer(card, wenyi.NewStyle().
@@ -1065,6 +1121,7 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		if entry == nil || entry.done || timeoutMS <= 0 {
 			return
 		}
+		entry.timeoutMS = timeoutMS
 		target := entry.timerTarget
 		app := root.App()
 		if app == nil || target == nil || !target.Valid() {
@@ -1072,21 +1129,34 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 			entry.remainingMS = float64(timeoutMS)
 			return
 		}
-		end := float32(0.25)
-		if reducedMotion || target != entry.progressFill {
-			end = 1
+		var desc wenyi.AnimationDesc
+		if entry.progressDriver != nil {
+			desc = wenyi.AnimationDesc{
+				Target: entry.progressDriver,
+				Keys: []wenyi.AnimationKey{
+					{Prop: wenyi.PropProgress, Easing: wenyi.EasingLinear, Time: 0, Value: wenyi.FloatValue(1)},
+					{Prop: wenyi.PropProgress, Easing: wenyi.EasingLinear, Time: 1, Value: wenyi.FloatValue(0)},
+				},
+				DurationMS:     uint32(timeoutMS),
+				IterationCount: 1,
+				Direction:      wenyi.AnimationDirectionNormal,
+				FillMode:       wenyi.AnimationFillForwards,
+			}
+		} else {
+			end := float32(1)
+			desc = wenyi.AnimationDesc{
+				Target: target,
+				Keys: []wenyi.AnimationKey{
+					{Prop: wenyi.PropOpacity, Easing: wenyi.EasingLinear, Time: 0, Value: wenyi.FloatValue(1)},
+					{Prop: wenyi.PropOpacity, Easing: wenyi.EasingLinear, Time: 1, Value: wenyi.FloatValue(float64(end))},
+				},
+				DurationMS:     uint32(timeoutMS),
+				IterationCount: 1,
+				Direction:      wenyi.AnimationDirectionNormal,
+				FillMode:       wenyi.AnimationFillNone,
+			}
 		}
-		anim, err := app.NewAnimation(wenyi.AnimationDesc{
-			Target: target,
-			Keys: []wenyi.AnimationKey{
-				{Prop: wenyi.PropOpacity, Easing: wenyi.EasingLinear, Time: 0, Value: wenyi.FloatValue(1)},
-				{Prop: wenyi.PropOpacity, Easing: wenyi.EasingLinear, Time: 1, Value: wenyi.FloatValue(float64(end))},
-			},
-			DurationMS:     uint32(timeoutMS),
-			IterationCount: 1,
-			Direction:      wenyi.AnimationDirectionNormal,
-			FillMode:       wenyi.AnimationFillNone,
-		})
+		anim, err := app.NewAnimation(desc)
 		if err != nil || anim == nil {
 			entry.manual = true
 			entry.remainingMS = float64(timeoutMS)
@@ -1275,6 +1345,9 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 				continue
 			}
 			total := entry.height
+			if len(active) > 0 {
+				total += metrics.Spacing
+			}
 			for i, e := range active {
 				if e == nil {
 					continue
@@ -1357,6 +1430,18 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 		}
 		timeoutMS := entryTimeout(toast)
 		layout := measureToastCard(k, metrics, fonts, toast, w, timeoutMS, showProgress)
+		maxCardH := vh - 2*metrics.Margin
+		if maxCardH < 1 {
+			maxCardH = 1
+		}
+		if layout.height > maxCardH {
+			layout.height = maxCardH
+			layout.scrollable = true
+			layout.viewportH = maxCardH - 2*metrics.BorderWidth - layout.progressHeight - 2*metrics.Padding
+			if layout.viewportH < 0 {
+				layout.viewportH = 0
+			}
+		}
 		entry.width = layout.width
 		entry.height = layout.height
 		entry.card = buildCard(entry, layout, timeoutMS)
@@ -1469,6 +1554,13 @@ func (k *Kit) buildNotificationManager(parent *wenyi.Element, props Notification
 					continue
 				}
 				entry.remainingMS -= seconds * 1000
+				if entry.progressDriver != nil && entry.timeoutMS > 0 && entry.progressDriver.Valid() {
+					pct := entry.remainingMS / float64(entry.timeoutMS)
+					if pct < 0 {
+						pct = 0
+					}
+					_ = entry.progressDriver.SetProgress(pct)
+				}
 				if entry.remainingMS <= 0 {
 					dismissEntry(entry, ToastDismissTimeout, false)
 				}

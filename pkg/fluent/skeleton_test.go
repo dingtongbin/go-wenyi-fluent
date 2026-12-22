@@ -103,9 +103,26 @@ func TestSkeletonShapesColorsA11yAndShimmerPhases(t *testing.T) {
 			}
 			commit(t, win)
 			phase600 := capture(t, win)
-			mid := phase600.at(int(sr.X+4), int(sr.Y+4))
+			mid := phase600.at(int(sr.X+sr.W/2), int(sr.Y+sr.H/2))
 			if colorNear(mid, base0, 4) {
-				t.Errorf("phase 600 pixel = %+v did not change from phase 0 %+v", mid, base0)
+				t.Errorf("phase 600 band pixel = %+v did not change from phase 0 %+v", mid, base0)
+			}
+			// The sweep travels: an early phase highlights the left side while a
+			// later phase highlights the right side of the same placeholder.
+			if err := ctrl.Animation().Seek(250); err != nil {
+				t.Fatalf("Seek(250): %v", err)
+			}
+			commit(t, win)
+			early := capture(t, win)
+			leftHit := !colorNear(early.at(int(sr.X+sr.W*0.10), int(sr.Y+sr.H/2)), base0, 4)
+			if err := ctrl.Animation().Seek(950); err != nil {
+				t.Fatalf("Seek(950): %v", err)
+			}
+			commit(t, win)
+			late := capture(t, win)
+			rightHit := !colorNear(late.at(int(sr.X+sr.W*0.90), int(sr.Y+sr.H/2)), base0, 4)
+			if !leftHit || !rightHit {
+				t.Errorf("shimmer sweep did not travel: earlyLeft=%v lateRight=%v", leftHit, rightHit)
 			}
 			// Inactive hides the highlight and pauses animation.
 			ctrl.SetActive(false)

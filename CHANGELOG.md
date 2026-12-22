@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed Toast/Skeleton visual regressions (issues #138, #156, #157): toast
+  stack promotion includes inter-card spacing and tall toasts clamp to the
+  viewport with a scrollable body; toast countdown progress depletes
+  geometrically via the animatable progress property; Skeleton renders a
+  soft-edged moving gradient sweep across rectangle/circle/text shapes with
+  reduced-motion static fallback.
 - Fixed responsive/focus/elevation regressions (issues #163, #175, #176):
   elevation recipes now apply both ambient and key shadow layers, virtualized
   DataGrid/TreeView pending focus restore is cancelled when another control

@@ -2,7 +2,11 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
+import (
+	"math"
+
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
+)
 
 // SkeletonShape selects the placeholder silhouette.
 type SkeletonShape string
@@ -44,8 +48,8 @@ type skeletonShimmerOption struct{}
 
 func (o skeletonShimmerOption) applySkeleton(p *SkeletonProps) { p.Shimmer = true }
 
-// SkeletonShimmer enables the pulsing shimmer animation (advanced by the
-// native frame clock via Window.Run/App.Frame or Animation.Seek). Reduced
+// SkeletonShimmer enables the moving highlight-sweep animation (advanced by
+// the native frame clock via Window.Run/App.Frame or Animation.Seek). Reduced
 // motion keeps a static placeholder.
 func SkeletonShimmer() skeletonShimmerOption { return skeletonShimmerOption{} }
 
@@ -231,10 +235,65 @@ func (k *Kit) buildSkeleton(parent *wenyi.Element, props SkeletonProps) *wenyi.E
 		Display(wenyi.DisplayBlock).
 		Absolute().Left(0).Top(0).
 		WidthPercent(100).HeightPercent(100).
-		Background(highlightColor).
-		Opacity(0.25).
+		Background(clearFill).
 		ZIndex(1))
 	setElementDebugName(highlight, debugChildName(debugRoot, "shimmer"))
+	var shimmerCanvas *wenyi.Canvas
+	if canvas, err := wenyi.NewCanvas(highlight, wenyi.NewStyle().
+		Display(wenyi.DisplayBlock).
+		WidthPercent(100).HeightPercent(100)); err == nil && canvas != nil {
+		shimmerCanvas = canvas
+	}
+	sweepPos := float64(0)
+	drawSweep := func(pos float64) {
+		if shimmerCanvas == nil {
+			return
+		}
+		sweepPos = pos
+		bandHalf := float32(0.22)
+		center := -bandHalf + float32(pos)*(1+2*bandHalf)
+		start := center - bandHalf
+		end := center + bandHalf
+		if end <= 0 || start >= 1 {
+			_ = shimmerCanvas.Update(func(d *wenyi.CanvasDraw) {})
+			return
+		}
+		clamp01f := func(v float32) float32 {
+			if v < 0 {
+				return 0
+			}
+			if v > 1 {
+				return 1
+			}
+			return v
+		}
+		transparent := highlightColor
+		transparent.A = 0
+		strong := highlightColor
+		strong.A = uint8(math.Round(float64(highlightColor.A) * 0.85))
+		if strong.A == 0 && highlightColor.A > 0 {
+			strong.A = 1
+		}
+		stops := []wenyi.GradientStop{
+			{Offset: 0, Color: transparent},
+			{Offset: clamp01f(start), Color: transparent},
+			{Offset: clamp01f(center), Color: strong},
+			{Offset: clamp01f(end), Color: transparent},
+			{Offset: 1, Color: transparent},
+		}
+		_ = shimmerCanvas.Update(func(d *wenyi.CanvasDraw) {
+			d.BeginPath()
+			d.Rect(0, 0, width, height, radius, radius)
+			d.FillGradient(wenyi.Gradient{
+				Type:   wenyi.GradientLinear,
+				Spread: wenyi.GradientPad,
+				Start:  wenyi.Point{X: 0, Y: 0},
+				End:    wenyi.Point{X: width, Y: 0},
+				Stops:  stops,
+			}, wenyi.FillNonZero)
+		})
+	}
+	drawSweep(0)
 
 	reducedMotion := k.design.Appearance.ReducedMotion
 	active := props.Active || !props.activeSet
@@ -242,12 +301,17 @@ func (k *Kit) buildSkeleton(parent *wenyi.Element, props SkeletonProps) *wenyi.E
 	animErr := error(nil)
 	if props.Shimmer && !reducedMotion {
 		if app := parent.App(); app != nil {
+			driver := wenyi.NewProgressBar(root, 0, false, wenyi.NewStyle().
+				Display(wenyi.DisplayNone).Width(0).Height(0))
+			setElementDebugName(driver, debugChildName(debugRoot, "shimmer-driver"))
+			_, _ = driver.OnValueChange(func(v float64) {
+				drawSweep(v)
+			})
 			animation, animErr = app.NewAnimation(wenyi.AnimationDesc{
-				Target: highlight,
+				Target: driver,
 				Keys: []wenyi.AnimationKey{
-					{Prop: wenyi.PropOpacity, Easing: wenyi.EasingEaseInOut, Time: 0, Value: wenyi.FloatValue(0.0)},
-					{Prop: wenyi.PropOpacity, Easing: wenyi.EasingEaseInOut, Time: 0.5, Value: wenyi.FloatValue(0.75)},
-					{Prop: wenyi.PropOpacity, Easing: wenyi.EasingEaseInOut, Time: 1, Value: wenyi.FloatValue(0.0)},
+					{Prop: wenyi.PropProgress, Easing: wenyi.EasingLinear, Time: 0, Value: wenyi.FloatValue(0)},
+					{Prop: wenyi.PropProgress, Easing: wenyi.EasingLinear, Time: 1, Value: wenyi.FloatValue(1)},
 				},
 				DurationMS:     1200,
 				IterationCount: 0,
@@ -263,17 +327,9 @@ func (k *Kit) buildSkeleton(parent *wenyi.Element, props SkeletonProps) *wenyi.E
 		if highlight == nil || !highlight.Valid() {
 			return
 		}
+		_ = highlight.SetVisible(show)
 		if show {
-			_ = highlight.SetVisible(true)
-			_ = highlight.SetStyle(wenyi.NewStyle().
-				Display(wenyi.DisplayBlock).
-				Absolute().Left(0).Top(0).
-				WidthPercent(100).HeightPercent(100).
-				Background(highlightColor).
-				Opacity(0.25).
-				ZIndex(1))
-		} else {
-			_ = highlight.SetVisible(false)
+			drawSweep(sweepPos)
 		}
 	}
 	applyActive := func(next bool) {
@@ -295,6 +351,7 @@ func (k *Kit) buildSkeleton(parent *wenyi.Element, props SkeletonProps) *wenyi.E
 		}
 	}
 	if props.Shimmer && !reducedMotion && active && animation != nil {
+		showHighlight(true)
 		_ = animation.Play()
 	} else if !props.Shimmer || reducedMotion || !active {
 		showHighlight(false)
