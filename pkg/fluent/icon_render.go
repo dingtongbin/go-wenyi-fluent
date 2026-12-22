@@ -2,25 +2,36 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
+import (
+	"math"
+
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
+)
 
 // drawIconVector renders an original bundled/custom vector icon into a Canvas
 // draw command in the requested pixel size and color. The 24x24 view box is
-// scaled uniformly; open and closed stroke paths get explicit round caps and
-// joins because the public Canvas stroke has butt caps and miter joins.
+// scaled uniformly; at small sizes coordinates and stroke widths are snapped to
+// half/whole pixel steps for crisp 16px output and vertex blobs are omitted.
 func drawIconVector(d *wenyi.CanvasDraw, vector IconVector, size float32, color wenyi.Color) {
 	if d == nil || size <= 0 {
 		return
 	}
 	scale := size / 24
+	snap := size <= 20
+	snapCoord := func(v float32) float32 {
+		if !snap {
+			return v
+		}
+		return float32(math.Round(float64(v*2))) / 2
+	}
 	for _, path := range vector.Paths {
 		if len(path.Points) < 4 {
 			continue
 		}
 		d.BeginPath()
-		d.MoveTo(path.Points[0]*scale, path.Points[1]*scale)
+		d.MoveTo(snapCoord(path.Points[0]*scale), snapCoord(path.Points[1]*scale))
 		for i := 2; i+1 < len(path.Points); i += 2 {
-			d.LineTo(path.Points[i]*scale, path.Points[i+1]*scale)
+			d.LineTo(snapCoord(path.Points[i]*scale), snapCoord(path.Points[i+1]*scale))
 		}
 		if path.Closed {
 			d.ClosePath()
@@ -34,13 +45,15 @@ func drawIconVector(d *wenyi.CanvasDraw, vector IconVector, size float32, color 
 			width = 2
 		}
 		stroke := width * scale
-		d.Stroke(stroke, color)
-		radius := stroke * 0.5
-		for i := 0; i+1 < len(path.Points); i += 2 {
-			d.BeginPath()
-			d.Circle(path.Points[i]*scale, path.Points[i+1]*scale, radius)
-			d.Fill(color)
+		if size <= 16 {
+			stroke = float32(math.Round(float64(stroke)))
+		} else if size <= 20 {
+			stroke = float32(math.Round(float64(stroke*2))) / 2
 		}
+		if stroke < 1 {
+			stroke = 1
+		}
+		d.Stroke(stroke, color)
 	}
 }
 

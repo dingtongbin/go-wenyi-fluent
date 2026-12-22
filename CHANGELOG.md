@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed icon regressions (issues #124, #125, #158): IconColorInherit now
+  resolves the parent/child foreground role and updates on parent enabled
+  changes, custom vector-only icon names render vectors without a glyph entry
+  while unknown names keep literal fallback, and 16px bundled vectors use
+  pixel-snapped geometry/strokes without vertex blobs.
 - Fixed picker regressions (issues #170, #171, #123, #160): registry
   NumberBoxProps with Min: 0 and Max now clamp negative SetValue/typed input
   while omitted bounds stay unbounded; TimePicker Escape cancel paths emit
