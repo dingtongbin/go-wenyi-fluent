@@ -704,6 +704,7 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 	selectedSet := map[string]bool{}
 	var selectedOrder []string
 	focusID := ""
+	pendingFocusRestore := false
 	scrollOffset := float32(0)
 	visibleRows := make([]*treeNodeState, 0, len(roots))
 	slots := make([]*treeRowSlot, 0, 16)
@@ -878,7 +879,7 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 	}
 
 	collapseNode = func(n *treeNodeState) bool {
-		if n == nil || !n.expanded {
+		if n == nil || n.disabled || !n.expanded {
 			return false
 		}
 		n.expanded = false
@@ -1223,6 +1224,18 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 			WidthPercent(100).
 			Height(bottomH).
 			FlexShrink(0))
+		// Preserve native focus across slot recycling: remember whether a slot
+		// currently owns native focus, rebind the window, then move focus to the
+		// logical focused row's new slot (or blur and restore when it returns).
+		hadNativeFocus := false
+		var focusedSlot *treeRowSlot
+		for _, slot := range slots {
+			if slot != nil && slot.btn != nil && slot.btn.Valid() && slot.btn.Focused() {
+				hadNativeFocus = true
+				focusedSlot = slot
+				break
+			}
+		}
 		for i, slot := range slots {
 			if i < rendered {
 				slot.node = visibleRows[start+i]
@@ -1240,6 +1253,26 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 					_ = slot.btn.SetFocusable(false)
 					_ = slot.btn.SetStyle(wenyi.NewStyle().Display(wenyi.DisplayNone))
 				}
+			}
+		}
+		updateFocusable()
+		restore := hadNativeFocus || pendingFocusRestore
+		if restore {
+			var target *treeRowSlot
+			for _, slot := range slots {
+				if slot != nil && slot.node != nil && slot.node.id == focusID && !slot.node.disabled {
+					target = slot
+					break
+				}
+			}
+			if target != nil && target.btn != nil && target.btn.Valid() {
+				_ = target.btn.Focus()
+				pendingFocusRestore = false
+			} else {
+				if focusedSlot != nil && focusedSlot.btn != nil && focusedSlot.btn.Valid() && focusedSlot.btn.Focused() {
+					_ = focusedSlot.btn.Blur()
+				}
+				pendingFocusRestore = true
 			}
 		}
 	}
@@ -1377,6 +1410,7 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 			return
 		}
 		focusID = slot.node.id
+		pendingFocusRestore = false
 		updateFocusable()
 	}
 
@@ -1422,6 +1456,12 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 			return
 		}
 		node := slot.node
+		if logical := nodeByID[focusID]; logical != nil {
+			node = logical
+		}
+		if node.disabled {
+			return
+		}
 		switch ev.Key {
 		case 38: // Up
 			moveFocus(-1)
@@ -1582,9 +1622,17 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 				if node == nil || node.disabled {
 					return false
 				}
-				if toggleSelected(node) {
-					notifySelection()
+				if selectionMode == TreeViewMultipleSelection {
+					if !toggleSelected(node) {
+						return false
+					}
+				} else if selectedSet[id] {
+					selectedOrder = nil
+					selectedSet = map[string]bool{}
+				} else if !setSelectedOnly(node) {
+					return false
 				}
+				notifySelection()
 				updateWindow(false)
 				return true
 			},
@@ -1614,7 +1662,7 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 			},
 			collapseFn: func(id string) bool {
 				node := nodeByID[id]
-				if node == nil || !collapseNode(node) {
+				if node == nil || node.disabled || !collapseNode(node) {
 					return false
 				}
 				rebuildVisible()
