@@ -2,7 +2,11 @@
 
 package fluent
 
-import "github.com/dingtongbin/go-wenyi/pkg/wenyi"
+import (
+	"encoding/json"
+
+	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
+)
 
 // IconVariant selects the regular or filled glyph for a standalone Icon. Names
 // without a distinct filled mapping in the Design IconSet fall back to their
@@ -15,8 +19,8 @@ const (
 )
 
 // IconColorRole selects a semantic foreground role from the Kit's explicit
-// palette. IconColorInherit resolves to the palette's default foreground
-// (Foreground1), matching inherited body text.
+// palette. IconColorInherit resolves to the parent element's current text or
+// foreground color (falling back to Foreground1 when no parent color exists).
 type IconColorRole string
 
 const (
@@ -142,6 +146,100 @@ var (
 	_ IconOption = debugNameOption("")
 )
 
+func elementForegroundColor(el *wenyi.Element) wenyi.Color {
+	if el == nil || !el.Valid() {
+		return wenyi.Color{}
+	}
+	if vals, err := el.GetMany([]wenyi.Property{wenyi.PropTextColor, wenyi.PropColor}); err == nil {
+		for _, v := range vals {
+			if v.Kind == wenyi.KindColor && v.Color.A != 0 {
+				return v.Color
+			}
+		}
+	}
+	if c := el.Color(); c.A != 0 {
+		return c
+	}
+	return wenyi.Color{}
+}
+
+func dumpedForegroundColors(el *wenyi.Element) map[uint64]wenyi.Color {
+	out := map[uint64]wenyi.Color{}
+	app := el.App()
+	scene := findSceneRoot(el)
+	if app == nil || scene == nil || !scene.Valid() {
+		return out
+	}
+	for _, win := range app.Windows() {
+		if win == nil || win.Root() == nil || !win.Root().Valid() || win.Root().Handle() != scene.Handle() {
+			continue
+		}
+		raw, err := win.DumpTree()
+		if err != nil {
+			return out
+		}
+		var doc struct {
+			Nodes []struct {
+				ID        uint64 `json:"id"`
+				Kind      string `json:"kind"`
+				TextStyle struct {
+					Color []float64 `json:"color"`
+				} `json:"text_style"`
+			} `json:"nodes"`
+		}
+		if json.Unmarshal([]byte(raw), &doc) != nil {
+			return out
+		}
+		for _, n := range doc.Nodes {
+			if n.Kind != "text" || len(n.TextStyle.Color) != 4 || n.TextStyle.Color[3] <= 0 {
+				continue
+			}
+			out[n.ID] = wenyi.RGBA(
+				uint8(n.TextStyle.Color[0]),
+				uint8(n.TextStyle.Color[1]),
+				uint8(n.TextStyle.Color[2]),
+				uint8(n.TextStyle.Color[3]),
+			)
+		}
+		return out
+	}
+	return out
+}
+
+func (k *Kit) inheritedIconColor(parent *wenyi.Element) wenyi.Color {
+	p := k.design.Palette
+	dumped := dumpedForegroundColors(parent)
+	for cur := parent; cur != nil && cur.Valid(); {
+		if !cur.Enabled() {
+			return p.ForegroundDisabled
+		}
+		if c, ok := dumped[cur.Handle()]; ok && c.A != 0 {
+			return c
+		}
+		if c := elementForegroundColor(cur); c.A != 0 {
+			return c
+		}
+		// Rows and containers often own the foreground through a label child
+		// rather than a component text-color property of their own.
+		if children, err := cur.Children(); err == nil {
+			for _, child := range children {
+				if c, ok := dumped[child.Handle()]; ok && c.A != 0 {
+					return c
+				}
+				if c := elementForegroundColor(child); c.A != 0 {
+					return c
+				}
+			}
+		}
+		next, ok, err := cur.Parent()
+		if err != nil || !ok || next == nil || !next.Valid() {
+			break
+		}
+		cur = next
+	}
+	return p.Foreground1
+}
+
 // IconColor resolves a semantic icon color role against the explicit palette.
 // Disabled icons use ForegroundDisabled unless an explicit local color was set.
 func (k *Kit) iconColor(role IconColorRole, disabled bool, explicit wenyi.Color) wenyi.Color {
@@ -153,7 +251,9 @@ func (k *Kit) iconColor(role IconColorRole, disabled bool, explicit wenyi.Color)
 		return p.ForegroundDisabled
 	}
 	switch role {
-	case IconColorPrimary, IconColorInherit:
+	case IconColorPrimary:
+		return p.Foreground1
+	case IconColorInherit:
 		return p.Foreground1
 	case IconColorSecondary:
 		return p.Foreground2
@@ -212,7 +312,11 @@ func (k *Kit) buildIcon(parent *wenyi.Element, props IconProps, fonts *runtimeFo
 	if variant == "" {
 		variant = IconVariantRegular
 	}
+	inherit := props.Color.A == 0 && !props.Disabled && props.Role == IconColorInherit
 	color := k.iconColor(props.Role, props.Disabled, props.Color)
+	if inherit {
+		color = k.inheritedIconColor(parent)
+	}
 	style := wenyi.NewStyle().
 		Display(wenyi.DisplayBlock).
 		Width(size).
@@ -226,6 +330,13 @@ func (k *Kit) buildIcon(parent *wenyi.Element, props IconProps, fonts *runtimeFo
 	el := node.Element()
 	if props.Disabled {
 		_ = el.SetEnabled(false)
+	}
+	if inherit && parent != nil && parent.Valid() {
+		_, _ = parent.OnEnabledChange(func(bool) {
+			if node != nil {
+				node.SetColor(k.inheritedIconColor(parent))
+			}
+		})
 	}
 
 	flags := uint32(0)

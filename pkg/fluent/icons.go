@@ -562,6 +562,27 @@ func (k *Kit) resolveIconVariant(icon string, variant IconVariant, fonts *runtim
 		}
 		return resolvedIcon{Text: "□", Font: fonts.fontForWeight(FontWeightRegular)}
 	}
+	// Custom vector-only names do not need a built-in glyph entry: the vector
+	// provider is authoritative for unknown names that resolve to geometry.
+	if !mapped {
+		key := normalizeIconKey(icon)
+		if alias, ok := k.design.Icons.Legacy[icon]; ok {
+			key = normalizeIconKey(alias)
+		}
+		if target, ok := k.design.Icons.Aliases[key]; ok {
+			key = target
+		}
+		vectorName := key
+		if variant == IconVariantFilled {
+			if _, ok := k.design.Icons.Vectors[key+"fill"]; ok {
+				vectorName = key + "fill"
+			}
+		}
+		if vector, ok := k.design.Icons.Vectors[vectorName]; ok && len(vector.Paths) > 0 {
+			font := fonts.fontForWeight(FontWeightRegular)
+			return resolvedIcon{Text: icon, Font: font, UseVector: true, Vector: vector}
+		}
+	}
 	return resolvedIcon{Text: icon, Font: fonts.fontForWeight(FontWeightRegular)}
 }
 
