@@ -1342,10 +1342,7 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			switch ev.Key {
 			case 27: // Escape cancels popup edits and restores input focus
 				if !sameTimeOfDay(value, popupStartValue) {
-					value = popupStartValue
-					setInputText(formatClock(value))
-					updateInvalid(false)
-					updateClearVisibility()
+					applyParsedValue(popupStartValue, true)
 				}
 				closePopup(true)
 				_ = input.Focus()
@@ -1523,7 +1520,7 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 		case 27: // Escape closes and reverts uncommitted text/popup edits
 			if open {
 				if !sameTimeOfDay(value, popupStartValue) {
-					value = popupStartValue
+					applyParsedValue(popupStartValue, true)
 				}
 				closePopup(false)
 			}

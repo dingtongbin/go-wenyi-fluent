@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed picker regressions (issues #170, #171, #123, #160): registry
+  NumberBoxProps with Min: 0 and Max now clamp negative SetValue/typed input
+  while omitted bounds stay unbounded; TimePicker Escape cancel paths emit
+  restored OnChange/OnTextChange callbacks; ColorPicker typing previews without
+  emitting change/recent until Enter/blur/selection commits; ColorPicker popup
+  bounds height with an internal scroll area and shows an explicit empty state.
 - Fixed NavigationView and overlay responsive regressions (issues #130,
   #139, #140): adaptive collapse uses the control's own/parent width and
   updates automatically on layout changes, manual expansion override resets
