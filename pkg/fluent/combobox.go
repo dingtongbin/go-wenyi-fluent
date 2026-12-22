@@ -352,10 +352,10 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		Height(recipe.Height).
-		PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom+recipe.BorderWidth, padLeft).
+		PaddingTRBL(recipe.PaddingTop, padRight, recipe.PaddingBottom, padLeft).
 		MinWidth(recipe.MinWidth).
 		Background(states.Rest.Background).
-		BorderWidthTRBL(recipe.BorderWidth, recipe.BorderWidth, 0, recipe.BorderWidth).
+		BorderWidth(recipe.BorderWidth).
 		BorderColor(borderColor).
 		Radius(recipe.Radius).
 		FlexShrink(0)
@@ -393,9 +393,10 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 			_ = input.SetTextStyle(roleStyle(recipe.Role, states.Disabled.Foreground, fonts))
 		}
 	})
-	attachInputFocusUnderline(input, borderColor, hoverColor, states.Pressed.Border, focusColor, states.Disabled.Border,
-		recipe.BorderWidth, k.design.Metrics.Input.FocusUnderline, recipe.Radius, recipe.BorderWidth,
-		padLeft, padRight, recipe.PaddingBottom, debugChildName(debugRoot, "underline"))
+	attachInputFocusUnderline(input, focusColor,
+		recipe.BorderWidth, k.design.Metrics.Input.FocusUnderline,
+		recipe.BorderWidth, padLeft, padRight, recipe.PaddingBottom,
+		debugChildName(debugRoot, "underline"))
 	slotTop := (recipe.Height-iconSize)/2 - recipe.BorderWidth - recipe.PaddingTop
 	if slotTop < 0 {
 		slotTop = 0

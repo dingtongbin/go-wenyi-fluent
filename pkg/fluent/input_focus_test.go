@@ -59,24 +59,26 @@ func assertInputEdges(t *testing.T, label string, img *bmpImage, r wenyi.Rect, b
 				t.Errorf("%s bottom accent row -%d = %+v, want %+v", label, i+1, got, accent)
 			}
 		}
-		// The host focus style must carry the accent all the way to the bottom
-		// corners, and the 2px underline must span between the rounded corner
-		// insets on both bottom rows so it joins the side borders.
-		for _, corner := range []struct {
-			name string
-			x, y int
-		}{
-			{"bottom-left border", x0, y1},
-			{"bottom-right border", x1, y1},
-		} {
-			if got := img.at(corner.x, corner.y); !colorNear(got, accent, 6) {
-				t.Errorf("%s %s = %+v, want focus accent %+v", label, corner.name, got, accent)
-			}
-		}
-		for _, x := range []int{x0 + 4, x1 - 4} {
-			for _, y := range []int{y1, y1 - 1} {
+		// The 2px bottom stroke must span the inner width on both rows...
+		for _, y := range []int{y1, y1 - 1} {
+			for x := x0 + 4; x <= x1-4; x++ {
 				if got := img.at(x, y); !colorNear(got, accent, 6) {
 					t.Errorf("%s bottom accent at (%d,%d) = %+v, want %+v", label, x, y, got, accent)
+					break
+				}
+			}
+		}
+		// ...and bend continuously through the rounded corners. The old
+		// square-cornered overlay left a visible background notch between the
+		// side border and the inset underline; these corner pixels must all be
+		// inked by the rounded ring/underline instead of showing background.
+		for _, y := range []int{y1, y1 - 1} {
+			for _, dx := range []int{1, 2, 3} {
+				if got := img.at(x0+dx, y); colorNear(got, background, 8) {
+					t.Errorf("%s bottom-left corner gap at (%d,%d) = %+v", label, x0+dx, y, got)
+				}
+				if got := img.at(x1-dx, y); colorNear(got, background, 8) {
+					t.Errorf("%s bottom-right corner gap at (%d,%d) = %+v", label, x1-dx, y, got)
 				}
 			}
 		}
@@ -90,6 +92,87 @@ func assertInputEdges(t *testing.T, label string, img *bmpImage, r wenyi.Rect, b
 	}
 	if got := img.at(sx, y1-1); !colorNear(got, background, 6) {
 		t.Errorf("%s row above bottom rest border = %+v, want background %+v", label, got, background)
+	}
+}
+
+// TestInputFamilyFocusRingContinuity covers every InputRecipe-based field so
+// the rounded 1px border ring and focused 2px bottom accent stay continuous on
+// TextBox, TextArea, SearchBox, Combobox, DatePicker, TimePicker, ColorPicker,
+// NumberBox and TagPicker.
+func TestInputFamilyFocusRingContinuity(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		p    fluent.Palette
+	}{
+		{"light", fluent.LightPalette()},
+		{"dark", fluent.DarkPalette()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := newTestApp(t, 760, 620)
+			kit := fluent.New(fluent.WithPalette(tc.p))
+			if err := app.Use(kit); err != nil {
+				t.Fatal(err)
+			}
+			p := kit.Palette()
+			win := newTestWindow(t, app, 760, 620)
+			root := resetRoot(t, win, p.Background2)
+			col := kit.Column(root, fluent.Padding(16), fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+
+			box := kit.TextBox(col, "text", fluent.Width(260), fluent.DebugName("ring.textbox"))
+			area := kit.TextArea(col, "notes", fluent.Width(260), fluent.Height(60), fluent.DebugName("ring.textarea"))
+			search := kit.SearchBox(col, "find", fluent.Width(260), fluent.DebugName("ring.search"))
+			combo := kit.Combobox(col,
+				fluent.ComboboxItems(fluent.ComboboxItem{Label: "One"}, fluent.ComboboxItem{Label: "Two"}),
+				fluent.Width(260), fluent.DebugName("ring.combo"))
+			date := kit.DatePicker(col, fluent.Width(260), fluent.DebugName("ring.date"))
+			clock := kit.TimePicker(col, fluent.Width(260), fluent.DebugName("ring.time"))
+			color := kit.ColorPicker(col, fluent.Width(260), fluent.DebugName("ring.color"))
+			number := kit.NumberBox(col, 5, fluent.Width(260), fluent.DebugName("ring.number"))
+			_ = number
+			tags := kit.TagPicker(col,
+				fluent.PickerTokens(
+					fluent.PickerToken{ID: "one", Label: "One"},
+					fluent.PickerToken{ID: "two", Label: "Two"},
+				),
+				fluent.PickerItems(fluent.PickerItem{ID: "three", Label: "Three"}),
+				fluent.Width(260), fluent.DebugName("ring.tags"))
+			_ = tags
+			commit(t, win)
+			if err := col.Err(); err != nil {
+				t.Fatalf("layout errors: %v", err)
+			}
+
+			cases := []struct {
+				name  string
+				root  *wenyi.Element
+				input *wenyi.Element
+			}{
+				{"textbox", box, box},
+				{"textarea", area, area},
+				{"searchbox", search, search},
+				{"combobox", combo, combo},
+				{"datepicker", date, date},
+				{"timepicker", clock, clock},
+				{"colorpicker", color, color},
+				{"numberbox", number, elementByDebugName(t, win, "ring.number.input")},
+				{"tagpicker", tags, elementByDebugName(t, win, "ring.tags.input")},
+			}
+			for _, c := range cases {
+				assertInputEdges(t, "rest "+c.name, capture(t, win), layoutOf(t, c.root),
+					p.Stroke1, p.CompoundBrandStroke, p.Background1, false)
+			}
+			for _, c := range cases {
+				if err := c.input.Focus(); err != nil {
+					t.Fatalf("%s focus: %v", c.name, err)
+				}
+				commit(t, win)
+				if !c.input.Focused() {
+					t.Fatalf("%s did not report focused", c.name)
+				}
+				assertInputEdges(t, "focused "+c.name, capture(t, win), layoutOf(t, c.root),
+					p.Stroke1, p.CompoundBrandStroke, p.Background1, true)
+			}
+		})
 	}
 }
 
