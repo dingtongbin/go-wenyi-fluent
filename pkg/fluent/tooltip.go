@@ -73,8 +73,6 @@ func (k *Kit) buildTooltip(parent *wenyi.Element, props TooltipProps, fonts *run
 		Radius(metrics.Radius).
 		MaxWidth(maxWidth)
 	style = p.applyShadow(style, level)
-	style = k.withMotion(style, wenyi.StyleTransitionOpacity|wenyi.StyleTransitionBackground,
-		k.design.Motion.MediumMS, k.design.Motion.Decelerate)
 	ts := roleStyle(Caption1, fg, fonts)
 	el := wenyi.NewTooltip(parent, props.Text, style, ts)
 	setElementDebugName(el, debugRoot)

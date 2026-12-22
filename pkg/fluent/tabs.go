@@ -497,6 +497,8 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			Radius(recipe.Radius).
 			FlexShrink(0).
 			Cursor(wenyi.CursorHand)
+		btnStyle = k.withMotion(btnStyle, wenyi.StyleTransitionBackground,
+			k.design.Motion.ShortMS, k.design.Motion.Standard)
 		ts := roleStyle(initialRole, initialColor, fonts)
 		nativeTS := ts
 		if hasIcon && !composed {

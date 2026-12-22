@@ -143,6 +143,8 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	if props.Grow {
 		base = base.FlexGrow(1)
 	}
+	base = k.withMotion(base, wenyi.StyleTransitionBackground,
+		k.design.Motion.ShortMS, k.design.Motion.Standard)
 	initialColor := colors.Rest.Foreground
 	if props.Disabled {
 		initialColor = colors.Disabled.Foreground
@@ -211,7 +213,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	// Keep the resting border width in the focus state so focus never shifts
 	// layout; the WinUI 3 double ring is painted by the overlay below.
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
-	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
+	_ = el.SetDisabledStyle(k.withMotionInstant(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border), wenyi.StyleTransitionBackground))
 	attachWinUIFocusRing(el, colors.Focus.Border, p.StrokeFocus1,
 		recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth), debugRoot)
 	if props.Disabled {
@@ -295,6 +297,8 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 	if props.Grow {
 		base = base.FlexGrow(1)
 	}
+	base = k.withMotion(base, wenyi.StyleTransitionBackground,
+		k.design.Motion.ShortMS, k.design.Motion.Standard)
 	var ts wenyi.TextStyle
 	nativeLabel := resolved.Text
 	if resolved.UseVector {
@@ -321,7 +325,7 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 	_ = el.SetHoverStyle(hoverStyle)
 	_ = el.SetPressedStyle(pressedStyle)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
-	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
+	_ = el.SetDisabledStyle(k.withMotionInstant(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border), wenyi.StyleTransitionBackground))
 	attachWinUIFocusRing(el, colors.Focus.Border, p.StrokeFocus1,
 		recipe.Radius, -recipe.BorderWidth, -recipe.BorderWidth, debugRoot)
 	if props.Disabled {

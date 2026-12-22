@@ -85,8 +85,6 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		WidthPercent(100).HeightPercent(100).
 		Background(p.BackgroundOverlay).
 		ZIndex(38)
-	scrimStyle = k.withMotion(scrimStyle, wenyi.StyleTransitionOpacity|wenyi.StyleTransitionBackground,
-		k.design.Motion.LongMS, k.design.Motion.Decelerate)
 	scrim := wenyi.NewContainer(parent, scrimStyle)
 	setElementDebugName(scrim, debugChildName(debugRoot, "scrim"))
 	if scrim.Valid() {
@@ -110,8 +108,6 @@ func (k *Kit) buildDialog(parent *wenyi.Element, props DialogProps, fonts *runti
 		Radius(metrics.Radius).
 		Overflow(wenyi.OverflowHidden)
 	modalStyle = p.applyShadow(modalStyle, metrics.Elevation)
-	modalStyle = k.withMotion(modalStyle, wenyi.StyleTransitionOpacity|wenyi.StyleTransitionTransform,
-		k.design.Motion.LongMS, k.design.Motion.Decelerate)
 	el := wenyi.NewModal(parent, "", "", modalStyle, roleStyle(Body1, res.TextPrimary, fonts))
 	setElementDebugName(el, debugRoot)
 	_ = el.SetA11y(wenyi.A11yRoleDialog, props.Title, props.Message)

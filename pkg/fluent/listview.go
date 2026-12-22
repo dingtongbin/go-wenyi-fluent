@@ -300,12 +300,9 @@ func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *r
 	// apply to rows while the List host keeps its explicit base surface and
 	// focus border override.
 	_ = el.SetRowStateStyles(true)
-	rowHover := k.withMotion(base.Background(recipe.HoverBackground).Radius(4),
-		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
-	rowPressed := k.withMotion(base.Background(recipe.PressedBackground).Radius(4),
-		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
-	rowSelected := k.withMotion(base.Background(recipe.SelectedBackground).Radius(4),
-		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	rowHover := base.Background(recipe.HoverBackground).Radius(4)
+	rowPressed := base.Background(recipe.PressedBackground).Radius(4)
+	rowSelected := base.Background(recipe.SelectedBackground).Radius(4)
 	_ = el.SetHoverStyle(rowHover)
 	_ = el.SetPressedStyle(rowPressed)
 	_ = el.SetStateStyle(wenyi.StateSelected, rowSelected)
