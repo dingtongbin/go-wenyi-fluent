@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed Toast text clipping regression (issue #204): non-clamped toasts keep
+  title/message directly in the content row at natural rendered size without a
+  clipping scroll viewport, layout measurement uses rendered text metrics and
+  the real small-button minimum width for action sizing, and clamped tall
+  toasts bound inner text width to the actual scroll viewport.
 - Fixed overlay/focus regressions (#194, #195, #196, #197, #198, #199):
   overlay identity is app/scene scoped with stale pruning, nested focus traps
   reference-count original focusability across any close order, focus watchers
