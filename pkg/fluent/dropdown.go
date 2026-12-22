@@ -414,20 +414,51 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 	})
 
 	var (
-		popup        *wenyi.Element
-		popupList    *wenyi.Element
-		popupOptions []*wenyi.Element
-		rowHeights   []float32
-		rowTops      []float32
-		activeIndex  = -1
-		listHeight   float32
-		scrollOffset float32
-		typeBuffer   string
-		typeAt       time.Time
-		outsideSub   *wenyi.Subscription
-		rootEl       *wenyi.Element
-		stalePopups  []*wenyi.Element
+		popup          *wenyi.Element
+		popupList      *wenyi.Element
+		popupScrollbar *wenyi.Element
+		popupOptions   []*wenyi.Element
+		rowHeights     []float32
+		rowTops        []float32
+		activeIndex    = -1
+		listHeight     float32
+		scrollOffset   float32
+		typeBuffer     string
+		typeAt         time.Time
+		outsideSub     *wenyi.Subscription
+		rootEl         *wenyi.Element
+		stalePopups    []*wenyi.Element
 	)
+
+	applyPopupScroll := func(offset float32) {
+		total := float32(0)
+		if len(rowTops) > 0 && len(rowHeights) > 0 {
+			total = rowTops[len(rowTops)-1] + rowHeights[len(rowHeights)-1]
+		}
+		maxOffset := total - listHeight
+		if maxOffset < 0 {
+			maxOffset = 0
+		}
+		if offset < 0 {
+			offset = 0
+		}
+		if offset > maxOffset {
+			offset = maxOffset
+		}
+		scrollOffset = offset
+		if popupList != nil && popupList.Valid() {
+			style := wenyi.NewStyle().
+				Display(wenyi.DisplayColumn).
+				AlignItems(wenyi.AlignStretch).
+				WidthPercent(100).
+				FlexShrink(0)
+			if total > listHeight {
+				style = style.Height(total)
+			}
+			_ = popupList.SetStyle(style.Transform(1, 0, 0, 1, 0, -scrollOffset))
+		}
+		syncPopupScrollbar(popupScrollbar, scrollOffset, maxOffset)
+	}
 
 	enabledOption := func(index int) bool {
 		return index >= 0 && index < len(items) && !items[index].Disabled
@@ -487,20 +518,7 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 			if scrollOffset < 0 {
 				scrollOffset = 0
 			}
-			if popupList != nil && popupList.Valid() {
-				listStyle := wenyi.NewStyle().
-					Display(wenyi.DisplayColumn).
-					AlignItems(wenyi.AlignStretch).
-					WidthPercent(100).
-					FlexShrink(0)
-				if len(rowTops) > 0 && len(rowHeights) > 0 {
-					total := rowTops[len(rowTops)-1] + rowHeights[len(rowHeights)-1]
-					if total > listHeight {
-						listStyle = listStyle.Height(total)
-					}
-				}
-				_ = popupList.SetStyle(listStyle.Transform(1, 0, 0, 1, 0, -scrollOffset))
-			}
+			applyPopupScroll(scrollOffset)
 		}
 	}
 	typeahead := func(r rune) {
@@ -806,6 +824,16 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 				WidthPercent(100).
 				FlexShrink(0).
 				Height(totalRows))
+			maxOffset := totalRows - listHeight
+			if maxOffset < 0 {
+				maxOffset = 0
+			}
+			popupScrollbar = k.popupScrollbar(popup, debugChildName(debugRoot, "scrollbar"),
+				listHeight, dropdownPopupPad, 2, maxOffset, scrollOffset, func(v float32) {
+					applyPopupScroll(v)
+				})
+		} else {
+			popupScrollbar = nil
 		}
 		_ = popup
 	}
@@ -948,6 +976,9 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 				if popupList != nil && popupList.Valid() {
 					_ = popupList.SetVisible(false)
 				}
+				if popupScrollbar != nil && popupScrollbar.Valid() {
+					_ = popupScrollbar.SetVisible(false)
+				}
 				for _, opt := range popupOptions {
 					if opt != nil && opt.Valid() {
 						_ = opt.SetVisible(false)
@@ -959,6 +990,9 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 				if popupList != nil && popupList.Valid() {
 					_ = popupList.SetVisible(false)
 				}
+				if popupScrollbar != nil && popupScrollbar.Valid() {
+					_ = popupScrollbar.SetVisible(false)
+				}
 				for _, opt := range popupOptions {
 					if opt != nil && opt.Valid() {
 						_ = opt.SetVisible(false)
@@ -969,6 +1003,7 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 		}
 		popup = nil
 		popupList = nil
+		popupScrollbar = nil
 		popupOptions = nil
 		rowHeights = nil
 		rowTops = nil

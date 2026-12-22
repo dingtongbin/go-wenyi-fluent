@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed picker popup scroll and token layout regressions (issues #159, #161,
+  #162): Dropdown/Combobox long popups show a compact Fluent ScrollBar
+  synchronized with wheel/keyboard/drag, TagPicker/PeoplePicker suggestions are
+  focusable listbox options with keyboard navigation, wheel scrolling, visible
+  scrollbar and Selected a11y state, and token rows collapse overflow into a
+  visible +N chip while keeping input/remove controls reachable in compact and
+  RTL layouts.
 - Fixed Toast/Skeleton visual regressions (issues #138, #156, #157): toast
   stack promotion includes inter-card spacing and tall toasts clamp to the
   viewport with a scrollable body; toast countdown progress depletes
