@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed NumberBox initial a11y ValueNow and range handling (issues #126,
+  #127): initial/programmatic/typed values update ValueNow immediately,
+  omitted Min/Max are unbounded so negative values work, explicit Max <= Min
+  marks the field invalid with a deterministic Min clamp and accessible
+  description; fixed Dropdown invalid focused border to use the error color in
+  light/dark palettes (issue #128).
 - Opted ListView into `WY_PROP_ROW_STATE_STYLES` after wenyi restored List
   host state styles (issue #165), keeping per-row hover/pressed/selected/focus
   recipes while preserving the host surface and focus border; added explicit

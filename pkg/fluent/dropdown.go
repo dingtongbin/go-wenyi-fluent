@@ -226,6 +226,7 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 		states.Rest.Border = p.PaletteRedBorder2
 		states.Hover.Border = p.PaletteRedBorder2
 		states.Pressed.Border = p.PaletteRedBorder2
+		states.Focus.Border = p.PaletteRedBorder2
 	}
 	items := append([]DropdownItem(nil), props.Items...)
 	selected := props.Selected

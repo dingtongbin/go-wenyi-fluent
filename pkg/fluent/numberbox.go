@@ -24,7 +24,11 @@ type NumberBoxProps struct {
 	Invalid     bool
 	Min         float64
 	Max         float64
-	Step        float64
+	// MinSet/MaxSet mark explicit bounds for registry/factory props. Direct
+	// options Min/Max set these automatically.
+	MinSet bool
+	MaxSet bool
+	Step   float64
 	// Precision sets fixed decimal places for the default formatter; zero
 	// derives the precision from Step unless NumberPrecision(0) was used.
 	Precision int
@@ -40,6 +44,8 @@ type NumberBoxProps struct {
 	OnReady      func(*NumberBoxController)
 	DebugName    string
 	precisionSet bool
+	minSet       bool
+	maxSet       bool
 }
 
 // NumberBoxOption configures k.NumberBox. Shared input options (Size, Width,
@@ -57,9 +63,15 @@ func (o invalidOption) applyNumberBox(p *NumberBoxProps)     { p.Invalid = true 
 func (o placeholderOption) applyNumberBox(p *NumberBoxProps) { p.Placeholder = string(o) }
 func (o textChangeOption) applyNumberBox(p *NumberBoxProps)  { p.OnChange = o.fn }
 func (o valueChangeOption) applyNumberBox(p *NumberBoxProps) { p.OnValue = o.fn }
-func (o sliderMinOption) applyNumberBox(p *NumberBoxProps)   { p.Min = float64(o) }
-func (o sliderMaxOption) applyNumberBox(p *NumberBoxProps)   { p.Max = float64(o) }
-func (o sliderStepOption) applyNumberBox(p *NumberBoxProps)  { p.Step = float64(o) }
+func (o sliderMinOption) applyNumberBox(p *NumberBoxProps) {
+	p.Min = float64(o)
+	p.minSet = true
+}
+func (o sliderMaxOption) applyNumberBox(p *NumberBoxProps) {
+	p.Max = float64(o)
+	p.maxSet = true
+}
+func (o sliderStepOption) applyNumberBox(p *NumberBoxProps) { p.Step = float64(o) }
 
 type numberPrecisionOption int
 
@@ -221,9 +233,12 @@ func decimalPlaces(v float64) int {
 // NumberBox builds a Fluent numeric input with min/max/step clamping,
 // deterministic precision formatting, optional spin buttons, Up/Down keyboard
 // and wheel stepping, disabled/read-only/invalid states, compact density
-// support and accessible labels. Invalid or empty text during editing marks
-// the field invalid without changing the last valid value; committing (blur,
-// Enter or a step action) restores the formatted last valid value.
+// support and accessible labels. Omitted Min/Max are unbounded; explicit
+// Min/Max options or MinSet/MaxSet props bound the value, and an explicit
+// Max <= Min marks the field invalid and clamps deterministically to Min.
+// Invalid or empty text during editing marks the field invalid without
+// changing the last valid value; committing (blur, Enter or a step action)
+// restores the formatted last valid value.
 func (k *Kit) NumberBox(parent *wenyi.Element, value float64, opts ...NumberBoxOption) *wenyi.Element {
 	props := NumberBoxProps{Value: formatDefaultFloat(value)}
 	for _, opt := range opts {
@@ -245,8 +260,20 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 	recipe := k.design.InputRecipe(size)
 	colors := recipe.States
 	minV, maxV, step := props.Min, props.Max, props.Step
-	if maxV <= minV {
-		maxV = minV + 100
+	minSet := props.minSet || props.MinSet || props.Min != 0
+	maxSet := props.maxSet || props.MaxSet || props.Max != 0
+	invalidRange := false
+	if !minSet {
+		minV = math.Inf(-1)
+	}
+	if !maxSet {
+		maxV = math.Inf(1)
+	}
+	if minSet && maxSet && maxV <= minV {
+		// Explicit contradictory bounds are deterministic: report the field as
+		// invalid and clamp to Min instead of silently rewriting Max.
+		invalidRange = true
+		maxV = minV
 	}
 	if step <= 0 {
 		step = 1
@@ -267,13 +294,16 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 	}
 	clamp := func(v float64) float64 {
 		if math.IsNaN(v) || math.IsInf(v, 0) {
-			v = minV
+			v = 0
 		}
 		if v < minV {
 			v = minV
 		}
 		if v > maxV {
 			v = maxV
+		}
+		if math.IsInf(v, 0) {
+			return 0
 		}
 		return round(v)
 	}
@@ -321,7 +351,7 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 	hostStyle := func() wenyi.Style {
 		borderColor := colors.Rest.Border
 		bg := colors.Rest.Background
-		invalid := props.Invalid || parseInvalid
+		invalid := props.Invalid || parseInvalid || invalidRange
 		switch {
 		case !enabled:
 			borderColor = colors.Disabled.Border
@@ -463,7 +493,7 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 			color = colors.Disabled.Foreground
 		}
 		_ = input.SetTextStyle(inputTS(color))
-		invalid := props.Invalid || parseInvalid
+		invalid := props.Invalid || parseInvalid || invalidRange
 		underlineColor := colors.Rest.Border
 		underlineH := float32(1)
 		switch {
@@ -493,6 +523,14 @@ func (k *Kit) buildNumberBox(parent *wenyi.Element, props NumberBoxProps, fonts 
 			Background(underlineColor).
 			ZIndex(1))
 		updateButtons()
+		if invalidRange {
+			_ = input.SetA11y(wenyi.A11yRoleTextInput, label, "Invalid range: Max must be greater than Min")
+		} else {
+			_ = input.SetA11y(wenyi.A11yRoleTextInput, label, "")
+		}
+		_ = input.SetMany(map[wenyi.Property]wenyi.Value{
+			wenyi.PropA11yValueNow: wenyi.FloatValue(value),
+		})
 	}
 	emitValue := func() {
 		if props.OnValue != nil {
