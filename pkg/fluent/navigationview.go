@@ -83,8 +83,9 @@ func (c *NavigationViewController) Expanded() bool {
 	return c.expandedFn()
 }
 
-// SetExpanded expands or collapses the pane, overriding adaptive collapse until
-// the next explicit toggle/refresh policy change.
+// SetExpanded expands or collapses the pane. While below the adaptive
+// breakpoint the manual choice overrides automatic collapse until the pane
+// returns to the expanded policy width or an explicit toggle changes it.
 func (c *NavigationViewController) SetExpanded(expanded bool) {
 	if c != nil && c.setExpandedFn != nil {
 		c.setExpandedFn(expanded)
@@ -346,6 +347,17 @@ type navigationViewVisual struct {
 }
 
 func navigationViewViewportWidth(root *wenyi.Element) float32 {
+	if root == nil || !root.Valid() {
+		return 0
+	}
+	if parent, ok, err := root.Parent(); err == nil && ok && parent != nil && parent.Valid() {
+		if rect, err := parent.Layout(); err == nil && rect.W > 0 {
+			return rect.W
+		}
+	}
+	if rect, err := root.Layout(); err == nil && rect.W > 0 {
+		return rect.W
+	}
 	rootEl := findSceneRoot(root)
 	if rootEl == nil || !rootEl.Valid() {
 		return 0
@@ -474,7 +486,7 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 	}
 	if len(flat) == 0 {
 		selected = -1
-	} else if selected < -1 || selected >= len(flat) {
+	} else if selected < -1 || selected >= len(flat) || (selected >= 0 && flat[selected].Disabled) {
 		selected = -1
 	}
 
@@ -618,6 +630,7 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 	currentExpanded := expanded
 	autoCollapsed := false
 	manualExpanded := false
+	lastPolicyWidth := float32(0)
 
 	var (
 		updateFocusable   func()
@@ -766,6 +779,15 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 	applyPaneState = func(notify bool) {
 		width := navigationViewViewportWidth(root)
 		if adaptive && width > 0 {
+			// A manual expansion overrides adaptive collapse while the pane
+			// remains below the breakpoint. Returning to the expanded policy
+			// width (or an explicit toggle) ends the override so later narrow
+			// layouts auto-collapse again.
+			if manualExpanded && width >= breakpoint && lastPolicyWidth > 0 && lastPolicyWidth < breakpoint {
+				manualExpanded = false
+				autoCollapsed = false
+			}
+			lastPolicyWidth = width
 			if width < breakpoint && !manualExpanded && currentExpanded {
 				currentExpanded = false
 				autoCollapsed = true
@@ -1087,5 +1109,8 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 			itemCountFn: func() int { return len(flat) },
 		})
 	}
+	_, _ = root.OnLayoutChanged(func(wenyi.Rect) {
+		applyPaneState(true)
+	})
 	return root
 }

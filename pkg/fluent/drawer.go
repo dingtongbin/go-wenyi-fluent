@@ -777,6 +777,8 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		panelVis       map[uint64]bool
 		outsideSub     *wenyi.Subscription
 		keySub         *wenyi.Subscription
+		layoutSubs     []*wenyi.Subscription
+		repositioning  bool
 		trappedOutside []*wenyi.Element
 		panelFocusSet  bool
 		panelPrevFocus bool
@@ -987,6 +989,12 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			_ = keySub.Close()
 			keySub = nil
 		}
+		for _, sub := range layoutSubs {
+			if sub != nil {
+				_ = sub.Close()
+			}
+		}
+		layoutSubs = layoutSubs[:0]
 		var clickedOutside *wenyi.Element
 		if clickedTarget != 0 {
 			for _, el := range trappedOutside {
@@ -1074,6 +1082,15 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		}
 		if autoFocus || trapFocus {
 			focusInside()
+		}
+		if len(layoutSubs) == 0 {
+			layoutSubs = subscribeLayoutAncestors(root, func(wenyi.Rect) {
+				if open && !repositioning {
+					repositioning = true
+					_ = reposition()
+					repositioning = false
+				}
+			})
 		}
 		keySub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
 			if isCapturePhase(ev) || !open || ev.Key != 27 || !closeOnEscape {
