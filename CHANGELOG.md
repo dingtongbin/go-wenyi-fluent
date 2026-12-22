@@ -6,6 +6,8 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed toggle Tag accessibility flags to always clear Checked/Disabled when
+  toggled off while preserving unrelated flags (issue #120).
 - Fixed Tag remove-button keyboard activation bubbling to the host Tag and
   toggling/activating it (issue #119); Enter/Space on the remove button now
   only emits remove, while Tag host keyboard activation is unchanged.

@@ -204,18 +204,22 @@ func (k *Kit) buildTag(parent *wenyi.Element, props TagProps, fonts *runtimeFont
 			_ = host.SetEnabled(false)
 		}
 		_ = host.SetA11y(wenyi.A11yRoleButton, props.Label, "")
-		flags := uint32(0)
-		if selected {
-			flags |= wenyi.A11yFlagChecked
-		}
-		if props.Disabled {
-			flags |= wenyi.A11yFlagDisabled
-		}
-		if flags != 0 {
+		syncA11y := func() {
+			flags := uint32(0)
+			if info, err := host.A11y(); err == nil {
+				flags = info.Flags &^ (wenyi.A11yFlagChecked | wenyi.A11yFlagDisabled)
+			}
+			if selected {
+				flags |= wenyi.A11yFlagChecked
+			}
+			if props.Disabled {
+				flags |= wenyi.A11yFlagDisabled
+			}
 			_ = host.SetMany(map[wenyi.Property]wenyi.Value{
 				wenyi.PropA11yFlags: wenyi.UintValue(uint64(flags)),
 			})
 		}
+		syncA11y()
 		attachWinUIFocusRing(host, p.StrokeFocus2, p.StrokeFocus1, spec.Radius, -(metrics.BorderWidth + spec.PaddingH), -metrics.BorderWidth, debugRoot)
 	} else if props.Label != "" {
 		_ = host.SetA11y(wenyi.A11yRoleLabel, props.Label, "")
@@ -262,17 +266,18 @@ func (k *Kit) buildTag(parent *wenyi.Element, props TagProps, fonts *runtimeFont
 		updateColors()
 		if interactive {
 			flags := uint32(0)
+			if info, err := host.A11y(); err == nil {
+				flags = info.Flags &^ (wenyi.A11yFlagChecked | wenyi.A11yFlagDisabled)
+			}
 			if selected {
 				flags |= wenyi.A11yFlagChecked
 			}
 			if props.Disabled {
 				flags |= wenyi.A11yFlagDisabled
 			}
-			if flags != 0 {
-				_ = host.SetMany(map[wenyi.Property]wenyi.Value{
-					wenyi.PropA11yFlags: wenyi.UintValue(uint64(flags)),
-				})
-			}
+			_ = host.SetMany(map[wenyi.Property]wenyi.Value{
+				wenyi.PropA11yFlags: wenyi.UintValue(uint64(flags)),
+			})
 		}
 	}
 	if props.Removable {
