@@ -958,7 +958,7 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 		currentWidth = width
 		fitWidth := width
 		if fitWidth <= 0 {
-			fitWidth = autoAvailableWidth(root)
+			fitWidth = naturalAvailableWidth(root)
 		}
 		lastFitWidth = fitWidth
 		for i := range primaryVisible {
@@ -1324,7 +1324,7 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 		if currentWidth > 0 {
 			return
 		}
-		fit := autoAvailableWidth(root)
+		fit := naturalAvailableWidth(root)
 		if math.Abs(float64(fit-lastFitWidth)) > 0.5 {
 			applyLayout(0)
 		}

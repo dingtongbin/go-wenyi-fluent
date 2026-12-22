@@ -97,10 +97,9 @@ type ShadowLayer struct {
 	Blur    float32
 }
 
-// ShadowSpec is a resolved two-layer Fluent 2 elevation shadow. The public
-// wenyi style API carries one drop shadow per node, so surfaces use Key (the
-// offset layer) on the surface node; callers that need both layers can compose
-// an outer node carrying Ambient with an inner node carrying Key.
+// ShadowSpec is a resolved two-layer Fluent 2 elevation shadow. wenyi paints
+// both the ambient (soft, centered) and key (offset) outer shadow layers on
+// one node through Style.Shadow and Style.ShadowAmbient.
 type ShadowSpec struct {
 	Ambient ShadowLayer
 	Key     ShadowLayer
@@ -147,14 +146,21 @@ func (p Palette) Shadow(level int) ShadowSpec {
 	}
 }
 
-// applyShadow applies the key layer of the given elevation to a style. Passing
-// level 0 leaves the style untouched.
+// applyShadow applies both ambient and key layers of the given elevation to a
+// style, falling back to whichever layer is defined when only one has alpha.
+// Passing level 0 leaves the style untouched.
 func (p Palette) applyShadow(style wenyi.Style, level int) wenyi.Style {
 	if level <= 0 {
 		return style
 	}
-	layer := p.Shadow(level).Key
-	return style.Shadow(layer.Color, layer.OffsetX, layer.OffsetY, layer.Blur)
+	spec := p.Shadow(level)
+	if spec.Ambient.Color.A > 0 {
+		style = style.ShadowAmbient(spec.Ambient.Color, spec.Ambient.OffsetX, spec.Ambient.OffsetY, spec.Ambient.Blur)
+	}
+	if spec.Key.Color.A > 0 || spec.Ambient.Color.A == 0 {
+		style = style.Shadow(spec.Key.Color, spec.Key.OffsetX, spec.Key.OffsetY, spec.Key.Blur)
+	}
+	return style
 }
 
 // ---- Component metrics derived from official Fluent UI React v9 style files ----

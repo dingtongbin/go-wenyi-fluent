@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed responsive/focus/elevation regressions (issues #163, #175, #176):
+  elevation recipes now apply both ambient and key shadow layers, virtualized
+  DataGrid/TreeView pending focus restore is cancelled when another control
+  takes focus, and autoAvailableWidth uses actual component/parent content
+  width rather than parent border-box width.
 - Fixed overlay/focus regressions (issues #129, #131, #132, #137, #151):
   nested overlay stack ignores parent outside-click while a child is open,
   exported *Props false values now disable default-true Drawer/Popover/Tabs/
