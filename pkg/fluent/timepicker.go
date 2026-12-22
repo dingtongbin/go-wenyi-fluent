@@ -3,6 +3,7 @@
 package fluent
 
 import (
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -156,7 +157,9 @@ type timePickerMinuteStepOption int
 func (o timePickerMinuteStepOption) applyTimePicker(p *TimePickerProps) { p.MinuteStep = int(o) }
 
 // TimePickerMinuteStep sets the minute increment (1-59, default 1) used by
-// Up/Down arrow stepping and the popup minute column.
+// Up/Down arrow stepping and the popup minute column. Step-limited popup
+// lists retain a non-step-aligned current minute as an additional entry so the
+// current value always remains visibly selected.
 func TimePickerMinuteStep(step int) timePickerMinuteStepOption {
 	return timePickerMinuteStepOption(step)
 }
@@ -810,10 +813,15 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 	}
 
 	var (
-		closePopup   func(fromCallback bool)
-		openPopup    func()
-		updatePopup  func()
-		selectColumn func(col, value int)
+		closePopup      func(fromCallback bool)
+		openPopup       func(focusPopup bool)
+		updatePopup     func()
+		selectColumn    func(col, value int) bool
+		focusColumn     func(col int) bool
+		stepColumn      func(col, delta int) bool
+		popupStartValue time.Time
+		activeCol       int
+		pendingFocusCol = -1
 	)
 	setInputA11y := func() {
 		_ = input.SetA11y(wenyi.A11yRoleTextInput, label, placeholder)
@@ -851,6 +859,7 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 		columnSel = nil
 		columnVal = nil
 		popupScroll = nil
+		pendingFocusCol = -1
 		setInputA11y()
 	}
 
@@ -937,18 +946,35 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 					bg = p.SubtleBackgroundSelected
 				}
 				_ = el.SetStyle(columnBase[col][i].Background(bg))
+				_ = el.SetFocusable(selected)
 				flags := uint32(0)
 				if selected {
-					flags |= wenyi.A11yFlagSelected
+					flags |= wenyi.A11yFlagSelected | wenyi.A11yFlagFocusable
 				}
-				setButtonA11yFlags(el, flags, wenyi.A11yFlagSelected)
+				setButtonA11yFlags(el, flags, wenyi.A11yFlagSelected|wenyi.A11yFlagFocusable)
 			}
 			scrollColumn(col)
 		}
 	}
-	selectColumn = func(col, v int) {
+	focusColumn = func(col int) bool {
+		if col < 0 || col >= len(columnOpts) {
+			return false
+		}
+		activeCol = col
+		for i, el := range columnOpts[col] {
+			if el == nil || !el.Valid() || i >= len(columnSel[col]) || !columnSel[col][i] {
+				continue
+			}
+			if err := el.Focus(); err == nil && el.Focused() {
+				return true
+			}
+			return false
+		}
+		return false
+	}
+	selectColumn = func(col, v int) bool {
 		if props.Disabled {
-			return
+			return false
 		}
 		base := value
 		if base.IsZero() {
@@ -988,14 +1014,53 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 		}
 		next := time.Date(2000, 1, 1, hour, minute, second, 0, time.UTC)
 		if !timeAllowed(next) {
-			return
+			return false
 		}
 		applyParsedValue(next, true)
 		updatePopup()
-		_ = input.Focus()
+		return true
+	}
+	stepColumn = func(col, delta int) bool {
+		if col < 0 || col >= len(columnVal) || delta == 0 {
+			return false
+		}
+		cur := -1
+		for i := range columnVal[col] {
+			if i < len(columnSel[col]) && columnSel[col][i] {
+				cur = i
+				break
+			}
+		}
+		if cur < 0 {
+			cur = 0
+		}
+		if delta > 0 {
+			start := cur + delta
+			if start >= len(columnVal[col]) {
+				start = len(columnVal[col]) - 1
+			}
+			for i := start; i >= 0; i-- {
+				if selectColumn(col, columnVal[col][i]) {
+					focusColumn(col)
+					return true
+				}
+			}
+			return false
+		}
+		start := cur + delta
+		if start < 0 {
+			start = 0
+		}
+		for i := start; i < len(columnVal[col]); i++ {
+			if selectColumn(col, columnVal[col][i]) {
+				focusColumn(col)
+				return true
+			}
+		}
+		return false
 	}
 
-	openPopup = func() {
+	openPopup = func(focusPopup bool) {
 		if open || props.Disabled {
 			return
 		}
@@ -1133,7 +1198,16 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 				_ = btn.SetFocusable(false)
 				_ = btn.SetA11y(wenyi.A11yRoleListItem, names[i], "")
 				_, _ = btn.OnActivate(func(wenyi.Event) {
+					if !open {
+						return
+					}
 					selectColumn(col, val)
+					_ = input.Focus()
+				})
+				_, _ = btn.OnFocusChange(func(focused bool) {
+					if focused {
+						activeCol = col
+					}
 				})
 				columnOpts[col] = append(columnOpts[col], btn)
 				columnBase[col] = append(columnBase[col], baseStyle)
@@ -1165,6 +1239,30 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			minuteLabels = append(minuteLabels, twoDigits(m))
 			minuteNames = append(minuteNames, "Minute "+itoa(m))
 		}
+		// Step-limited lists retain a non-step-aligned current value so the
+		// current time always has a visible selected row (documented policy).
+		if !value.IsZero() {
+			curMin := value.Minute()
+			found := false
+			for _, m := range minuteValues {
+				if m == curMin {
+					found = true
+					break
+				}
+			}
+			if !found {
+				pos := sort.SearchInts(minuteValues, curMin)
+				minuteValues = append(minuteValues, 0)
+				copy(minuteValues[pos+1:], minuteValues[pos:])
+				minuteValues[pos] = curMin
+				minuteLabels = append(minuteLabels, "")
+				copy(minuteLabels[pos+1:], minuteLabels[pos:])
+				minuteLabels[pos] = twoDigits(curMin)
+				minuteNames = append(minuteNames, "")
+				copy(minuteNames[pos+1:], minuteNames[pos:])
+				minuteNames[pos] = "Minute " + itoa(curMin)
+			}
+		}
 		addColumn("minute", "Minute", minuteValues, minuteLabels, minuteNames)
 		if props.Seconds {
 			secondValues := make([]int, 0, 60)
@@ -1174,6 +1272,28 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 				secondValues = append(secondValues, s)
 				secondLabels = append(secondLabels, twoDigits(s))
 				secondNames = append(secondNames, "Second "+itoa(s))
+			}
+			if !value.IsZero() {
+				curSec := value.Second()
+				found := false
+				for _, s := range secondValues {
+					if s == curSec {
+						found = true
+						break
+					}
+				}
+				if !found {
+					pos := sort.SearchInts(secondValues, curSec)
+					secondValues = append(secondValues, 0)
+					copy(secondValues[pos+1:], secondValues[pos:])
+					secondValues[pos] = curSec
+					secondLabels = append(secondLabels, "")
+					copy(secondLabels[pos+1:], secondLabels[pos:])
+					secondLabels[pos] = twoDigits(curSec)
+					secondNames = append(secondNames, "")
+					copy(secondNames[pos+1:], secondNames[pos:])
+					secondNames[pos] = "Second " + itoa(curSec)
+				}
 			}
 			addColumn("second", "Second", secondValues, secondLabels, secondNames)
 		}
@@ -1185,8 +1305,22 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			return
 		}
 		open = true
+		popupStartValue = value
+		activeCol = 0
+		pendingFocusCol = -1
 		setInputA11y()
 		updatePopup()
+		_, _ = popup.OnLayoutChanged(func(wenyi.Rect) {
+			if pendingFocusCol >= 0 && open {
+				col := pendingFocusCol
+				pendingFocusCol = -1
+				focusColumn(col)
+			}
+		})
+		if focusPopup {
+			_ = focusColumn(0)
+			pendingFocusCol = 0
+		}
 		outsideSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerDown, func(ev wenyi.Event) {
 			if ev.Phase == wenyi.EventPhaseBubble || !open {
 				return
@@ -1205,9 +1339,42 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			if isCapturePhase(ev) || !open {
 				return
 			}
-			if ev.Key == 27 {
+			switch ev.Key {
+			case 27: // Escape cancels popup edits and restores input focus
+				if !sameTimeOfDay(value, popupStartValue) {
+					value = popupStartValue
+					setInputText(formatClock(value))
+					updateInvalid(false)
+					updateClearVisibility()
+				}
 				closePopup(true)
 				_ = input.Focus()
+			case 13: // Enter commits and closes
+				closePopup(false)
+				_ = input.Focus()
+			case wenyi.KeyTab: // Tab commits and moves forward from input
+				closePopup(false)
+				_ = input.Focus()
+			case 37: // Left moves to previous column
+				if activeCol > 0 {
+					focusColumn(activeCol - 1)
+				}
+			case 39: // Right moves to next column
+				if activeCol+1 < len(columnOpts) {
+					focusColumn(activeCol + 1)
+				}
+			case 38: // Up increments selected value in active column
+				stepColumn(activeCol, -1)
+			case 40: // Down decrements selected value in active column
+				stepColumn(activeCol, 1)
+			case 36: // Home selects first allowed entry in active column
+				stepColumn(activeCol, -len(columnVal[activeCol])-1)
+			case 35: // End selects last allowed entry in active column
+				stepColumn(activeCol, len(columnVal[activeCol])+1)
+			case 33: // PageUp moves back five entries
+				stepColumn(activeCol, -5)
+			case 34: // PageDown moves forward five entries
+				stepColumn(activeCol, 5)
 			}
 		})
 	}
@@ -1318,12 +1485,12 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			if open {
 				closePopup(false)
 			} else {
-				openPopup()
+				openPopup(false)
 			}
 			return
 		}
 		if !open {
-			openPopup()
+			openPopup(false)
 		}
 	})
 	_, _ = input.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
@@ -1343,18 +1510,21 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			} else {
 				shiftClock(-minuteStep, 0, 0)
 			}
-		case 33: // PageUp -> previous hour
+		case 33: // PageUp -> next hour
 			shiftClock(0, 0, 1)
-		case 34: // PageDown -> next hour
+		case 34: // PageDown -> previous hour
 			shiftClock(0, 0, -1)
 		case 13: // Enter toggles popup
 			if open {
 				closePopup(false)
 			} else {
-				openPopup()
+				openPopup(true)
 			}
-		case 27: // Escape closes and reverts uncommitted text
+		case 27: // Escape closes and reverts uncommitted text/popup edits
 			if open {
+				if !sameTimeOfDay(value, popupStartValue) {
+					value = popupStartValue
+				}
 				closePopup(false)
 			}
 			setInputText(formatClock(value))
@@ -1412,7 +1582,7 @@ func (k *Kit) buildTimePicker(parent *wenyi.Element, props TimePickerProps, font
 			openFn: func() bool { return open },
 			setOpenFn: func(v bool) {
 				if v {
-					openPopup()
+					openPopup(true)
 				} else {
 					closePopup(false)
 					_ = input.Focus()

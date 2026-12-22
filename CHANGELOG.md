@@ -11,6 +11,11 @@ All notable user-visible changes are documented here.
   recipes while preserving the host surface and focus border; added explicit
   zero Button gaps across kit Button recipes to preserve Fluent layout with the
   new wenyi gap-presence semantics.
+- Fixed TimePicker popup keyboard accessibility (issue #122): popup columns are
+  focusable with roving selection, Left/Right switch columns, Up/Down/Home/End/
+  PageUp/PageDown change values, Enter/Tab commit and Escape cancels/restores
+  input focus; non-step current minutes/seconds remain visibly selected in
+  step-limited lists and PageUp/PageDown comments are corrected.
 - Fixed DatePicker keyboard-open popup to move focus into the Calendar day grid,
   support arrow/Home/End/PageUp/PageDown/Enter navigation and Escape/Tab close
   with input focus restoration (issue #121).
