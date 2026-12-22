@@ -281,6 +281,95 @@ func goldenScrollbarsScene(t *testing.T, kit *fluent.Kit, root *wenyi.Element) {
 		fluent.DebugName("golden.scrollbar.horizontal"))
 }
 
+func goldenShowcaseScene(t *testing.T, kit *fluent.Kit, root *wenyi.Element) {
+	t.Helper()
+	p := kit.Palette()
+	col := kit.Column(root, fluent.Padding(14), fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+	kit.Text(col, "Fluent 2 Golden Showcase", fluent.Title2, fluent.TextColor(p.Foreground1))
+
+	row1 := kit.Row(col, fluent.Gap(8), fluent.AlignItems(wenyi.AlignStart))
+	kit.DataGrid(row1,
+		fluent.DataGridColumns(
+			fluent.DataGridColumn{ID: "name", Header: "Name", Width: 150, Sortable: true, Resizable: true, Reorderable: true},
+			fluent.DataGridColumn{ID: "team", Header: "Team", Width: 90, Resizable: true, Reorderable: true},
+			fluent.DataGridColumn{ID: "status", Header: "Status", Width: 96},
+		),
+		fluent.DataGridRows(
+			[]string{"Item 01", "Team 1", "Active"},
+			[]string{"Item 02", "Team 2", "Blocked"},
+			[]string{"Item 03", "Team 3", "Active"},
+			[]string{"Item 04", "Team 4", "Active"},
+		),
+		fluent.DataGridSelectedRow(0), fluent.Width(344), fluent.Height(110),
+		fluent.DebugName("golden.showcase.grid"))
+	kit.TreeView(row1,
+		fluent.TreeViewNodes(
+			fluent.TreeNode{ID: "root", Label: "Workspace", Icon: fluent.IconFolder, Expanded: true, Children: []fluent.TreeNode{
+				{ID: "leaf-1", Label: "Item 01", Icon: fluent.IconDocument, Badge: "2"},
+				{ID: "disabled", Label: "Disabled row", Disabled: true},
+				{ID: "lazy", Label: "Lazy folder", Icon: fluent.IconFolder, Lazy: true},
+			}},
+		),
+		fluent.Width(344), fluent.Height(110), fluent.DebugName("golden.showcase.tree"))
+
+	row2 := kit.Row(col, fluent.Gap(8), fluent.AlignItems(wenyi.AlignCenter))
+	kit.Breadcrumb(row2,
+		fluent.BreadcrumbItems(
+			fluent.BreadcrumbItem{Label: "Home", Icon: fluent.IconHome},
+			fluent.BreadcrumbItem{Label: "Documents", Icon: fluent.IconFolder},
+			fluent.BreadcrumbItem{Label: "Design"},
+			fluent.BreadcrumbItem{Label: "Reports"},
+			fluent.BreadcrumbItem{Label: "Annual report"},
+		),
+		fluent.Width(344), fluent.DebugName("golden.showcase.breadcrumb"))
+	kit.CommandBar(row2,
+		fluent.CommandBarItems(
+			fluent.CommandBarItem{ID: "save", Label: "Save", Icon: fluent.IconSave, Primary: true},
+			fluent.CommandBarItem{ID: "edit", Label: "Edit", Icon: fluent.IconEdit},
+			fluent.CommandBarItem{ID: "delete", Label: "Delete", Icon: fluent.IconDelete, Secondary: true},
+		),
+		fluent.Width(344), fluent.DebugName("golden.showcase.commandbar"))
+
+	row3 := kit.Row(col, fluent.Gap(10), fluent.AlignItems(wenyi.AlignCenter))
+	kit.Dropdown(row3,
+		fluent.DropdownItems(fluent.DropdownItem{Label: "Option A"}, fluent.DropdownItem{Label: "Option B"}),
+		fluent.DropdownSelected(0), fluent.Width(160), fluent.DebugName("golden.showcase.dropdown"))
+	kit.NumberBox(row3, 42, fluent.Width(130), fluent.Min(0), fluent.Max(100), fluent.DebugName("golden.showcase.number"))
+	kit.Rating(row3, 3, fluent.RatingMax(5), fluent.DebugName("golden.showcase.rating"))
+	kit.Badge(row3, "3", fluent.BadgeBrand, fluent.BadgeTint)
+	kit.Avatar(row3, "Ada")
+	kit.PresenceBadge(row3, fluent.PresenceAvailable)
+	kit.Tag(row3, "Fluent 2")
+
+	rows := make([]fluent.ListViewRow, 4)
+	for i := range rows {
+		idx := i
+		rows[i] = fluent.ListViewRow{
+			ID:        fmt.Sprintf("row-%d", i),
+			Text:      fmt.Sprintf("Item %02d", i+1),
+			Secondary: fmt.Sprintf("Secondary line %02d", i+1),
+			Icon:      fluent.IconDocument,
+			Disabled:  i == 2,
+			Trailing: func(host *wenyi.Element) {
+				kit.Badge(host, fmt.Sprintf("%d", idx+1), fluent.BadgeBrand, fluent.BadgeTint)
+			},
+		}
+	}
+	kit.ListView(col, fluent.ListViewRows(rows...), fluent.Width(688), fluent.Height(96),
+		fluent.DebugName("golden.showcase.list"))
+
+	row5 := kit.Row(col, fluent.Gap(12), fluent.AlignItems(wenyi.AlignStart))
+	kit.Expander(row5, "Expander details", fluent.Width(300), fluent.Expanded(true),
+		fluent.ExpanderBody(func(body *wenyi.Element) {
+			kit.Text(body, "Expander body content", fluent.Body1, fluent.TextColor(p.Foreground2))
+		}), fluent.DebugName("golden.showcase.expander"))
+	for _, level := range []int{4, 16} {
+		surface := kit.Surface(row5, fluent.Width(160), fluent.Padding(fluent.SpacingM), fluent.Gap(0),
+			fluent.Radius(fluent.RadiusLarge), fluent.Background(p.Background2), fluent.Elevation(level))
+		kit.Text(surface, fmt.Sprintf("Surface elevation %d", level), fluent.Caption2, fluent.TextColor(p.Foreground2))
+	}
+}
+
 func goldenScenes() []goldenScene {
 	light := fluent.LightPalette()
 	dark := fluent.DarkPalette()
@@ -301,6 +390,8 @@ func goldenScenes() []goldenScene {
 		{Name: "scrollbars_dark", Palette: dark, Density: fluent.ComfortableDensity, Build: goldenScrollbarsScene},
 		{Name: "scrollbars_compact", Palette: light, Density: fluent.CompactDensity, Build: goldenScrollbarsScene},
 		{Name: "scrollbars_high_contrast", Palette: light, Density: fluent.ComfortableDensity, HighContrast: true, Build: goldenScrollbarsScene},
+		{Name: "showcase_light", Palette: light, Density: fluent.ComfortableDensity, Build: goldenShowcaseScene},
+		{Name: "showcase_dark", Palette: dark, Density: fluent.ComfortableDensity, Build: goldenShowcaseScene},
 	}
 }
 

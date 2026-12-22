@@ -31,6 +31,11 @@ const (
 	sectionOverlays    = "overlays"
 	sectionForm        = "form"
 	sectionStatus      = "status"
+	sectionData        = "data"
+	sectionNavigation  = "navigation"
+	sectionPickers     = "pickers"
+	sectionFeedback    = "feedback"
+	sectionEngine      = "engine"
 )
 
 const (
@@ -61,6 +66,11 @@ var sectionCatalog = []sectionCopy{
 	{ID: sectionOverlays, GroupKey: "nav.group.components", Icon: fluent.IconPreview},
 	{ID: sectionForm, GroupKey: "nav.group.patterns", Icon: fluent.IconPerson},
 	{ID: sectionStatus, GroupKey: "nav.group.patterns", Icon: fluent.IconUpload},
+	{ID: sectionData, GroupKey: "nav.group.showcases", Icon: fluent.IconFavoriteList},
+	{ID: sectionNavigation, GroupKey: "nav.group.showcases", Icon: fluent.IconPreview},
+	{ID: sectionPickers, GroupKey: "nav.group.showcases", Icon: fluent.IconFilter},
+	{ID: sectionFeedback, GroupKey: "nav.group.showcases", Icon: fluent.IconInfo},
+	{ID: sectionEngine, GroupKey: "nav.group.showcases", Icon: fluent.IconCode},
 }
 
 func isKnownSectionID(id string) bool {
