@@ -32,7 +32,12 @@ const (
 	DrawerInline  DrawerMode = "inline"
 )
 
-func (m DrawerMode) applyDrawer(p *DrawerProps) { p.Mode = m }
+func (m DrawerMode) applyDrawer(p *DrawerProps) {
+	p.Mode = m
+	if m == DrawerInline && !p.trapFocusSet {
+		p.TrapFocus = false
+	}
+}
 
 func normalizeDrawerMode(m DrawerMode) DrawerMode {
 	if m == DrawerInline {
@@ -581,7 +586,8 @@ func restoreDrawerVisibility(root *wenyi.Element, vis map[uint64]bool) {
 // density metrics. Overlay panels use the documented public absolute-layout
 // fallback until wenyi exposes a generic overlay primitive.
 func (k *Kit) Drawer(parent *wenyi.Element, opts ...DrawerOption) *Drawer {
-	props := DrawerProps{Label: "Drawer", CloseLabel: "Close drawer", Mode: DrawerOverlay, Side: DrawerLeft}
+	props := DrawerProps{Label: "Drawer", CloseLabel: "Close drawer", Mode: DrawerOverlay, Side: DrawerLeft,
+		Scrim: true, CloseOnEscape: true, CloseOnBackdrop: true, TrapFocus: true, RestoreFocus: true, AutoFocus: true, CloseButton: true}
 	for _, opt := range opts {
 		if opt != nil {
 			opt.applyDrawer(&props)
@@ -593,7 +599,8 @@ func (k *Kit) Drawer(parent *wenyi.Element, opts ...DrawerOption) *Drawer {
 // OverlayDrawer is an alias of Drawer with the "overlaydrawer" component debug
 // name and registry factory.
 func (k *Kit) OverlayDrawer(parent *wenyi.Element, opts ...DrawerOption) *Drawer {
-	props := DrawerProps{Label: "Drawer", CloseLabel: "Close drawer", Mode: DrawerOverlay, Side: DrawerLeft}
+	props := DrawerProps{Label: "Drawer", CloseLabel: "Close drawer", Mode: DrawerOverlay, Side: DrawerLeft,
+		Scrim: true, CloseOnEscape: true, CloseOnBackdrop: true, TrapFocus: true, RestoreFocus: true, AutoFocus: true, CloseButton: true}
 	for _, opt := range opts {
 		if opt != nil {
 			opt.applyDrawer(&props)
@@ -641,34 +648,13 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 	if closeLabel == "" {
 		closeLabel = "Close drawer"
 	}
-	showScrim := true
-	if props.scrimSet {
-		showScrim = props.Scrim
-	}
-	closeOnEscape := true
-	if props.closeEscapeSet {
-		closeOnEscape = props.CloseOnEscape
-	}
-	closeOnBackdrop := true
-	if props.closeBackdropSet {
-		closeOnBackdrop = props.CloseOnBackdrop
-	}
-	trapFocus := mode == DrawerOverlay
-	if props.trapFocusSet {
-		trapFocus = props.TrapFocus
-	}
-	restoreFocus := true
-	if props.restoreFocusSet {
-		restoreFocus = props.RestoreFocus
-	}
-	autoFocus := true
-	if props.autoFocusSet {
-		autoFocus = props.AutoFocus
-	}
-	closeButton := true
-	if props.closeButtonSet {
-		closeButton = props.CloseButton
-	}
+	showScrim := props.Scrim
+	closeOnEscape := props.CloseOnEscape
+	closeOnBackdrop := props.CloseOnBackdrop
+	trapFocus := props.TrapFocus
+	restoreFocus := props.RestoreFocus
+	autoFocus := props.AutoFocus
+	closeButton := props.CloseButton
 	background := p.Background1
 	if props.Background != (wenyi.Color{}) {
 		background = props.Background
@@ -777,9 +763,12 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		panelVis       map[uint64]bool
 		outsideSub     *wenyi.Subscription
 		keySub         *wenyi.Subscription
+		focusSub       *wenyi.Subscription
+		overlayReg     *overlayRegistration
 		layoutSubs     []*wenyi.Subscription
 		repositioning  bool
-		trappedOutside []*wenyi.Element
+		enforcingFocus bool
+		trap           focusTrap
 		panelFocusSet  bool
 		panelPrevFocus bool
 		reposition     func() error
@@ -876,17 +865,7 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		if rootEl == nil || !rootEl.Valid() {
 			return
 		}
-		var candidates []*wenyi.Element
-		popoverCollectFocusables(rootEl, panel, &candidates)
-		for _, el := range candidates {
-			if el == nil || !el.Valid() {
-				continue
-			}
-			if el.Focusable() {
-				_ = el.SetFocusable(false)
-				trappedOutside = append(trappedOutside, el)
-			}
-		}
+		trap.trap(rootEl, panel, overlayReg)
 	}
 
 	focusInside = func() {
@@ -981,6 +960,10 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			return
 		}
 		open = false
+		var clickedOutside *wenyi.Element
+		if clickedTarget != 0 && rootEl != nil && rootEl.Valid() {
+			clickedOutside = findElementByHandle(rootEl, clickedTarget)
+		}
 		if outsideSub != nil {
 			_ = outsideSub.Close()
 			outsideSub = nil
@@ -989,28 +972,19 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			_ = keySub.Close()
 			keySub = nil
 		}
+		if focusSub != nil {
+			_ = focusSub.Close()
+			focusSub = nil
+		}
 		for _, sub := range layoutSubs {
 			if sub != nil {
 				_ = sub.Close()
 			}
 		}
 		layoutSubs = layoutSubs[:0]
-		var clickedOutside *wenyi.Element
-		if clickedTarget != 0 {
-			for _, el := range trappedOutside {
-				if el != nil && el.Valid() && el.Handle() == clickedTarget {
-					clickedOutside = el
-					break
-				}
-			}
-		}
-		for i := len(trappedOutside) - 1; i >= 0; i-- {
-			el := trappedOutside[i]
-			if el != nil && el.Valid() {
-				_ = el.SetFocusable(true)
-			}
-		}
-		trappedOutside = trappedOutside[:0]
+		trap.restore()
+		unregisterOverlay(overlayReg)
+		overlayReg = nil
 		if panelFocusSet && panel != nil && panel.Valid() {
 			_ = panel.SetFocusable(panelPrevFocus)
 			panelFocusSet = false
@@ -1077,11 +1051,33 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			restoreEl = nil
 			return err
 		}
+		overlayReg = registerOverlay(rootEl, panel, scrim)
 		if trapFocus {
 			trapOutside()
+			focusSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
+				if isCapturePhase(ev) || !open || enforcingFocus {
+					return
+				}
+				focused := findFocusedElement(rootEl)
+				if focused == nil {
+					return
+				}
+				if panel != nil && panel.Valid() && popoverSubtreeContains(panel, focused.Handle()) {
+					return
+				}
+				if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
+					return
+				}
+				enforcingFocus = true
+				trapOutside()
+				focusInside()
+				enforcingFocus = false
+			})
 		}
 		if autoFocus || trapFocus {
+			enforcingFocus = true
 			focusInside()
+			enforcingFocus = false
 		}
 		if len(layoutSubs) == 0 {
 			layoutSubs = subscribeLayoutAncestors(root, func(wenyi.Rect) {
@@ -1093,7 +1089,14 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			})
 		}
 		keySub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
-			if isCapturePhase(ev) || !open || ev.Key != 27 || !closeOnEscape {
+			if isCapturePhase(ev) || !open {
+				return
+			}
+			if trapFocus && ev.Key == wenyi.KeyTab {
+				trapOutside()
+				return
+			}
+			if ev.Key != 27 || !closeOnEscape {
 				return
 			}
 			inside := panel != nil && panel.Valid() && popoverSubtreeContains(panel, ev.Target)
@@ -1111,6 +1114,9 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 				}
 				_ = reposition()
 				if pointInRect(ev.PointerX, ev.PointerY, placedRect) {
+					return
+				}
+				if targetInNewerOverlay(rootEl, overlayReg, ev.Target) || hasNewerOverlay(rootEl, overlayReg) {
 					return
 				}
 				if closeOnBackdrop {

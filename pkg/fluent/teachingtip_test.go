@@ -672,6 +672,7 @@ func TestTeachingTipCoachmarkAliasCompactDensityAndRegistry(t *testing.T) {
 		Body:        "Body",
 		Icon:        fluent.IconInfo,
 		PrimaryText: "OK",
+		CloseButton: true,
 		DebugName:   "registry.tip",
 	})
 	if err != nil {

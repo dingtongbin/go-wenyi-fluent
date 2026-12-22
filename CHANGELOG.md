@@ -6,6 +6,13 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed overlay/focus regressions (issues #129, #131, #132, #137, #151):
+  nested overlay stack ignores parent outside-click while a child is open,
+  exported *Props false values now disable default-true Drawer/Popover/Tabs/
+  NavigationView/NotificationManager/TeachingTip behaviors, Menu pointer hover
+  no longer focuses/paints keyboard rings, focus traps restore exact original
+  focusability and re-trap dynamic focusables, and Popover/TeachingTip arrows
+  stroke only outer edges without a base seam.
 - Fixed icon regressions (issues #124, #125, #158): IconColorInherit now
   resolves the parent/child foreground role and updates on parent enabled
   changes, custom vector-only icon names render vectors without a glyph entry

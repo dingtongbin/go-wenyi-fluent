@@ -1242,7 +1242,7 @@ func (rc *RuntimeComponents) InfoBar(parent *wenyi.Element, key uint64, title, m
 // Tabs creates a runtime Tabs instance. The tab definitions are snapshotted
 // into the instance's handlers; the selected index is kept in local state.
 func (rc *RuntimeComponents) Tabs(parent *wenyi.Element, key uint64, items []TabItem, opts ...TabsOption) (wenyi.ComponentInstance, error) {
-	props := TabsProps{Tabs: items}
+	props := TabsProps{Tabs: items, Overflow: true}
 	for _, opt := range opts {
 		if opt != nil {
 			opt.applyTabs(&props)

@@ -77,17 +77,19 @@ type MenuOption interface{ applyMenu(*MenuProps) }
 type Menu struct {
 	el *wenyi.Element
 
-	openFn          func() bool
-	openAtFn        func(float32, float32) error
-	openBelowFn     func(*wenyi.Element) error
-	openBelowLastFn func(*wenyi.Element) error
-	closeFn         func() error
-	dismissFn       func() error
-	setItemsFn      func([]MenuItem) error
-	itemsFn         func() []MenuItem
-	itemCountFn     func() int
-	itemAtFn        func([]int) (MenuItem, bool)
-	activePathFn    func() []int
+	openFn             func() bool
+	openAtFn           func(float32, float32) error
+	openAtNoFocusFn    func(float32, float32) error
+	openBelowFn        func(*wenyi.Element) error
+	openBelowNoFocusFn func(*wenyi.Element) error
+	openBelowLastFn    func(*wenyi.Element) error
+	closeFn            func() error
+	dismissFn          func() error
+	setItemsFn         func([]MenuItem) error
+	itemsFn            func() []MenuItem
+	itemCountFn        func() int
+	itemAtFn           func([]int) (MenuItem, bool)
+	activePathFn       func() []int
 }
 
 // Element returns the menu's hidden placeholder root element.
@@ -150,6 +152,20 @@ func (m *Menu) OpenBelow(anchor *wenyi.Element) error {
 
 // OpenBelowLast opens the root menu below anchor like OpenBelow but focuses
 // the last enabled item (for Up-arrow opening).
+func (m *Menu) openBelowNoFocus(anchor *wenyi.Element) error {
+	if m == nil || m.openBelowNoFocusFn == nil {
+		return m.invalid("fluent.Menu.OpenBelow")
+	}
+	return m.openBelowNoFocusFn(anchor)
+}
+
+func (m *Menu) openAtNoFocus(x, y float32) error {
+	if m == nil || m.openAtNoFocusFn == nil {
+		return m.invalid("fluent.Menu.OpenAt")
+	}
+	return m.openAtNoFocusFn(x, y)
+}
+
 func (m *Menu) OpenBelowLast(anchor *wenyi.Element) error {
 	if m == nil || m.openBelowLastFn == nil {
 		return m.invalid("fluent.Menu.OpenBelowLast")
@@ -575,7 +591,9 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 	if root == nil || !root.Valid() || root.Err() != nil {
 		wrapper.openFn = func() bool { return false }
 		wrapper.openAtFn = func(float32, float32) error { return wrapper.invalid("fluent.Menu.OpenAt") }
+		wrapper.openAtNoFocusFn = func(float32, float32) error { return wrapper.invalid("fluent.Menu.OpenAt") }
 		wrapper.openBelowFn = func(*wenyi.Element) error { return wrapper.invalid("fluent.Menu.OpenBelow") }
+		wrapper.openBelowNoFocusFn = func(*wenyi.Element) error { return wrapper.invalid("fluent.Menu.OpenBelow") }
 		wrapper.openBelowLastFn = func(*wenyi.Element) error { return wrapper.invalid("fluent.Menu.OpenBelowLast") }
 		wrapper.closeFn = func() error { return wrapper.invalid("fluent.Menu.Close") }
 		wrapper.dismissFn = func() error { return wrapper.invalid("fluent.Menu.Dismiss") }
@@ -651,29 +669,31 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 	rootItems := cloneMenuItems(props.Items)
 
 	var (
-		open          bool
-		rootEl        *wenyi.Element
-		panels        []*menuPanel
-		stalePopups   []*wenyi.Element
-		outsideSub    *wenyi.Subscription
-		keySub        *wenyi.Subscription
-		restoreEl     *wenyi.Element
-		activePath    []int
-		typeBuffer    string
-		typeAt        time.Time
-		closeAll      func(restoreFocus, dismiss, fromCallback bool)
-		closeSubmenu  func(panel *menuPanel, restoreParentFocus, fromCallback bool)
-		openSubmenu   func(panel *menuPanel, idx int, focus bool)
-		activateItem  func(panel *menuPanel, idx int)
-		setActive     func(panel *menuPanel, idx int, focus bool)
-		ensureVisible func(panel *menuPanel, idx int)
-		applyScroll   func(panel *menuPanel)
-		focusFirst    func(panel *menuPanel)
-		focusLast     func(panel *menuPanel)
-		buildPanel    func(panel *menuPanel, viewport wenyi.Rect, x, y, w, outerH, listH float32)
-		retirePopup   func(popup *wenyi.Element, fromCallback bool)
-		handleKey     func(panel *menuPanel, ev wenyi.Event)
-		runTypeahead  func(panel *menuPanel, r rune)
+		open            bool
+		rootEl          *wenyi.Element
+		panels          []*menuPanel
+		stalePopups     []*wenyi.Element
+		outsideSub      *wenyi.Subscription
+		keySub          *wenyi.Subscription
+		overlayReg      *overlayRegistration
+		focusItemOnOpen bool
+		restoreEl       *wenyi.Element
+		activePath      []int
+		typeBuffer      string
+		typeAt          time.Time
+		closeAll        func(restoreFocus, dismiss, fromCallback bool)
+		closeSubmenu    func(panel *menuPanel, restoreParentFocus, fromCallback bool)
+		openSubmenu     func(panel *menuPanel, idx int, focus bool)
+		activateItem    func(panel *menuPanel, idx int)
+		setActive       func(panel *menuPanel, idx int, focus bool)
+		ensureVisible   func(panel *menuPanel, idx int)
+		applyScroll     func(panel *menuPanel)
+		focusFirst      func(panel *menuPanel)
+		focusLast       func(panel *menuPanel)
+		buildPanel      func(panel *menuPanel, viewport wenyi.Rect, x, y, w, outerH, listH float32)
+		retirePopup     func(popup *wenyi.Element, fromCallback bool)
+		handleKey       func(panel *menuPanel, ev wenyi.Event)
+		runTypeahead    func(panel *menuPanel, r rune)
 	)
 
 	cleanupStale := func() {
@@ -1184,7 +1204,7 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 				updateColors()
 				if v && itemEnabled {
 					if panel.active != idx {
-						setActive(panel, idx, true)
+						setActive(panel, idx, false)
 					}
 					if hasSub {
 						openSubmenu(panel, idx, false)
@@ -1519,12 +1539,13 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 		panel.submenu = subPanel
 		panel.submenuIndex = idx
 		panels = append(panels, subPanel)
+		appendOverlaySurface(overlayReg, subPanel.popup)
 		setRowExpanded(panel, idx, true)
 		typeBuffer = ""
 		if focus {
 			focusFirst(subPanel)
 		} else if panel.active != idx {
-			setActive(panel, idx, true)
+			setActive(panel, idx, false)
 		}
 	}
 
@@ -1534,6 +1555,8 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 		}
 		wasOpen := open
 		open = false
+		unregisterOverlay(overlayReg)
+		overlayReg = nil
 		if outsideSub != nil {
 			_ = outsideSub.Close()
 			outsideSub = nil
@@ -1581,7 +1604,7 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 		}
 	}
 
-	openRoot := func(anchor *wenyi.Element, pointX, pointY float32, op string, preferLast bool) error {
+	openRoot := func(anchor *wenyi.Element, pointX, pointY float32, op string, preferLast bool, focusItem bool) error {
 		cleanupStale()
 		if open {
 			closeAll(false, false, false)
@@ -1652,12 +1675,16 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 		}
 		open = true
 		panels = []*menuPanel{rootPanel}
+		overlayReg = registerOverlay(rootEl, rootPanel.popup)
+		focusItemOnOpen = focusItem
 		activePath = nil
 		typeBuffer = ""
-		if preferLast {
-			focusLast(rootPanel)
-		} else {
-			focusFirst(rootPanel)
+		if focusItem {
+			if preferLast {
+				focusLast(rootPanel)
+			} else {
+				focusFirst(rootPanel)
+			}
 		}
 		outsideSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventPointerDown, func(ev wenyi.Event) {
 			if ev.Phase == wenyi.EventPhaseBubble || !open {
@@ -1680,6 +1707,9 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 				if rr, err := restoreEl.Layout(); err == nil && pointInRect(ev.PointerX, ev.PointerY, rr) {
 					return
 				}
+			}
+			if targetInNewerOverlay(rootEl, overlayReg, ev.Target) || hasNewerOverlay(rootEl, overlayReg) {
+				return
 			}
 			closeAll(false, true, true)
 		})
@@ -1710,11 +1740,24 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 			}
 			if panel == nil {
 				// Key events that opened the menu (Down/Up/Alt+mnemonic) keep
-				// targeting the trigger while the same event bubbles here; only
-				// Escape/Tab on the anchor trigger should affect the open menu.
-				if restoreEl != nil && restoreEl.Valid() && ev.Target == restoreEl.Handle() &&
-					(ev.Key == 27 || ev.Key == wenyi.KeyTab) {
-					panel = panels[len(panels)-1]
+				// targeting the trigger while the same event bubbles here; route
+				// navigation keys so pointer-opened menus gain keyboard focus on
+				// the first arrow press, and close on Escape/Tab.
+				if restoreEl != nil && restoreEl.Valid() && ev.Target == restoreEl.Handle() {
+					if focusItemOnOpen {
+						if ev.Key == 27 || ev.Key == wenyi.KeyTab {
+							panel = panels[len(panels)-1]
+						} else {
+							return
+						}
+					} else {
+						switch ev.Key {
+						case 27, wenyi.KeyTab, 13, 32, 35, 36, 37, 38, 39, 40:
+							panel = panels[len(panels)-1]
+						default:
+							return
+						}
+					}
 				} else {
 					return
 				}
@@ -1729,13 +1772,19 @@ func (k *Kit) buildMenu(parent *wenyi.Element, props MenuProps, fonts *runtimeFo
 
 	wrapper.openFn = func() bool { return open }
 	wrapper.openAtFn = func(x, y float32) error {
-		return openRoot(nil, x, y, "fluent.Menu.OpenAt", false)
+		return openRoot(nil, x, y, "fluent.Menu.OpenAt", false, true)
+	}
+	wrapper.openAtNoFocusFn = func(x, y float32) error {
+		return openRoot(nil, x, y, "fluent.Menu.OpenAt", false, false)
 	}
 	wrapper.openBelowFn = func(anchor *wenyi.Element) error {
-		return openRoot(anchor, 0, 0, "fluent.Menu.OpenBelow", false)
+		return openRoot(anchor, 0, 0, "fluent.Menu.OpenBelow", false, true)
+	}
+	wrapper.openBelowNoFocusFn = func(anchor *wenyi.Element) error {
+		return openRoot(anchor, 0, 0, "fluent.Menu.OpenBelow", false, false)
 	}
 	wrapper.openBelowLastFn = func(anchor *wenyi.Element) error {
-		return openRoot(anchor, 0, 0, "fluent.Menu.OpenBelowLast", true)
+		return openRoot(anchor, 0, 0, "fluent.Menu.OpenBelowLast", true, true)
 	}
 	wrapper.closeFn = func() error {
 		closeAll(true, false, false)
