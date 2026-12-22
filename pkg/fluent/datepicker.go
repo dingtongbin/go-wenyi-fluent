@@ -716,7 +716,7 @@ func (k *Kit) buildDatePicker(parent *wenyi.Element, props DatePickerProps, font
 
 	var (
 		closePopup func(fromCallback bool)
-		openPopup  func()
+		openPopup  func(focusGrid bool)
 		selectDate func(time.Time, bool)
 	)
 	setInputA11y := func() {
@@ -771,7 +771,7 @@ func (k *Kit) buildDatePicker(parent *wenyi.Element, props DatePickerProps, font
 		}
 	}
 
-	openPopup = func() {
+	openPopup = func(focusGrid bool) {
 		if open || props.Disabled {
 			return
 		}
@@ -897,11 +897,25 @@ func (k *Kit) buildDatePicker(parent *wenyi.Element, props DatePickerProps, font
 			if isCapturePhase(ev) || !open {
 				return
 			}
-			if ev.Key == 27 { // Escape
+			switch ev.Key {
+			case 27: // Escape
 				closePopup(true)
+				_ = input.Focus()
+			case wenyi.KeyTab:
+				closePopup(false)
 				_ = input.Focus()
 			}
 		})
+		if focusGrid {
+			var focusables []*wenyi.Element
+			popoverCollectFocusables(calendarEl, nil, &focusables)
+			for _, el := range focusables {
+				if el != nil && el.Valid() && el.Focusable() && strings.Contains(el.DebugName(), ".day[") {
+					_ = el.Focus()
+					break
+				}
+			}
+		}
 	}
 
 	setInputA11y()
@@ -959,12 +973,12 @@ func (k *Kit) buildDatePicker(parent *wenyi.Element, props DatePickerProps, font
 			if open {
 				closePopup(false)
 			} else {
-				openPopup()
+				openPopup(false)
 			}
 			return
 		}
 		if !open {
-			openPopup()
+			openPopup(false)
 		}
 	})
 	_, _ = input.Subscribe(wenyi.EventClassMask(wenyi.EventClassKey), wenyi.EventKeyDown, func(ev wenyi.Event) {
@@ -972,15 +986,15 @@ func (k *Kit) buildDatePicker(parent *wenyi.Element, props DatePickerProps, font
 			return
 		}
 		switch ev.Key {
-		case 40, 38: // Down/Up open the calendar popup
+		case 40, 38: // Down/Up open the calendar popup and focus its day grid
 			if !open {
-				openPopup()
+				openPopup(true)
 			}
 		case 13: // Enter
 			if open {
 				closePopup(false)
 			} else {
-				openPopup()
+				openPopup(true)
 			}
 		case 27: // Escape
 			if open {
@@ -1032,7 +1046,7 @@ func (k *Kit) buildDatePicker(parent *wenyi.Element, props DatePickerProps, font
 			openFn: func() bool { return open },
 			setOpenFn: func(v bool) {
 				if v {
-					openPopup()
+					openPopup(true)
 				} else {
 					closePopup(false)
 					_ = input.Focus()
