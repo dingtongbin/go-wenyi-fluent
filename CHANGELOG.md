@@ -6,6 +6,9 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed DatePicker keyboard-open popup to move focus into the Calendar day grid,
+  support arrow/Home/End/PageUp/PageDown/Enter navigation and Escape/Tab close
+  with input focus restoration (issue #121).
 - Fixed toggle Tag accessibility flags to always clear Checked/Disabled when
   toggled off while preserving unrelated flags (issue #120).
 - Fixed Tag remove-button keyboard activation bubbling to the host Tag and
