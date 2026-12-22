@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed TreeView regressions (issues #141–#143): slot recycling reconciles
+  native focus with the logical focused row (blur/restore when offscreen),
+  controller ToggleSelect enforces single-selection mode, and disabled nodes
+  are consistently rejected by collapse/expand/select/activate across pointer,
+  keyboard and controller paths; added regression tests.
 - Fixed NumberBox initial a11y ValueNow and range handling (issues #126,
   #127): initial/programmatic/typed values update ValueNow immediately,
   omitted Min/Max are unbounded so negative values work, explicit Max <= Min
