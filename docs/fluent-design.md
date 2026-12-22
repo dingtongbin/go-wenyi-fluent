@@ -603,9 +603,13 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    both the official ambient and key outer shadow layers through
    `Style.ShadowAmbient` and `Style.Shadow`. Motion is explicit per Kit through
    `Design.Motion` (`ShortMS` 150, `MediumMS` 200, `LongMS` 300 with
-   standard/decelerate/accelerate easings); Dialog, Tooltip, Tabs underline and
-   Button hover/press state styles carry transition metadata from these tokens,
-   and reduced-motion Designs suppress transitions deterministically.
+   standard/decelerate/accelerate easings); Button, IconButton, variant button
+   and Tabs button hover/press transitions use the tokens in both directions
+   (rest styles carry the same transition metadata, while Disabled resolves a
+   zero-duration transition so initial disabled colors stay immediate). Native
+   Dialog/Tooltip open-close toggles display/visibility directly, so they and
+   ListView row recipes carry no inert transition metadata. Reduced-motion
+   Designs suppress transitions deterministically.
 7. **Text wrapping requires an explicit style width.** The wenyi text painter
    computes wrap width as zero when `style.width` is `AUTO`, even if layout
    stretched the node. `Kit.Text` therefore applies `width: 100%` inside

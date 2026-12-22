@@ -54,3 +54,13 @@ func (k *Kit) withMotion(style wenyi.Style, properties wenyi.StyleTransition, du
 	}
 	return style.Transition(properties, durationMS, easing)
 }
+
+// withMotionInstant records the transition property mask with a zero duration
+// so a state such as Disabled resolves its own immediate transition config
+// instead of falling back to the NORMAL style's animated transition.
+func (k *Kit) withMotionInstant(style wenyi.Style, properties wenyi.StyleTransition) wenyi.Style {
+	if k == nil || properties == 0 {
+		return style
+	}
+	return style.Transition(properties, 0, k.design.Motion.Standard)
+}

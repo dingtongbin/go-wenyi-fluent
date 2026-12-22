@@ -89,6 +89,10 @@ func TestToggleButtonStatesControllerAndA11y(t *testing.T) {
 	// Pointer click toggles checked, updates colors and emits callbacks once.
 	clickElement(t, win, toggle)
 	movePointerAway(t, win)
+	if err := app.Frame(0.25); err != nil {
+		t.Fatalf("Frame settle toggle hover: %v", err)
+	}
+	commit(t, win)
 	if len(changes) != 1 || !changes[0] || len(states) != 1 || states[0] != [2]bool{true, false} {
 		t.Fatalf("click toggle callbacks changes=%v states=%v, want [true]/[true false]", changes, states)
 	}

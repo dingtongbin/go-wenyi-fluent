@@ -1094,7 +1094,7 @@ func newVariantButtonNode(k *Kit, parent *wenyi.Element, fonts *runtimeFonts, op
 	return node
 }
 
-func (b *variantButtonNode) baseStyle() wenyi.Style {
+func (b *variantButtonNode) baseStyleCore() wenyi.Style {
 	colors := b.rec.States
 	cursor := wenyi.CursorHand
 	if b.disabled || b.loadingFlag {
@@ -1134,23 +1134,41 @@ func (b *variantButtonNode) baseStyle() wenyi.Style {
 	return base
 }
 
-func (b *variantButtonNode) applyStyles() {
-	base := b.baseStyle()
+func (b *variantButtonNode) baseStyle() wenyi.Style {
+	return b.k.withMotion(b.baseStyleCore(), wenyi.StyleTransitionBackground,
+		b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
+}
+
+func (b *variantButtonNode) applyStyles() { b.applyStylesWith(true) }
+
+func (b *variantButtonNode) applyStylesWith(animate bool) {
+	base := b.baseStyleCore()
 	colors := b.rec.States
+	hoverStyle := base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border)
+	pressedStyle := base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border)
+	if animate {
+		base = b.k.withMotion(base, wenyi.StyleTransitionBackground,
+			b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
+		hoverStyle = b.k.withMotion(hoverStyle, wenyi.StyleTransitionBackground,
+			b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
+		pressedStyle = b.k.withMotion(pressedStyle, wenyi.StyleTransitionBackground,
+			b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
+	}
 	_ = b.el.SetStyle(base)
-	hoverStyle := b.k.withMotion(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border),
-		wenyi.StyleTransitionBackground, b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
-	pressedStyle := b.k.withMotion(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border),
-		wenyi.StyleTransitionBackground, b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
 	_ = b.el.SetHoverStyle(hoverStyle)
 	_ = b.el.SetPressedStyle(pressedStyle)
 	_ = b.el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
-	_ = b.el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
+	_ = b.el.SetDisabledStyle(b.k.withMotionInstant(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border), wenyi.StyleTransitionBackground))
 }
 
 func (b *variantButtonNode) applyStates(states ControlStates) {
 	b.rec.States = states
-	b.applyStyles()
+	// Checked/indeterminate state changes apply immediately; install the
+	// transition-bearing rest/hover/focus styles after the instant pass so
+	// hover/press leave transitions still animate without delaying the state
+	// change while the button is focused or hovered.
+	b.applyStylesWith(false)
+	b.applyStylesWith(true)
 	b.refreshColors()
 }
 

@@ -6,6 +6,12 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed motion transition regressions (issue #187): Button/IconButton/variant
+  buttons and Tabs buttons keep transition metadata on rest as well as hover/
+  pressed states so leave transitions animate and interrupted transitions
+  converge; Dialog modal/scrim and Tooltip drop inert transition metadata whose
+  native open/close only toggles display/visibility; ListView row recipes omit
+  non-functional transition metadata.
 - Fixed regression bugs (#183, #184, #185, #186, #188, #189): NumberBox direct
   Max option keeps unbounded Min, vector icons restore round caps/joins above
   16px, tall Toast clamp/scroll re-applies on viewport resize, IconColorInherit

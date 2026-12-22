@@ -64,6 +64,16 @@ func TestMotionTokensPerKitAndReducedMotion(t *testing.T) {
 			design.Motion.ShortMS, design.Motion.Standard)
 	}
 
+	// Tabs buttons also carry two-way rest transition metadata.
+	tabBtn, err := elementByDebugName(t, win, "reg.motion.tabs.tab[0].button").ComputedStyle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tabBtn.TransitionDurationMS != design.Motion.ShortMS ||
+		tabBtn.TransitionProperties&wenyi.StyleTransitionBackground == 0 {
+		t.Errorf("tab button rest transition = %+v, want short %d/bg", tabBtn, design.Motion.ShortMS)
+	}
+
 	// Tabs underline uses medium standard motion.
 	ul := elementByDebugName(t, win, "reg.motion.tabs.tab[0].underline")
 	ustyle, err := ul.ComputedStyle()
@@ -76,37 +86,32 @@ func TestMotionTokensPerKitAndReducedMotion(t *testing.T) {
 		t.Errorf("tab underline transition = %+v, want medium %d/bg/standard", ustyle, design.Motion.MediumMS)
 	}
 
-	// Tooltip uses medium decelerate motion.
+	// Native Tooltip/Modal open/close toggles display/visibility directly, so
+	// Fluent must not leave inert transition metadata on them.
 	tstyle, err := tip.ComputedStyle()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tstyle.TransitionDurationMS != design.Motion.MediumMS ||
-		tstyle.TransitionProperties&wenyi.StyleTransitionOpacity == 0 ||
-		tstyle.TransitionEasing != design.Motion.Decelerate {
-		t.Errorf("tooltip transition = %+v, want medium %d/opacity/decelerate", tstyle, design.Motion.MediumMS)
+	if tstyle.TransitionDurationMS != 0 || tstyle.TransitionProperties != 0 {
+		t.Errorf("tooltip has inert transition metadata: duration=%d props=%#x", tstyle.TransitionDurationMS, tstyle.TransitionProperties)
 	}
-
-	// Dialog modal/scrim use long decelerate motion.
 	dstyle, err := dialog.ComputedStyle()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if dstyle.TransitionDurationMS != design.Motion.LongMS ||
-		dstyle.TransitionProperties&wenyi.StyleTransitionOpacity == 0 ||
-		dstyle.TransitionEasing != design.Motion.Decelerate {
-		t.Errorf("dialog modal transition = %+v, want long %d/opacity/decelerate", dstyle, design.Motion.LongMS)
+	if dstyle.TransitionDurationMS != 0 || dstyle.TransitionProperties != 0 {
+		t.Errorf("dialog modal has inert transition metadata: duration=%d props=%#x", dstyle.TransitionDurationMS, dstyle.TransitionProperties)
 	}
 	scrimStyle, err := elementByDebugName(t, win, "reg.motion.dialog.scrim").ComputedStyle()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if scrimStyle.TransitionDurationMS != design.Motion.LongMS ||
-		scrimStyle.TransitionProperties&wenyi.StyleTransitionOpacity == 0 {
-		t.Errorf("dialog scrim transition = %+v, want long %d/opacity", scrimStyle, design.Motion.LongMS)
+	if scrimStyle.TransitionDurationMS != 0 || scrimStyle.TransitionProperties != 0 {
+		t.Errorf("dialog scrim has inert transition metadata: duration=%d props=%#x", scrimStyle.TransitionDurationMS, scrimStyle.TransitionProperties)
 	}
 
-	// Interrupted hover transition converges to the final rest state.
+	// Interrupted hover transition converges to the final rest state, and the
+	// leave transition still carries the motion metadata.
 	rest := kit.Palette().BrandBackground
 	if err := app.Frame(0.04); err != nil {
 		t.Fatal(err)
@@ -120,6 +125,20 @@ func TestMotionTokensPerKitAndReducedMotion(t *testing.T) {
 		t.Fatal(err)
 	}
 	commit(t, win)
+	leaveStyle, _ := btn.ComputedStyle()
+	if leaveStyle.TransitionDurationMS != design.Motion.ShortMS ||
+		leaveStyle.TransitionProperties&wenyi.StyleTransitionBackground == 0 {
+		t.Errorf("button leave hover lost transition metadata: duration=%d props=%#x",
+			leaveStyle.TransitionDurationMS, leaveStyle.TransitionProperties)
+	}
+	if err := app.Frame(0.04); err != nil {
+		t.Fatal(err)
+	}
+	commit(t, win)
+	leaveMid, _ := btn.ComputedStyle()
+	if colorNear(leaveMid.Background, rest, 1) {
+		t.Errorf("button leave snapped to rest instead of animating: %+v", leaveMid.Background)
+	}
 	if err := app.Frame(0.5); err != nil {
 		t.Fatal(err)
 	}
@@ -226,6 +245,14 @@ func TestListViewCustomRowTemplatesVirtualizationAndRegistry(t *testing.T) {
 	}
 	if len(tree.Nodes) > 180 {
 		t.Errorf("custom ListView materialized %d nodes, want bounded visible window", len(tree.Nodes))
+	}
+	rowStyle, err := elementByDebugName(t, win, "reg.lv.row[0]").ComputedStyle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rowStyle.TransitionDurationMS != 0 || rowStyle.TransitionProperties != 0 {
+		t.Errorf("ListView row carries non-functional transition metadata: duration=%d props=%#x",
+			rowStyle.TransitionDurationMS, rowStyle.TransitionProperties)
 	}
 	// Two-line rows are taller than the single-line item height.
 	rowRect := layoutOf(t, elementByDebugName(t, win, "reg.lv.row[0]"))
