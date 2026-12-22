@@ -1822,6 +1822,40 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 	pendingTabCol := -1
 	pendingEditorFocus := false
 	pendingFocusRestore := false
+	focusWatchSub := (*wenyi.Subscription)(nil)
+	var closeFocusWatch func()
+	closeFocusWatch = func() {
+		if focusWatchSub != nil {
+			_ = focusWatchSub.Close()
+			focusWatchSub = nil
+		}
+	}
+	watchPendingFocus := func() {
+		if focusWatchSub != nil {
+			return
+		}
+		scene := findSceneRoot(root)
+		if scene == nil || !scene.Valid() {
+			return
+		}
+		focusWatchSub, _ = scene.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
+			if isCapturePhase(ev) {
+				return
+			}
+			if !root.Valid() {
+				pendingFocusRestore = false
+				closeFocusWatch()
+				return
+			}
+			if findFocusedElement(scene) == nil {
+				return
+			}
+			// Another control (inside or outside the grid) took native focus;
+			// never steal it back when scrolling later brings the old cell in.
+			pendingFocusRestore = false
+			closeFocusWatch()
+		})
+	}
 	var ensureDragSubs func()
 	clientEdit := true
 	if props.clientEditSet {
@@ -2582,6 +2616,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				focusRow = slot.rowIndex
 				focusCol = c
 				pendingFocusRestore = false
+				closeFocusWatch()
 				updateFocusable()
 				for _, cell := range slot.cells {
 					applyCellStyle(slot, cell)
@@ -2769,6 +2804,12 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 		}
 		renderedCount = rendered
 		updateFocusable()
+		if pendingFocusRestore && !hadNativeFocus {
+			if focused := findFocusedElement(findSceneRoot(root)); focusedIsExternal(focused, root) {
+				pendingFocusRestore = false
+				closeFocusWatch()
+			}
+		}
 		if hadNativeFocus || pendingFocusRestore {
 			var target *wenyi.Element
 			for _, slot := range slots {
@@ -2786,13 +2827,15 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				}
 			}
 			if target != nil {
-				_ = target.Focus()
 				pendingFocusRestore = false
+				closeFocusWatch()
+				_ = target.Focus()
 			} else {
 				if focusedCellBtn != nil && focusedCellBtn.Valid() && focusedCellBtn.Focused() {
 					_ = focusedCellBtn.Blur()
 				}
 				pendingFocusRestore = true
+				watchPendingFocus()
 			}
 		}
 		if positionEditor != nil {

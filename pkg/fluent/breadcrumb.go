@@ -1025,7 +1025,7 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 		currentWidth = width
 		fitWidth := width
 		if fitWidth <= 0 {
-			fitWidth = autoAvailableWidth(root)
+			fitWidth = naturalAvailableWidth(root)
 		}
 		lastFitWidth = fitWidth
 		if n == 0 {
@@ -1184,7 +1184,7 @@ func (k *Kit) buildBreadcrumb(parent *wenyi.Element, props BreadcrumbProps, font
 		if currentWidth > 0 {
 			return
 		}
-		fit := autoAvailableWidth(root)
+		fit := naturalAvailableWidth(root)
 		if math.Abs(float64(fit-lastFitWidth)) > 0.5 {
 			applyLayout(0)
 		}

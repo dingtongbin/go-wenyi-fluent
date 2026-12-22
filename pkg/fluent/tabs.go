@@ -1015,8 +1015,8 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			rootStyle = rootStyle.Width(currentWidth)
 			stripStyle = stripStyle.Width(currentWidth)
 		} else if overflowShown && avail > 0 {
-			rootStyle = rootStyle.Width(avail)
-			stripStyle = stripStyle.Width(avail)
+			rootStyle = rootStyle.WidthPercent(100)
+			stripStyle = stripStyle.WidthPercent(100)
 		}
 		_ = root.SetStyle(rootStyle)
 		_ = strip.SetStyle(stripStyle)

@@ -705,6 +705,37 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 	var selectedOrder []string
 	focusID := ""
 	pendingFocusRestore := false
+	focusWatchSub := (*wenyi.Subscription)(nil)
+	closeFocusWatch := func() {
+		if focusWatchSub != nil {
+			_ = focusWatchSub.Close()
+			focusWatchSub = nil
+		}
+	}
+	watchPendingFocus := func() {
+		if focusWatchSub != nil {
+			return
+		}
+		scene := findSceneRoot(root)
+		if scene == nil || !scene.Valid() {
+			return
+		}
+		focusWatchSub, _ = scene.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
+			if isCapturePhase(ev) {
+				return
+			}
+			if !root.Valid() {
+				pendingFocusRestore = false
+				closeFocusWatch()
+				return
+			}
+			if findFocusedElement(scene) == nil {
+				return
+			}
+			pendingFocusRestore = false
+			closeFocusWatch()
+		})
+	}
 	scrollOffset := float32(0)
 	visibleRows := make([]*treeNodeState, 0, len(roots))
 	slots := make([]*treeRowSlot, 0, 16)
@@ -1256,6 +1287,12 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 			}
 		}
 		updateFocusable()
+		if pendingFocusRestore && !hadNativeFocus {
+			if focused := findFocusedElement(findSceneRoot(root)); focusedIsExternal(focused, root) {
+				pendingFocusRestore = false
+				closeFocusWatch()
+			}
+		}
 		restore := hadNativeFocus || pendingFocusRestore
 		if restore {
 			var target *treeRowSlot
@@ -1266,13 +1303,15 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 				}
 			}
 			if target != nil && target.btn != nil && target.btn.Valid() {
-				_ = target.btn.Focus()
 				pendingFocusRestore = false
+				closeFocusWatch()
+				_ = target.btn.Focus()
 			} else {
 				if focusedSlot != nil && focusedSlot.btn != nil && focusedSlot.btn.Valid() && focusedSlot.btn.Focused() {
 					_ = focusedSlot.btn.Blur()
 				}
 				pendingFocusRestore = true
+				watchPendingFocus()
 			}
 		}
 	}
@@ -1411,6 +1450,7 @@ func (k *Kit) buildTreeView(parent *wenyi.Element, props TreeViewProps, fonts *r
 		}
 		focusID = slot.node.id
 		pendingFocusRestore = false
+		closeFocusWatch()
 		updateFocusable()
 	}
 
