@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Opted ListView into `WY_PROP_ROW_STATE_STYLES` after wenyi restored List
+  host state styles (issue #165), keeping per-row hover/pressed/selected/focus
+  recipes while preserving the host surface and focus border; added explicit
+  zero Button gaps across kit Button recipes to preserve Fluent layout with the
+  new wenyi gap-presence semantics.
 - Fixed DatePicker keyboard-open popup to move focus into the Calendar day grid,
   support arrow/Home/End/PageUp/PageDown/Enter navigation and Escape/Tab close
   with input focus restoration (issue #121).

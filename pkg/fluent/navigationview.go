@@ -516,6 +516,7 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(wenyi.JustifyCenter).
+		Gap(0).
 		Width(metrics.ToggleSize).Height(metrics.ToggleSize).
 		Padding(0).
 		Background(clearFill).
@@ -901,6 +902,7 @@ func (k *Kit) buildNavigationView(parent *wenyi.Element, props NavigationViewPro
 				Display(wenyi.DisplayRow).
 				AlignItems(wenyi.AlignCenter).
 				JustifyContent(wenyi.JustifyStart).
+				Gap(0).
 				WidthPercent(100).
 				Height(metrics.ItemHeight).
 				PaddingTRBL(0, metrics.ItemPaddingH, 0, metrics.ItemPaddingH).

@@ -140,9 +140,10 @@ func (k *Kit) buildListView(parent *wenyi.Element, props ListViewProps, fonts *r
 		_ = el.Select(index)
 	}
 
-	// The base List applies state-style slots as per-row recipes: hover,
-	// pressed and selected fills with 4px radius apply to rows, while the host
-	// keeps its base surface. A configured host border follows keyboard focus.
+	// Opt into per-row state recipes: hover/pressed/selected/focus recipes
+	// apply to rows while the List host keeps its explicit base surface and
+	// focus border override.
+	_ = el.SetRowStateStyles(true)
 	_ = el.SetHoverStyle(base.Background(recipe.HoverBackground).Radius(4))
 	_ = el.SetPressedStyle(base.Background(recipe.PressedBackground).Radius(4))
 	_ = el.SetStateStyle(wenyi.StateSelected, base.Background(recipe.SelectedBackground).Radius(4))

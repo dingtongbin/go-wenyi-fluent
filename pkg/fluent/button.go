@@ -124,6 +124,7 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(justify).
+		Gap(0).
 		Height(height).
 		MinWidth(minWidth).
 		PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, padLeft).
@@ -278,6 +279,7 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(wenyi.JustifyCenter).
+		Gap(0).
 		Height(props.Height).
 		Width(props.Width).
 		Padding(0).

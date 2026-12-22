@@ -2245,6 +2245,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(justify).
+			Gap(0).
 			Absolute().
 			Left(colOffsets[cell.col]).Top(0).
 			Width(widths[cell.col]).Height(headerH).
@@ -2411,6 +2412,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(justify).
+			Gap(0).
 			Absolute().
 			Left(colOffsets[colIdx]).Top(0).
 			Width(widths[colIdx]).Height(rowH).
@@ -2508,6 +2510,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 				Display(wenyi.DisplayRow).
 				AlignItems(wenyi.AlignCenter).
 				JustifyContent(justify).
+				Gap(0).
 				Absolute().
 				Left(colOffsets[c]).Top(0).
 				Width(widths[c]).Height(rowBaseH).
@@ -3465,6 +3468,7 @@ func (k *Kit) buildDataGrid(parent *wenyi.Element, props DataGridProps, fonts *r
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(justify).
+			Gap(0).
 			Absolute().
 			Left(colOffsets[c]).Top(0).
 			Width(widths[c]).Height(headerH).

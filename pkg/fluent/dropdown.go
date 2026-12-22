@@ -257,6 +257,7 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Height(recipe.Height).
 			PaddingTRBL(recipe.PaddingTop, recipe.PaddingRight, recipe.PaddingBottom, recipe.PaddingLeft).
 			Background(states.Rest.Background).
@@ -654,6 +655,7 @@ func (k *Kit) buildDropdown(parent *wenyi.Element, props DropdownProps, fonts *r
 				Display(wenyi.DisplayRow).
 				AlignItems(wenyi.AlignCenter).
 				JustifyContent(wenyi.JustifyStart).
+				Gap(0).
 				WidthPercent(100).
 				Height(rowHeights[i]).
 				PaddingTRBL(0, 10, 0, 10).

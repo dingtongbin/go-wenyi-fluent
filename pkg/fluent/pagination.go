@@ -417,6 +417,7 @@ func (k *Kit) buildPagination(parent *wenyi.Element, props PaginationProps, font
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Height(rec.Height).
 			Width(width).
 			MinWidth(0).
@@ -533,6 +534,7 @@ func (k *Kit) buildPagination(parent *wenyi.Element, props PaginationProps, font
 			Display(wenyi.DisplayRow).
 			AlignItems(wenyi.AlignCenter).
 			JustifyContent(wenyi.JustifyCenter).
+			Gap(0).
 			Height(square).
 			Width(square).
 			MinWidth(0).

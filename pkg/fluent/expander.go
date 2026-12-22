@@ -178,6 +178,7 @@ func (k *Kit) buildExpander(parent *wenyi.Element, props ExpanderProps, fonts *r
 		Display(wenyi.DisplayRow).
 		AlignItems(wenyi.AlignCenter).
 		JustifyContent(wenyi.JustifyStart).
+		Gap(0).
 		WidthPercent(100).
 		Height(metrics.HeaderHeight).
 		PaddingTRBL(0, metrics.PaddingH, 0, metrics.PaddingH).
