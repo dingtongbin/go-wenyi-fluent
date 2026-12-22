@@ -143,7 +143,6 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 	if props.Grow {
 		base = base.FlexGrow(1)
 	}
-
 	initialColor := colors.Rest.Foreground
 	if props.Disabled {
 		initialColor = colors.Disabled.Foreground
@@ -203,8 +202,12 @@ func (k *Kit) buildButton(parent *wenyi.Element, props ButtonProps, fonts *runti
 		}
 	}
 
-	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
-	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
+	hoverStyle := k.withMotion(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border),
+		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	pressedStyle := k.withMotion(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border),
+		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	_ = el.SetHoverStyle(hoverStyle)
+	_ = el.SetPressedStyle(pressedStyle)
 	// Keep the resting border width in the focus state so focus never shifts
 	// layout; the WinUI 3 double ring is painted by the overlay below.
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
@@ -311,8 +314,12 @@ func (k *Kit) buildIconButton(parent *wenyi.Element, props ButtonProps, recipe C
 			wenyi.NewStyle().Display(wenyi.DisplayBlock).FlexShrink(0),
 			fonts, debugChildName(debugRoot, "icon"))
 	}
-	_ = el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
-	_ = el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
+	hoverStyle := k.withMotion(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border),
+		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	pressedStyle := k.withMotion(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border),
+		wenyi.StyleTransitionBackground, k.design.Motion.ShortMS, k.design.Motion.Standard)
+	_ = el.SetHoverStyle(hoverStyle)
+	_ = el.SetPressedStyle(pressedStyle)
 	_ = el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
 	_ = el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 	attachWinUIFocusRing(el, colors.Focus.Border, p.StrokeFocus1,

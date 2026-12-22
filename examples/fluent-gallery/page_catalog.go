@@ -63,6 +63,7 @@ func (g *gallery) buildCatalogPage(parent *wenyi.Element) {
 			g.catalogCheck(kit.Avatar(row3, g.loc.formNameValue()))
 			g.catalogCheck(kit.PresenceBadge(row3, fluent.PresenceAvailable))
 			g.catalogCheck(kit.Rating(row3, 3))
+			g.catalogCheck(kit.Text(row3, fmt.Sprintf("%dms", kit.Motion().ShortMS), fluent.Caption1))
 			g.catalogCheck(kit.NumberBox(row3, 12, fluent.Width(120),
 				fluent.DebugName("gallery.catalog.numberbox")))
 

@@ -124,6 +124,8 @@ type Design struct {
 	Metrics Metrics
 	Icons   IconSet
 	Fonts   FontSpec
+	// Motion carries explicit per-Kit motion duration/easing tokens.
+	Motion MotionSpec
 	// Appearance carries explicit OS appearance facts (color scheme, high
 	// contrast, reduced motion, accent/system colors) when the Design was
 	// derived from a wenyi.SystemTheme via DesignFromSystem. It is value data
@@ -143,6 +145,7 @@ func WinUIDesign(p Palette) Design {
 		Metrics: WinUIMetrics(),
 		Icons:   DefaultIconSet(),
 		Fonts:   DefaultFontSpec(),
+		Motion:  DefaultMotionSpec(),
 	}
 }
 
@@ -172,6 +175,9 @@ func normalizeDesign(d Design) Design {
 	d = d.clone()
 	if d.Palette == (Palette{}) {
 		d.Palette = LightPalette()
+	}
+	if d.Motion == (MotionSpec{}) {
+		d.Motion = defaults.Motion
 	}
 	dm := defaults.Metrics
 	if d.Metrics == (Metrics{}) {

@@ -170,6 +170,10 @@ func TestFocusRingOnlyForKeyboardOrProgrammaticFocus(t *testing.T) {
 			// Mouse clicks focus the control but must not paint the keyboard ring.
 			click(t, win, layoutOf(t, primary))
 			commit(t, win)
+			if err := app.Frame(0.25); err != nil {
+				t.Fatalf("Frame settle primary: %v", err)
+			}
+			commit(t, win)
 			if !primary.Focused() || primary.FocusVisible() {
 				t.Fatalf("click focus = focused:%v visible:%v, want true/false", primary.Focused(), primary.FocusVisible())
 			}
@@ -198,6 +202,10 @@ func TestFocusRingOnlyForKeyboardOrProgrammaticFocus(t *testing.T) {
 			// and removes the ring even though logical focus stays on it.
 			click(t, win, sr)
 			commit(t, win)
+			if err := app.Frame(0.25); err != nil {
+				t.Fatalf("Frame settle secondary: %v", err)
+			}
+			commit(t, win)
 			if !secondary.Focused() || secondary.FocusVisible() {
 				t.Fatalf("click on visible focus = focused:%v visible:%v, want true/false", secondary.Focused(), secondary.FocusVisible())
 			}
@@ -205,6 +213,10 @@ func TestFocusRingOnlyForKeyboardOrProgrammaticFocus(t *testing.T) {
 
 			// Choice controls follow the same modality rule.
 			click(t, win, layoutOf(t, checkbox))
+			commit(t, win)
+			if err := app.Frame(0.25); err != nil {
+				t.Fatalf("Frame settle checkbox: %v", err)
+			}
 			commit(t, win)
 			if !checkbox.Focused() || checkbox.FocusVisible() {
 				t.Fatalf("checkbox click focus = focused:%v visible:%v, want true/false", checkbox.Focused(), checkbox.FocusVisible())

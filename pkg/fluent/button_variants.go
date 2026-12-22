@@ -915,6 +915,7 @@ type variantButtonOptions struct {
 }
 
 type variantButtonNode struct {
+	k                 *Kit
 	el                *wenyi.Element
 	content           *wenyi.Element
 	icon              *iconElement
@@ -982,6 +983,7 @@ func newVariantButtonNode(k *Kit, parent *wenyi.Element, fonts *runtimeFonts, op
 		secondaryColors = [4]wenyi.Color{p.Foreground2, p.Foreground2Hover, p.Foreground2Pressed, p.ForegroundDisabled}
 	}
 	node := &variantButtonNode{
+		k:                 k,
 		fonts:             fonts,
 		rec:               rec,
 		labelRole:         rec.Role,
@@ -1136,8 +1138,12 @@ func (b *variantButtonNode) applyStyles() {
 	base := b.baseStyle()
 	colors := b.rec.States
 	_ = b.el.SetStyle(base)
-	_ = b.el.SetHoverStyle(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border))
-	_ = b.el.SetPressedStyle(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border))
+	hoverStyle := b.k.withMotion(base.Background(colors.Hover.Background).BorderColor(colors.Hover.Border),
+		wenyi.StyleTransitionBackground, b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
+	pressedStyle := b.k.withMotion(base.Background(colors.Pressed.Background).BorderColor(colors.Pressed.Border),
+		wenyi.StyleTransitionBackground, b.k.design.Motion.ShortMS, b.k.design.Motion.Standard)
+	_ = b.el.SetHoverStyle(hoverStyle)
+	_ = b.el.SetPressedStyle(pressedStyle)
 	_ = b.el.SetStateStyle(wenyi.StateFocus, base.BorderColor(colors.Focus.Border))
 	_ = b.el.SetDisabledStyle(base.Background(colors.Disabled.Background).BorderColor(colors.Disabled.Border))
 }

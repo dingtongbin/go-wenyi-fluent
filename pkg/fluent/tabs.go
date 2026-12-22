@@ -219,26 +219,27 @@ var (
 )
 
 type tabBinding struct {
-	col        *wenyi.Element
-	button     *wenyi.Element
-	closeBtn   *wenyi.Element
-	closeIcon  *iconElement
-	underline  *wenyi.Element
-	labelEl    *wenyi.Element
-	iconEl     *wenyi.Element
-	iconNode   *iconElement
-	icon       string
-	nativeIcon bool
-	label      string
-	closable   bool
-	closeLabel string
-	hover      bool
-	pressed    bool
-	selected   bool
-	content    func(panel *wenyi.Element)
-	estWidth   float32
-	hidden     bool
-	active     bool
+	col            *wenyi.Element
+	button         *wenyi.Element
+	closeBtn       *wenyi.Element
+	closeIcon      *iconElement
+	underline      *wenyi.Element
+	labelEl        *wenyi.Element
+	iconEl         *wenyi.Element
+	iconNode       *iconElement
+	icon           string
+	nativeIcon     bool
+	label          string
+	closable       bool
+	closeLabel     string
+	hover          bool
+	pressed        bool
+	selected       bool
+	underlineReady bool
+	content        func(panel *wenyi.Element)
+	estWidth       float32
+	hidden         bool
+	active         bool
 }
 
 // tabLabelColor resolves tab label ink from the design palette for its
@@ -518,8 +519,10 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		btnRoot := debugChildName(tabRoot, "button")
 		setElementDebugName(btn, btnRoot)
 		_ = btn.SetTextStyle(nativeTS)
-		_ = btn.SetHoverStyle(btnStyle)
-		_ = btn.SetPressedStyle(btnStyle)
+		_ = btn.SetHoverStyle(k.withMotion(btnStyle, wenyi.StyleTransitionBackground,
+			k.design.Motion.ShortMS, k.design.Motion.Standard))
+		_ = btn.SetPressedStyle(k.withMotion(btnStyle, wenyi.StyleTransitionBackground,
+			k.design.Motion.ShortMS, k.design.Motion.Standard))
 		_ = btn.SetStateStyle(wenyi.StateFocus, btnStyle.BorderColor(recipe.States.Focus.Border))
 		attachWinUIFocusRing(btn, recipe.States.Focus.Border, p.StrokeFocus1,
 			recipe.Radius, -(padLeft + recipe.BorderWidth), -(recipe.PaddingTop + recipe.BorderWidth), btnRoot)
@@ -842,13 +845,20 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 				underlineColor = p.CompoundBrandStrokePressed
 			}
 		}
-		_ = b.underline.SetStyle(wenyi.NewStyle().
+		underlineStyle := wenyi.NewStyle().
 			Display(wenyi.DisplayBlock).
 			Height(spec.UnderlineHeight).
 			MarginTRBL(0, spec.UnderlineInset, 0, spec.UnderlineInset).
 			Background(underlineColor).
 			Radius(RadiusCircular).
-			FlexShrink(0))
+			FlexShrink(0)
+		if !b.underlineReady {
+			// First paint is immediate; subsequent color changes animate.
+			_ = b.underline.SetStyle(underlineStyle)
+			b.underlineReady = true
+		}
+		_ = b.underline.SetStyle(k.withMotion(underlineStyle, wenyi.StyleTransitionBackground,
+			k.design.Motion.MediumMS, k.design.Motion.Standard))
 	}
 	refreshAllTabs := func() {
 		for _, b := range bindings {
