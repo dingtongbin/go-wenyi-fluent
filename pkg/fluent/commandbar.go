@@ -427,6 +427,7 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 		rovingOrder       []int
 		activeFocus       = -1
 		currentWidth      float32
+		lastFitWidth      float32 = -1
 		overflowCount     int
 		visibleCount      int
 		applyLayout       func(float32)
@@ -955,6 +956,11 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 			width = 0
 		}
 		currentWidth = width
+		fitWidth := width
+		if fitWidth <= 0 {
+			fitWidth = autoAvailableWidth(root)
+		}
+		lastFitWidth = fitWidth
 		for i := range primaryVisible {
 			primaryVisible[i] = false
 		}
@@ -983,10 +989,10 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 			primaryChildren++
 		}
 		overflowNeeded := false
-		if width > 0 {
+		if fitWidth > 0 {
 			if secondaryHasAction {
 				overflowNeeded = true
-			} else if 2*metrics.PaddingH+naturalAll > width+0.01 {
+			} else if 2*metrics.PaddingH+naturalAll > fitWidth+0.01 {
 				overflowNeeded = true
 			}
 		} else if secondaryHasAction {
@@ -1014,8 +1020,8 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 		} else {
 			overflowShown = true
 			maxContent := float32(-1)
-			if width > 0 {
-				maxContent = width - 2*metrics.PaddingH - overflowW
+			if fitWidth > 0 {
+				maxContent = fitWidth - 2*metrics.PaddingH - overflowW
 				if hasAnyPrimaryAction && maxContent > 0 {
 					maxContent -= metrics.Gap
 				}
@@ -1314,5 +1320,14 @@ func (k *Kit) buildCommandBar(parent *wenyi.Element, props CommandBarProps, font
 			itemCountFn: func() int { return len(items) },
 		})
 	}
+	_, _ = root.OnLayoutChanged(func(wenyi.Rect) {
+		if currentWidth > 0 {
+			return
+		}
+		fit := autoAvailableWidth(root)
+		if math.Abs(float64(fit-lastFitWidth)) > 0.5 {
+			applyLayout(0)
+		}
+	})
 	return root
 }

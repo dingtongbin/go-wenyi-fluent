@@ -6,6 +6,11 @@ All notable user-visible changes are documented here.
 
 ### Fluent kit
 
+- Fixed responsive layout regressions (issues #133–#136): Tabs close
+  callbacks resolve the original tab by identity, StripGap is included in
+  overflow fit and open overflow menus refresh after removal; CommandBar,
+  Breadcrumb, InfoBar and Tabs now defer/recompute auto-width decisions from
+  actual laid-out parent width via OnLayoutChanged subscriptions.
 - Fixed DataGrid regressions (issues #144–#150): reconciled native focus
   across row/cell slot recycling, enforced row selection mode for controller
   SelectCell and safe zero-column/empty states, counted newline-separated wrap

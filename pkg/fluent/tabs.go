@@ -254,36 +254,7 @@ func tabsAvailableWidth(root *wenyi.Element, explicit float32) float32 {
 	if explicit > 0 {
 		return explicit
 	}
-	if root == nil || !root.Valid() {
-		return 0
-	}
-	if parent, ok, err := root.Parent(); err == nil && ok && parent != nil && parent.Valid() {
-		if rect, err := parent.Layout(); err == nil && rect.W > 0 {
-			return rect.W
-		}
-	}
-	scene := findSceneRoot(root)
-	if scene != nil && scene.Valid() {
-		if rect, err := scene.Layout(); err == nil && rect.W > 0 {
-			return rect.W
-		}
-		app := root.App()
-		if app != nil {
-			for _, win := range app.Windows() {
-				if win == nil {
-					continue
-				}
-				wr := win.Root()
-				if wr == nil || !wr.Valid() || wr.Handle() != scene.Handle() {
-					continue
-				}
-				if info, err := win.ScaleInfo(); err == nil && info.LayoutWidth > 0 {
-					return float32(info.LayoutWidth)
-				}
-			}
-		}
-	}
-	return 0
+	return autoAvailableWidth(root)
 }
 
 func setTreeVisibleTrue(el *wenyi.Element) {
@@ -388,7 +359,8 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		overflowPress   bool
 		overflowCount   int
 		visibleCount    int
-		currentWidth    = props.Width
+		currentWidth            = props.Width
+		lastAutoAvail   float32 = -1
 		requestClose    func(*tabBinding)
 		moveSelection   func(int)
 		selectBoundary  func(int)
@@ -928,6 +900,7 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		_ = notify
 		cleanupStale()
 		avail := tabsAvailableWidth(root, currentWidth)
+		lastAutoAvail = avail
 		visible := make([]bool, len(bindings))
 		for i := range visible {
 			visible[i] = true
@@ -936,13 +909,21 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		nextOverflowCount := 0
 		nextVisibleCount := len(bindings)
 		if overflowEnabled && avail > 0 && len(bindings) > 0 {
+			gap := metrics.StripGap
 			total := float32(0)
 			for _, b := range bindings {
 				total += b.estWidth
 			}
+			visibleNow := len(bindings)
+			if visibleNow > 1 {
+				total += gap * float32(visibleNow-1)
+			}
 			if total > avail+0.01 {
 				nextOverflow = true
 				total += overflowWidth
+				if visibleNow > 0 {
+					total += gap
+				}
 				selectedIdx := bindingIndex(currentBinding)
 				for total > avail+0.01 {
 					remove := -1
@@ -974,6 +955,10 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 					}
 					visible[remove] = false
 					total -= bindings[remove].estWidth
+					visibleNow--
+					if visibleNow > 0 {
+						total -= gap
+					}
 					nextOverflowCount++
 				}
 				if nextOverflowCount == 0 {
@@ -1014,8 +999,18 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 		if overflowButton != nil && overflowButton.Valid() {
 			_ = overflowButton.SetVisible(overflowShown)
 		}
-		if !overflowShown && overflowMenu != nil && overflowMenu.Open() {
-			_ = overflowMenu.Close()
+		if overflowMenu != nil && overflowMenu.Open() {
+			if !overflowShown {
+				_ = overflowMenu.Close()
+			} else {
+				menuItems, mapping := buildOverflowMenu()
+				if len(menuItems) == 0 {
+					_ = overflowMenu.Close()
+				} else {
+					overflowMap = mapping
+					_ = overflowMenu.SetItems(menuItems)
+				}
+			}
 		}
 		rootStyle := rootBaseStyle
 		stripStyle := stripBaseStyle
@@ -1109,8 +1104,8 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			props.OnClose(idx)
 		}
 		if props.CloseRemovesTab && b.active {
-			if removeTab != nil {
-				_ = removeTab(idx)
+			if cur := bindingIndex(b); cur >= 0 && removeTab != nil {
+				_ = removeTab(cur)
 			}
 		}
 	}
@@ -1262,5 +1257,14 @@ func (k *Kit) buildTabs(parent *wenyi.Element, props TabsProps, fonts *runtimeFo
 			visibleCountFn:  func() int { return visibleCount },
 		})
 	}
+	_, _ = root.OnLayoutChanged(func(wenyi.Rect) {
+		if currentWidth > 0 {
+			return
+		}
+		avail := tabsAvailableWidth(root, 0)
+		if math.Abs(float64(avail-lastAutoAvail)) > 0.5 {
+			applyLayout(false)
+		}
+	})
 	return root
 }

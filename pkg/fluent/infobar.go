@@ -244,46 +244,8 @@ func infoBarAvailableWidth(root *wenyi.Element, explicit float32, preferParent b
 	if explicit > 0 {
 		return explicit
 	}
-	if root == nil || !root.Valid() {
-		return 0
-	}
-	if !preferParent {
-		if rect, err := root.Layout(); err == nil && rect.W > 0 {
-			return rect.W
-		}
-	}
-	if parent, ok, err := root.Parent(); err == nil && ok && parent != nil && parent.Valid() {
-		if rect, err := parent.Layout(); err == nil && rect.W > 0 {
-			return rect.W
-		}
-	}
-	scene := findSceneRoot(root)
-	if scene != nil && scene.Valid() {
-		if rect, err := scene.Layout(); err == nil && rect.W > 0 {
-			return rect.W
-		}
-		app := root.App()
-		if app != nil {
-			for _, win := range app.Windows() {
-				if win == nil {
-					continue
-				}
-				wr := win.Root()
-				if wr == nil || !wr.Valid() || wr.Handle() != scene.Handle() {
-					continue
-				}
-				if info, err := win.ScaleInfo(); err == nil && info.LayoutWidth > 0 {
-					return float32(info.LayoutWidth)
-				}
-			}
-		}
-	}
-	if preferParent {
-		if rect, err := root.Layout(); err == nil && rect.W > 0 {
-			return rect.W
-		}
-	}
-	return 0
+	_ = preferParent
+	return autoAvailableWidth(root)
 }
 
 func estimateInfoBarActionWidth(actionHost *wenyi.Element) float32 {
@@ -519,6 +481,8 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 	currentWidth := props.Width
 	responsive := props.Horizontal
 	layoutMode := InfoBarLayoutStacked
+	lastAvail := float32(-1)
+	layoutSettled := false
 	preferParentWidth := false
 	applyRootWidth := func() {
 		style := rootBaseStyle
@@ -533,6 +497,7 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 	}
 	applyLayout := func(notify bool) {
 		avail := infoBarAvailableWidth(root, currentWidth, preferParentWidth)
+		lastAvail = avail
 		preferParentWidth = false
 		nextMode := InfoBarLayoutStacked
 		if responsive && avail > 0 && avail+0.01 >= breakpoint {
@@ -644,5 +609,19 @@ func (k *Kit) buildInfoBar(parent *wenyi.Element, props InfoBarProps, fonts *run
 			refreshFn: func() { applyLayout(true) },
 		})
 	}
+	_, _ = root.OnLayoutChanged(func(wenyi.Rect) {
+		if currentWidth > 0 {
+			return
+		}
+		avail := infoBarAvailableWidth(root, 0, false)
+		if !layoutSettled {
+			layoutSettled = true
+			applyLayout(false)
+			return
+		}
+		if math.Abs(float64(avail-lastAvail)) > 0.5 {
+			applyLayout(true)
+		}
+	})
 	return root
 }
