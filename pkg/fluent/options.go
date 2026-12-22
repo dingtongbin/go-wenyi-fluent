@@ -528,6 +528,7 @@ type rtlOption bool
 
 func (o rtlOption) applyTextBox(p *TextBoxProps)   { p.RTL = bool(o) }
 func (o rtlOption) applyTextArea(p *TextAreaProps) { p.RTL = bool(o) }
+func (o rtlOption) applyPicker(p *TagPickerProps)  { p.RTL = bool(o) }
 
 // RTL swaps the leading/trailing input slot sides for right-to-left layouts.
 func RTL() rtlOption { return rtlOption(true) }

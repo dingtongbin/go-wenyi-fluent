@@ -485,20 +485,21 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 	}
 
 	var (
-		open         bool
-		popup        *wenyi.Element
-		popupList    *wenyi.Element
-		popupRows    []comboboxPopupRow
-		rowItemIndex []int
-		rowHeights   []float32
-		rowTops      []float32
-		activeIndex  = -1
-		listHeight   float32
-		scrollOffset float32
-		outsideSub   *wenyi.Subscription
-		rootEl       *wenyi.Element
-		stalePopups  []*wenyi.Element
-		suppressText bool
+		open           bool
+		popup          *wenyi.Element
+		popupList      *wenyi.Element
+		popupScrollbar *wenyi.Element
+		popupRows      []comboboxPopupRow
+		rowItemIndex   []int
+		rowHeights     []float32
+		rowTops        []float32
+		activeIndex    = -1
+		listHeight     float32
+		scrollOffset   float32
+		outsideSub     *wenyi.Subscription
+		rootEl         *wenyi.Element
+		stalePopups    []*wenyi.Element
+		suppressText   bool
 	)
 
 	filteredIndices := func() []int {
@@ -551,22 +552,32 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 		}
 	}
 	applyListScroll := func() {
-		if popupList == nil || !popupList.Valid() {
-			return
-		}
 		total := float32(0)
 		if len(rowTops) > 0 && len(rowHeights) > 0 {
 			total = rowTops[len(rowTops)-1] + rowHeights[len(rowHeights)-1]
 		}
-		style := wenyi.NewStyle().
-			Display(wenyi.DisplayColumn).
-			AlignItems(wenyi.AlignStretch).
-			WidthPercent(100).
-			FlexShrink(0)
-		if total > listHeight {
-			style = style.Height(total)
+		maxOffset := total - listHeight
+		if maxOffset < 0 {
+			maxOffset = 0
 		}
-		_ = popupList.SetStyle(style.Transform(1, 0, 0, 1, 0, -scrollOffset))
+		if scrollOffset < 0 {
+			scrollOffset = 0
+		}
+		if scrollOffset > maxOffset {
+			scrollOffset = maxOffset
+		}
+		if popupList != nil && popupList.Valid() {
+			style := wenyi.NewStyle().
+				Display(wenyi.DisplayColumn).
+				AlignItems(wenyi.AlignStretch).
+				WidthPercent(100).
+				FlexShrink(0)
+			if total > listHeight {
+				style = style.Height(total)
+			}
+			_ = popupList.SetStyle(style.Transform(1, 0, 0, 1, 0, -scrollOffset))
+		}
+		syncPopupScrollbar(popupScrollbar, scrollOffset, maxOffset)
 	}
 	setActive := func(index int) {
 		if index != -1 && !enabledOption(index) {
@@ -953,6 +964,19 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 				selected:  isSelected,
 			})
 		}
+		if len(filtered) > 0 && listHeight < totalRows {
+			maxOffset := totalRows - listHeight
+			if maxOffset < 0 {
+				maxOffset = 0
+			}
+			popupScrollbar = k.popupScrollbar(popup, debugChildName(debugRoot, "scrollbar"),
+				listHeight, dropdownPopupPad, 2, maxOffset, scrollOffset, func(v float32) {
+					scrollOffset = v
+					applyListScroll()
+				})
+		} else {
+			popupScrollbar = nil
+		}
 		applyListScroll()
 	}
 
@@ -1008,6 +1032,13 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 				closePopup(true)
 			}
 		})
+		_, _ = popup.Subscribe(wenyi.EventClassMask(wenyi.EventClassPointer), wenyi.EventWheel, func(ev wenyi.Event) {
+			if isCapturePhase(ev) || listHeight <= 0 || len(rowHeights) == 0 {
+				return
+			}
+			scrollOffset += ev.DeltaY * 24
+			applyListScroll()
+		})
 		// Initial active option: selected if visible and enabled, else first or
 		// last enabled visible option.
 		if len(rowItemIndex) > 0 {
@@ -1056,6 +1087,9 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 				if popupList != nil && popupList.Valid() {
 					_ = popupList.SetVisible(false)
 				}
+				if popupScrollbar != nil && popupScrollbar.Valid() {
+					_ = popupScrollbar.SetVisible(false)
+				}
 				for _, row := range popupRows {
 					if row.el != nil && row.el.Valid() {
 						_ = row.el.SetVisible(false)
@@ -1067,6 +1101,9 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 				if popupList != nil && popupList.Valid() {
 					_ = popupList.SetVisible(false)
 				}
+				if popupScrollbar != nil && popupScrollbar.Valid() {
+					_ = popupScrollbar.SetVisible(false)
+				}
 				for _, row := range popupRows {
 					if row.el != nil && row.el.Valid() {
 						_ = row.el.SetVisible(false)
@@ -1077,6 +1114,7 @@ func (k *Kit) buildCombobox(parent *wenyi.Element, props ComboboxProps, fonts *r
 		}
 		popup = nil
 		popupList = nil
+		popupScrollbar = nil
 		popupRows = nil
 		rowItemIndex = nil
 		rowHeights = nil
