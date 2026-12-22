@@ -609,7 +609,14 @@ the wenyi shared library (`D:\code\wenyi\build\shared\libwenyi.dll`, built from
    zero-duration transition so initial disabled colors stay immediate). Native
    Dialog/Tooltip open-close toggles display/visibility directly, so they and
    ListView row recipes carry no inert transition metadata. Reduced-motion
-   Designs suppress transitions deterministically.
+   Designs suppress transitions deterministically. Overlay layers are keyed by
+   app and scene with stale-entry pruning; nested focus traps share
+   reference-counted original focusability so any close order restores outside
+   controls, and overlay focus enforcement watches descendant focus targets
+   directly because component focus events do not bubble to the scene root.
+   Inline Drawers do not join the overlay stack; outside-click dismissal only
+   focuses genuine focusable targets, and PopoverModal's trap default yields to
+   explicit PopoverTrapFocus(false).
 7. **Text wrapping requires an explicit style width.** The wenyi text painter
    computes wrap width as zero when `style.width` is `AUTO`, even if layout
    stretched the node. `Kit.Text` therefore applies `width: 100%` inside

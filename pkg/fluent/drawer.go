@@ -866,6 +866,25 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			return
 		}
 		trap.trap(rootEl, panel, overlayReg)
+		trap.subscribe(rootEl, func(ev wenyi.Event) {
+			if isCapturePhase(ev) || !open || enforcingFocus {
+				return
+			}
+			focused := findFocusedElement(rootEl)
+			if focused == nil {
+				return
+			}
+			if panel != nil && panel.Valid() && popoverSubtreeContains(panel, focused.Handle()) {
+				return
+			}
+			if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
+				return
+			}
+			enforcingFocus = true
+			trapOutside()
+			focusInside()
+			enforcingFocus = false
+		})
 	}
 
 	focusInside = func() {
@@ -1001,8 +1020,10 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 		placedRect = wenyi.Rect{}
 		if restore && restoreFocus && restoreEl != nil && restoreEl.Valid() {
 			_ = restoreEl.Focus()
-		} else if !restore && dismissed && clickedOutside != nil && clickedOutside.Valid() {
-			_ = clickedOutside.Focus()
+		} else if !restore && dismissed {
+			if target := focusableOutsideTarget(clickedOutside); target != nil {
+				_ = target.Focus()
+			}
 		}
 		restoreEl = nil
 		if onCloseCb != nil {
@@ -1051,28 +1072,13 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 			restoreEl = nil
 			return err
 		}
-		overlayReg = registerOverlay(rootEl, panel, scrim)
+		if mode == DrawerOverlay {
+			overlayReg = registerOverlay(rootEl, panel, scrim)
+		} else {
+			overlayReg = nil
+		}
 		if trapFocus {
 			trapOutside()
-			focusSub, _ = rootEl.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, func(ev wenyi.Event) {
-				if isCapturePhase(ev) || !open || enforcingFocus {
-					return
-				}
-				focused := findFocusedElement(rootEl)
-				if focused == nil {
-					return
-				}
-				if panel != nil && panel.Valid() && popoverSubtreeContains(panel, focused.Handle()) {
-					return
-				}
-				if targetInNewerOverlay(rootEl, overlayReg, focused.Handle()) {
-					return
-				}
-				enforcingFocus = true
-				trapOutside()
-				focusInside()
-				enforcingFocus = false
-			})
 		}
 		if autoFocus || trapFocus {
 			enforcingFocus = true
@@ -1120,7 +1126,11 @@ func (k *Kit) buildDrawer(parent *wenyi.Element, props DrawerProps, component, d
 					return
 				}
 				if closeOnBackdrop {
-					closeInternal(true, false, ev.Target)
+					target := ev.Target
+					if el := elementAtPoint(rootEl, ev.PointerX, ev.PointerY, scrim, panel); el != nil {
+						target = el.Handle()
+					}
+					closeInternal(true, false, target)
 					return
 				}
 				focused := findFocusedElement(rootEl)

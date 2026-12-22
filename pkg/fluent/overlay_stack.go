@@ -8,10 +8,24 @@ import (
 	"github.com/dingtongbin/go-wenyi/pkg/wenyi"
 )
 
-// overlayRegistration identifies an open overlay layer in one scene so nested
-// overlays can ignore pointer events targeted at child overlay surfaces.
+type overlaySceneKey struct {
+	app    *wenyi.App
+	handle uint64
+}
+
+func sceneKey(scene *wenyi.Element) overlaySceneKey {
+	if scene == nil || !scene.Valid() {
+		return overlaySceneKey{}
+	}
+	return overlaySceneKey{app: scene.App(), handle: scene.Handle()}
+}
+
+// overlayRegistration identifies an open overlay layer in one app/scene so
+// nested overlays can ignore pointer events targeted at child overlay surfaces
+// without cross-app handle collisions.
 type overlayRegistration struct {
-	scene    uint64
+	scene    overlaySceneKey
+	sceneEl  *wenyi.Element
 	surfaces []*wenyi.Element
 	seq      uint64
 }
@@ -26,18 +40,33 @@ func registerOverlay(scene *wenyi.Element, surfaces ...*wenyi.Element) *overlayR
 	if scene == nil || !scene.Valid() {
 		return nil
 	}
-	reg := &overlayRegistration{scene: scene.Handle()}
+	reg := &overlayRegistration{scene: sceneKey(scene), sceneEl: scene}
 	for _, s := range surfaces {
 		if s != nil && s.Valid() {
 			reg.surfaces = append(reg.surfaces, s)
 		}
 	}
 	overlayRegistry.mu.Lock()
+	pruneStaleOverlaysLocked()
 	overlayRegistry.nextSeq++
 	reg.seq = overlayRegistry.nextSeq
 	overlayRegistry.entries = append(overlayRegistry.entries, reg)
 	overlayRegistry.mu.Unlock()
 	return reg
+}
+
+func pruneStaleOverlaysLocked() {
+	kept := overlayRegistry.entries[:0]
+	for _, e := range overlayRegistry.entries {
+		if e == nil {
+			continue
+		}
+		if e.sceneEl == nil || !e.sceneEl.Valid() {
+			continue
+		}
+		kept = append(kept, e)
+	}
+	overlayRegistry.entries = kept
 }
 
 func unregisterOverlay(reg *overlayRegistration) {
@@ -87,14 +116,15 @@ func findElementByHandle(root *wenyi.Element, target uint64) *wenyi.Element {
 }
 
 func hasNewerOverlay(scene *wenyi.Element, self *overlayRegistration) bool {
-	if scene == nil || self == nil {
+	if scene == nil || !scene.Valid() || self == nil {
 		return false
 	}
+	key := sceneKey(scene)
 	overlayRegistry.mu.Lock()
 	defer overlayRegistry.mu.Unlock()
-	sceneHandle := scene.Handle()
+	pruneStaleOverlaysLocked()
 	for _, e := range overlayRegistry.entries {
-		if e != self && e.scene == sceneHandle && e.seq > self.seq {
+		if e != self && e.scene == key && e.seq > self.seq {
 			return true
 		}
 	}
@@ -102,17 +132,18 @@ func hasNewerOverlay(scene *wenyi.Element, self *overlayRegistration) bool {
 }
 
 // targetInNewerOverlay reports whether target belongs to an overlay registered
-// after self in the same scene (a child overlay opened from self).
+// after self in the same app/scene (a child overlay opened from self).
 func targetInNewerOverlay(scene *wenyi.Element, self *overlayRegistration, target uint64) bool {
-	if scene == nil || self == nil || target == 0 {
+	if scene == nil || !scene.Valid() || self == nil || target == 0 {
 		return false
 	}
+	key := sceneKey(scene)
 	overlayRegistry.mu.Lock()
+	pruneStaleOverlaysLocked()
 	entries := append([]*overlayRegistration(nil), overlayRegistry.entries...)
 	overlayRegistry.mu.Unlock()
-	sceneHandle := scene.Handle()
 	for _, e := range entries {
-		if e == self || e.scene != sceneHandle || e.seq <= self.seq {
+		if e == self || e.scene != key || e.seq <= self.seq {
 			continue
 		}
 		for _, surface := range e.surfaces {
@@ -124,18 +155,35 @@ func targetInNewerOverlay(scene *wenyi.Element, self *overlayRegistration, targe
 	return false
 }
 
+// focusTrapEntry records an element this trap disabled. Original focusability
+// is shared per scene/element across nested traps so close order never loses
+// the pre-trap value.
 type focusTrapEntry struct {
-	el   *wenyi.Element
-	prev bool
+	el     *wenyi.Element
+	handle uint64
 }
 
-// focusTrap records the original focusability of every outside element it
-// disables, so close restores exact prior states and dynamic focusables added
-// while open can be re-trapped without losing original values.
+type focusTrapStateKey struct {
+	scene  overlaySceneKey
+	handle uint64
+}
+
+type focusTrapState struct {
+	orig  bool
+	count int
+}
+
+var focusTrapRegistry = struct {
+	mu     sync.Mutex
+	states map[focusTrapStateKey]*focusTrapState
+}{states: map[focusTrapStateKey]*focusTrapState{}}
+
 type focusTrap struct {
-	entries  []focusTrapEntry
-	index    map[uint64]int
-	trapping bool
+	entries   []focusTrapEntry
+	index     map[uint64]int
+	trapping  bool
+	sceneKey  overlaySceneKey
+	focusSubs map[uint64]*wenyi.Subscription
 }
 
 func (t *focusTrap) trap(scene, skip *wenyi.Element, self *overlayRegistration) {
@@ -144,6 +192,8 @@ func (t *focusTrap) trap(scene, skip *wenyi.Element, self *overlayRegistration) 
 	}
 	t.trapping = true
 	defer func() { t.trapping = false }()
+	key := sceneKey(scene)
+	t.sceneKey = key
 	if t.index == nil {
 		t.index = make(map[uint64]int)
 	}
@@ -161,17 +211,24 @@ func (t *focusTrap) trap(scene, skip *wenyi.Element, self *overlayRegistration) 
 		if !popoverElementVisible(el) {
 			return
 		}
-		if idx, ok := t.index[el.Handle()]; ok {
-			entry := &t.entries[idx]
-			entry.el = el
+		handle := el.Handle()
+		if _, ok := t.index[handle]; ok {
 			if el.Focusable() {
 				_ = el.SetFocusable(false)
 			}
 		} else {
-			prev := el.Focusable()
-			t.index[el.Handle()] = len(t.entries)
-			t.entries = append(t.entries, focusTrapEntry{el: el, prev: prev})
-			if prev {
+			stateKey := focusTrapStateKey{scene: key, handle: handle}
+			focusTrapRegistry.mu.Lock()
+			st := focusTrapRegistry.states[stateKey]
+			if st == nil {
+				st = &focusTrapState{orig: el.Focusable()}
+				focusTrapRegistry.states[stateKey] = st
+			}
+			st.count++
+			focusTrapRegistry.mu.Unlock()
+			t.index[handle] = len(t.entries)
+			t.entries = append(t.entries, focusTrapEntry{el: el, handle: handle})
+			if el.Focusable() {
 				_ = el.SetFocusable(false)
 			}
 		}
@@ -186,13 +243,145 @@ func (t *focusTrap) trap(scene, skip *wenyi.Element, self *overlayRegistration) 
 	walk(scene)
 }
 
+func (t *focusTrap) subscribe(scene *wenyi.Element, cb func(wenyi.Event)) {
+	if scene == nil || !scene.Valid() || cb == nil {
+		return
+	}
+	if t.focusSubs == nil {
+		t.focusSubs = make(map[uint64]*wenyi.Subscription)
+	}
+	var walk func(*wenyi.Element)
+	walk = func(el *wenyi.Element) {
+		if el == nil || !el.Valid() {
+			return
+		}
+		handle := el.Handle()
+		if _, ok := t.focusSubs[handle]; !ok {
+			if sub, err := el.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, cb); err == nil && sub != nil {
+				t.focusSubs[handle] = sub
+			}
+		}
+		children, err := el.Children()
+		if err != nil {
+			return
+		}
+		for _, child := range children {
+			walk(child)
+		}
+	}
+	walk(scene)
+}
+
+func (t *focusTrap) clearFocusSubs() {
+	for _, sub := range t.focusSubs {
+		if sub != nil {
+			_ = sub.Close()
+		}
+	}
+	t.focusSubs = nil
+}
+
 func (t *focusTrap) restore() {
 	for i := len(t.entries) - 1; i >= 0; i-- {
 		entry := t.entries[i]
+		stateKey := focusTrapStateKey{scene: t.sceneKey, handle: entry.handle}
+		focusTrapRegistry.mu.Lock()
+		st := focusTrapRegistry.states[stateKey]
+		if st == nil {
+			focusTrapRegistry.mu.Unlock()
+			continue
+		}
+		st.count--
+		remaining := st.count
+		orig := st.orig
+		if remaining <= 0 {
+			delete(focusTrapRegistry.states, stateKey)
+		}
+		focusTrapRegistry.mu.Unlock()
 		if entry.el != nil && entry.el.Valid() {
-			_ = entry.el.SetFocusable(entry.prev)
+			if remaining <= 0 {
+				_ = entry.el.SetFocusable(orig)
+			} else {
+				_ = entry.el.SetFocusable(false)
+			}
 		}
 	}
+	t.clearFocusSubs()
 	t.entries = nil
 	t.index = nil
+}
+
+func subscribeSceneFocus(scene *wenyi.Element, cb func(wenyi.Event)) []*wenyi.Subscription {
+	if scene == nil || !scene.Valid() || cb == nil {
+		return nil
+	}
+	var subs []*wenyi.Subscription
+	var walk func(*wenyi.Element)
+	walk = func(el *wenyi.Element) {
+		if el == nil || !el.Valid() {
+			return
+		}
+		if sub, err := el.Subscribe(wenyi.EventClassMask(wenyi.EventClassFocus), wenyi.EventFocusChanged, cb); err == nil && sub != nil {
+			subs = append(subs, sub)
+		}
+		children, err := el.Children()
+		if err != nil {
+			return
+		}
+		for _, child := range children {
+			walk(child)
+		}
+	}
+	walk(scene)
+	return subs
+}
+
+func closeSubscriptions(subs []*wenyi.Subscription) {
+	for _, sub := range subs {
+		if sub != nil {
+			_ = sub.Close()
+		}
+	}
+}
+
+// elementAtPoint finds the deepest visible, non-skipped element whose layout
+// contains the point. Used to resolve the real outside target beneath a scrim.
+func elementAtPoint(root *wenyi.Element, x, y float32, skip ...*wenyi.Element) *wenyi.Element {
+	if root == nil || !root.Valid() || !popoverElementVisible(root) {
+		return nil
+	}
+	for _, s := range skip {
+		if s != nil && s.Valid() && s.Handle() == root.Handle() {
+			return nil
+		}
+	}
+	rect, err := root.Layout()
+	if err != nil || !pointInRect(x, y, rect) {
+		return nil
+	}
+	children, err := root.Children()
+	if err == nil {
+		for i := len(children) - 1; i >= 0; i-- {
+			if found := elementAtPoint(children[i], x, y, skip...); found != nil {
+				return found
+			}
+		}
+	}
+	return root
+}
+
+// focusableOutsideTarget resolves the clicked outside target or its nearest
+// focusable ancestor. Non-focusable text/background nodes are never focused.
+func focusableOutsideTarget(el *wenyi.Element) *wenyi.Element {
+	for cur := el; cur != nil && cur.Valid(); {
+		if cur.Focusable() {
+			return cur
+		}
+		parent, ok, err := cur.Parent()
+		if err != nil || !ok || parent == nil || !parent.Valid() {
+			break
+		}
+		cur = parent
+	}
+	return nil
 }
